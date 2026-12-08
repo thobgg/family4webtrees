@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personen – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+/* Namensregister */
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.leiste{position:sticky;top:0;z-index:5;background:var(--grund);border-bottom:1px solid var(--linie);padding:.55rem max(1.25rem,calc(50vw - 590px));display:flex;gap:.15rem;flex-wrap:wrap}
+.leiste a{font-family:var(--serif);font-weight:600;font-size:1.05rem;min-width:2rem;text-align:center;padding:.15rem .3rem;border-radius:6px;color:var(--text)}
+.leiste a:hover{background:var(--akzent-hell);text-decoration:none}
+.blatt{max-width:1222px;margin:0 auto;padding:0 1.25rem}
+.buchstabe{display:grid;grid-template-columns:5rem 1fr;gap:0 1.5rem;padding:1.8rem 0 1rem;border-bottom:1px solid var(--linie);scroll-margin-top:3.2rem}
+.buchstabe>h2{font-family:var(--serif);font-size:3.4rem;font-weight:400;line-height:1;margin:0;color:var(--akzent)}
+.namen{columns:3 250px;column-gap:2rem}
+.familie{break-inside:avoid;margin:0 0 1.3rem}
+.familie h3{font-family:var(--serif);font-size:1.3rem;font-weight:600;margin:0 0 .35rem;display:flex;align-items:baseline;gap:.5rem}
+.familie h3 small{font-family:var(--sans);font-weight:400;font-size:.82rem;color:var(--text2)}
+.familie ul{list-style:none;margin:0;padding:0}
+.familie li a{display:flex;align-items:center;gap:.6rem;padding:.2rem .3rem;border-radius:8px;color:var(--text)}
+.familie li a:hover{background:var(--akzent-hell);text-decoration:none}
+.familie img,.familie .kreis{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.familie .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.68rem}
+.kreis.M{background:var(--mann)} .kreis.F{background:var(--frau)} .kreis.U{background:var(--unbek)}
+.familie .jahre{color:var(--text2);font-size:.88rem;margin-left:auto;white-space:nowrap;padding-left:.5rem}
+.familie li.weg,.familie.weg,.buchstabe.weg{display:none}
+.nichts{padding:3rem 0;text-align:center;color:var(--text2)}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+@media (max-width:640px){.buchstabe{grid-template-columns:1fr}}
+
+/* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a class="hier" href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+function zeige(leute, baum) {
+  document.title = `${t('Personen')} – ${baum.title}`;
+  document.getElementById('marke').textContent = baum.title;
+  // Nach Familienname gruppieren, Familiennamen nach Anfangsbuchstabe.
+  const familien = new Map();
+  for (const p of leute) { const n = p.surname || '–'; if (!familien.has(n)) familien.set(n, []); familien.get(n).push(p); }
+  const sortiert = [...familien.entries()].sort((a, b) => a[0].localeCompare(b[0], SPRACHE));
+  const buchstaben = new Map();
+  for (const [name, liste] of sortiert) { const b = schlicht(name)[0].toUpperCase(); if (!buchstaben.has(b)) buchstaben.set(b, []); buchstaben.get(b).push([name, liste]); }
+
+  const teile = [...buchstaben.entries()].map(([b, fam]) => `<section class="buchstabe" id="b-${h(b)}"><h2>${h(b)}</h2><div class="namen">${fam.map(([name, liste]) =>
+    `<div class="familie"><h3>${h(name)} <small>${liste.length}</small></h3><ul>${liste.sort((x, y) => (x.given || '').localeCompare(y.given || '', SPRACHE) || (x.lifespan || '').localeCompare(y.lifespan || '')).map(p =>
+      `<li data-s="${h(schlicht(p.name + ' ' + (p.lifespan || '')))}"><a href="${zu('person', {xref: p.xref})}">${p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`}<span>${h(p.given || p.name)}</span><span class="jahre">${h(p.lifespan || '')}</span></a></li>`).join('')}</ul></div>`).join('')}</div></section>`).join('');
+
+  const verborgen = baum.individuals - leute.length;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt">
+      <p class="ober">${t('Namensregister')}</p>
+      <h1>${t('Personen')}</h1>
+      <p class="satz">${t('{0} Personen mit {1} Familiennamen.', leute.length, familien.size)}${verborgen > 0 ? ' ' + t('Weitere {0} sind aus Gründen des Datenschutzes nicht öffentlich.', verborgen) : ''}</p>
+      <input id="filter" type="search" placeholder="${t('Name oder Jahr eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">
+    </section>
+    <nav class="leiste" aria-label="${t('Anfangsbuchstaben')}">${[...buchstaben.keys()].map(b => `<a href="#b-${h(b)}">${h(b)}</a>`).join('')}</nav>
+    <div class="blatt" id="liste">${teile}<p class="nichts" id="nichts" hidden>${t('Niemand gefunden.')}</p></div>`;
+
+  // Filter: jedes Wort muss in Name oder Lebensjahren vorkommen.
+  const feld = document.getElementById('filter');
+  const filtern = () => {
+    const worte = schlicht(feld.value).split(/\s+/).filter(Boolean); let treffer = 0;
+    document.querySelectorAll('.familie').forEach(f => { let n = 0;
+      f.querySelectorAll('li').forEach(li => { const passt = worte.every(w => li.dataset.s.includes(w)); li.classList.toggle('weg', !passt); if (passt) n++; });
+      f.classList.toggle('weg', !n); treffer += n; });
+    document.querySelectorAll('.buchstabe').forEach(b => b.classList.toggle('weg', !b.querySelector('.familie:not(.weg)')));
+    document.getElementById('nichts').hidden = treffer > 0;
+  };
+  feld.addEventListener('input', filtern);
+  if (q.get('q')) { feld.value = q.get('q'); filtern(); }
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(t => t.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    // Die Liste kommt in Seiten zu 50; verborgene Personen fehlen darin, die Seiten sind deshalb ungleich voll.
+    const leute = [];
+    for (let seite = 1; seite; ) { const d = await api('Individuals/' + encodeURIComponent(BAUM), {page: seite}); leute.push(...(d.data || []).filter(p => !p.private)); seite = d.nextPage; }
+    zeige(leute, baum);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Das Register kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

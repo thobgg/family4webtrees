@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Person – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+/* Lebenslauf */
+.lauf{list-style:none;margin:0;padding:0;position:relative}
+.lauf::before{content:"";position:absolute;left:4.6rem;top:.6rem;bottom:.6rem;width:2px;background:var(--linie)}
+.lauf li{display:grid;grid-template-columns:3.6rem 2rem 1fr;gap:0 .5rem;padding:.55rem 0;position:relative}
+.lauf .jahr{font-family:var(--serif);font-size:1.15rem;font-weight:600;text-align:right;padding-top:.05rem}
+.lauf .punkt{width:14px;height:14px;border-radius:50%;background:var(--karte);border:3px solid var(--akzent);margin:.42rem auto 0;position:relative;z-index:1}
+.lauf li.haupt .punkt{background:var(--akzent);width:18px;height:18px;margin-top:.3rem}
+.lauf li.neben .punkt{border-color:#B9B09E}
+.lauf .was{font-weight:600}
+.lauf li.neben .was{font-weight:500}
+.lauf .wo,.lauf .dazu{color:var(--text2);font-size:.95rem}
+.lauf .alter{color:var(--text2);font-weight:400;font-size:.9rem;margin-left:.4rem;white-space:nowrap}
+.lauf .notiz{margin:.35rem 0 0;padding:.5rem .8rem;background:#FBF8F1;border-left:3px solid var(--akzent);border-radius:0 8px 8px 0;font-family:var(--serif);font-size:1rem}
+
+/* Familie */
+.leute{display:flex;flex-direction:column;gap:.55rem}
+.mensch{display:flex;align-items:center;gap:.8rem;padding:.35rem .5rem;border-radius:10px;color:var(--text)}
+.mensch:hover{background:#FBF8F1;text-decoration:none}
+.mensch img,.mensch .kreis{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none}
+.mensch .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:1.05rem}
+.mensch .kreis.M{background:var(--mann)} .mensch .kreis.F{background:var(--frau)} .mensch .kreis.U{background:var(--unbek)}
+.mensch .name{font-weight:600;display:block;line-height:1.25}
+.mensch .jahre{color:var(--text2);font-size:.92rem}
+.mensch.selbst{background:var(--akzent-hell)}
+
+#karte{height:290px;border-radius:10px;border:1px solid var(--linie)}
+.orte{list-style:none;margin:.8rem 0 0;padding:0;font-size:.95rem}
+.orte li{padding:.15rem 0}
+.orte b{font-weight:600}
+
+.bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}
+.bilder figure{margin:0}
+.bilder img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.bilder figcaption{font-size:.88rem;color:var(--text2);margin-top:.3rem}
+
+.fuss{max-width:1120px;margin:0 auto;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+
+/* ---- Entwurf B „Magazin“: dunkler Kopf über die ganze Breite, eine Lesespalte, Familie als Bildkacheln ---- */
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+.stil-b main{max-width:none;padding:0 0 3rem}
+.stil-b .held{background:var(--tinte);color:#fff;padding:3.2rem max(1.25rem,calc(50vw - 400px));gap:2.4rem;margin-bottom:1rem}
+.stil-b .held .bild{width:210px;height:210px;border-radius:50%;border:4px solid rgba(255,255,255,.85);box-shadow:none}
+.stil-b .held h1{font-size:clamp(2.5rem,6vw,4.2rem)}
+.stil-b .held .spanne{color:#C9D2D8;letter-spacing:.12em;font-size:1.1rem}
+.stil-b .held .satz{color:#E8ECEF}
+.stil-b .marken li{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff}
+.stil-b .spalten,.stil-b .spalten>div{display:block}
+.stil-b .spalten{max-width:800px;margin:0 auto;padding:0 1.25rem}
+.stil-b .karte{border-radius:0;padding:2rem 0 1.2rem;margin:0;border-bottom:1px solid var(--linie);background:none}
+.stil-b .karte h2{font-family:var(--sans);font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);margin-bottom:1.4rem}
+.stil-b .lauf::before{left:6.1rem}
+.stil-b .lauf li{grid-template-columns:5.1rem 2rem 1fr;padding:.8rem 0}
+.stil-b .lauf .jahr{font-size:1.7rem;font-weight:400;line-height:1.1}
+.stil-b .lauf .was{font-family:var(--serif);font-size:1.2rem}
+.stil-b .lauf .notiz{background:none;border-left:3px solid var(--akzent);font-style:italic;font-size:1.08rem}
+.stil-b #karte{height:380px;border-radius:0}
+.stil-b .leute{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:1.1rem .8rem}
+.stil-b .mensch{flex-direction:column;text-align:center;gap:.45rem;padding:.4rem}
+.stil-b .mensch img,.stil-b .mensch .kreis{width:92px;height:92px;font-size:1.6rem}
+.stil-b .mensch.selbst{background:none}
+
+/* ---- Entwurf C „Steckbrief“: feste Spalte links mit Bild und Familie, rechts Karte als Band und Lebenslauf in Kästen ---- */
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans);--schatten:0 1px 2px rgba(20,30,60,.08)}
+.stil-c main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0 1.75rem;align-items:start}
+.stil-c .held{flex-direction:column;align-items:stretch;gap:1rem;background:var(--karte);border-radius:12px 12px 0 0;padding:1.4rem;box-shadow:var(--schatten);margin-top:1.5rem}
+.stil-c .held .bild{width:100%;height:300px;border-radius:8px;border:0;box-shadow:none}
+.stil-c .held h1{font-size:1.9rem;font-weight:700;letter-spacing:-.02em}
+.stil-c .held .spanne{font-size:1.1rem}
+.stil-c .held .satz{font-size:.98rem}
+.stil-c .marken li{border-radius:6px}
+.stil-c .s-familie{border-radius:0 0 12px 12px;border-top:1px solid var(--linie)}
+.stil-c .s-orte{margin-top:1.5rem;padding:0;overflow:hidden}
+.stil-c .s-orte h2{display:none}
+.stil-c .s-orte #karte{height:300px;border:0;border-radius:0}
+.stil-c .s-orte .orte{display:flex;flex-wrap:wrap;gap:.2rem 1.5rem;padding:.8rem 1.4rem 1rem;margin:0}
+.stil-c .s-lauf{background:none;box-shadow:none;padding:0}
+.stil-c .karte{border-radius:12px}
+.stil-c .karte h2{font-size:1.15rem;font-weight:700}
+.stil-c .lauf::before{display:none}
+.stil-c .lauf li{grid-template-columns:4.6rem 1fr;background:var(--karte);border-radius:10px;box-shadow:var(--schatten);padding:.8rem 1.1rem;margin-bottom:.6rem;border-left:4px solid var(--linie)}
+.stil-c .lauf li.haupt{border-left-color:var(--akzent)}
+.stil-c .lauf .punkt{display:none}
+.stil-c .lauf .jahr{text-align:left;color:var(--akzent);font-weight:700}
+.stil-c .lauf .notiz{background:var(--grund);border-left:0;border-radius:6px;font-size:.95rem}
+.stil-c .mensch img,.stil-c .mensch .kreis{width:42px;height:42px;border-radius:8px;font-size:.9rem}
+@media (max-width:860px){.stil-c main{display:block}.stil-c .held .bild{height:260px}}
+
+/* Quellen am Ereignis und Hinweis-Zeile */
+.quelle{margin:.45rem 0 0}
+.quelle blockquote{margin:0 0 .25rem;padding:.6rem .9rem;border-left:3px solid var(--akzent);background:#FBF8F1;font-family:var(--serif);font-style:italic;font-size:1.02rem;display:flex;gap:.9rem;align-items:flex-start}
+.quelle blockquote p{margin:0}
+.quelle .beleg img{width:86px;height:86px;object-fit:cover;border-radius:4px;display:block}
+.quelle .fund{margin:0;font-size:.85rem;color:var(--text2);overflow-wrap:anywhere}
+.quelle .belege{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .3rem}
+.quelle .notiz,.beleg-block .notiz{margin:.3rem 0 0;font-size:.92rem;color:var(--text2);font-style:italic;overflow-wrap:anywhere}
+.lauf .dazu a{white-space:normal}
+.held .namen{margin:.2rem 0 .6rem;font-size:.98rem;opacity:.9}
+.beleg-block{margin-top:1rem}
+.beleg-block h3{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);margin:0 0 .3rem}
+.orte .voll{color:var(--text2)}
+.s-mehr h2:not(:first-child){margin-top:1.6rem}
+.mehr{list-style:none;margin:0;padding:0}
+.mehr li{padding:.5rem 0;border-top:1px solid var(--linie);overflow-wrap:anywhere}
+.mehr .wo{display:block;color:var(--text2);font-size:.9rem}
+.mehr p{margin:.2rem 0 0;color:var(--text2);font-size:.92rem}
+.hinweis{max-width:800px;margin:2rem auto 0;padding:.9rem 1.1rem;background:var(--karte);border-left:4px solid var(--akzent);box-shadow:var(--schatten);font-size:.98rem}
+.stil-b .quelle blockquote{background:none;font-size:1.08rem}
+.stil-b .hinweis{background:#FAF7F4;margin-left:auto;margin-right:auto;width:calc(100% - 2.5rem)}
+.stil-c .hinweis{grid-column:1/-1;max-width:none;border-radius:8px}
+.held .weiter{margin:1rem 0 0;font-weight:600}
+.stil-b .held .weiter a{color:#F0B9A8}
+.zur{font-family:var(--serif);font-size:1.2rem;line-height:1.55;margin:0 0 .8rem;max-width:40rem}
+.verborgen{color:var(--text2);font-size:.9rem;margin:1rem 0 0}
+.lauf li.undatiert .punkt{border-style:dashed}
+
+/* ---- Varianten zu Entwurf B (?var=1|2|3, aufeinander aufbauend) ---- */
+/* 1 „Breit“: zwei Spalten, Familie als kleine Tafel, Bild immer neben dem Namen */
+@media (min-width:980px){
+  .stil-b.v-breit .spalten{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 4rem;max-width:1220px;align-items:start}
+  .stil-b.v-breit .held{flex-wrap:nowrap;padding:2.6rem max(1.25rem,calc(50vw - 590px))}
+  .stil-b.v-breit .hinweis{max-width:1180px}
+}
+.stil-b.v-breit .held>div{min-width:0}
+.stil-b.v-breit .held .bild{width:180px;height:180px}
+.stil-b.v-breit .held .bild.leer{width:112px;height:112px;font-size:2.3rem}
+.stil-b.v-breit #karte{height:270px}
+.stil-b .ftafel .mensch{flex-direction:row;text-align:left;gap:.7rem;padding:.45rem .65rem;border:1px solid var(--linie);border-radius:8px;background:#fff}
+.stil-b .ftafel .mensch:hover{border-color:var(--akzent);background:#fff}
+.stil-b .ftafel .mensch img,.stil-b .ftafel .mensch .kreis{width:42px;height:42px;font-size:.85rem}
+.stil-b .ftafel .mensch .name{font-family:var(--serif);font-size:1.02rem}
+.stil-b .ftafel .mensch .jahre{font-size:.82rem}
+.stil-b .ftafel .mensch.selbst{border:2px solid var(--akzent);background:var(--akzent-hell)}
+.ftafel .paar{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.ftafel .steg{width:2px;height:1.1rem;background:#C9C3BA;margin:0 auto}
+.ftafel .gatte{display:flex;align-items:center;gap:.55rem}
+.ftafel .gatte .mensch{flex:1}
+.ftafel .zeichen{font-size:1.2rem;color:var(--akzent);width:1.2rem;text-align:center}
+.ftafel .kinder{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.6rem 0 0 .55rem;padding-left:1.1rem;border-left:2px solid #C9C3BA}
+.ftafel .beschr{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin:0 0 .4rem;font-weight:600}
+.ftafel+.geschw{margin-top:1.6rem}
+.stil-b .geschw .leute{grid-template-columns:1fr 1fr;gap:.5rem}
+.stil-b .geschw .mensch{flex-direction:row;text-align:left;padding:.2rem}
+.stil-b .geschw .mensch img,.stil-b .geschw .mensch .kreis{width:36px;height:36px;font-size:.75rem}
+/* 2 „Kartenkopf“: der Geburtsort als abgedunkelte Karte hinter dem Namen */
+.v-kopf .held{position:relative;isolation:isolate;overflow:hidden}
+#kopfkarte{position:absolute;inset:0;z-index:0;filter:grayscale(1) contrast(1.05);pointer-events:none;background:var(--tinte)}
+#kopfkarte::after{content:"";position:absolute;inset:0;z-index:500;background:linear-gradient(90deg,rgba(27,38,48,.97) 0%,rgba(27,38,48,.9) 45%,rgba(27,38,48,.45) 100%)}
+.v-kopf .held>*:not(#kopfkarte){position:relative;z-index:1}
+#kopfkarte .leaflet-tooltip{font:600 .95rem var(--sans);border:0;border-radius:4px}
+/* 3 „Reich“: Zeichen an den Hauptereignissen, Lebensabschnitte als Zwischenzeilen */
+.stil-b.v-reich .lauf li.haupt .punkt{width:30px;height:30px;margin-top:-.05rem;display:flex;align-items:center;justify-content:center;color:#fff;font:600 1.05rem/1 var(--serif)}
+.stil-b.v-reich .lauf li.abschnitt{padding:1.3rem 0 .2rem}
+.stil-b.v-reich .lauf li.abschnitt:first-child{padding-top:0}
+.lauf li.abschnitt h3{grid-column:3;margin:0;font:600 .78rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--text2);background:var(--grund)}
+
+/* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a class="hier" href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const XREF = q.get('xref') || 'I130';
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite (406) und setzt
+// dabei das Cookie; der zweite Abruf liefert dann die Daten. Darum hier ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+const VAR = STIL === 'b' ? +(q.get('var') ?? 3) : 0;   // Variante 3 ist die Grundlage
+document.body.classList.add('stil-' + STIL, ...['v-breit', 'v-kopf', 'v-reich'].slice(0, VAR));
+const seite = x => zu('person', {xref: x, ...(VAR !== 3 && STIL === 'b' ? {var: VAR} : {})});
+const ortKurz = o => { if (!o || !o.name) return ''; const t = o.name.split(',').map(s => s.trim()); return /^(Hof|Haus|Mühle)\b/.test(t[0]) && t[1] ? t[0] + ', ' + t[1] : t[0]; };
+const ortLink = o => { const k = ortKurz(o); return !k ? '' : /^(Hof|Haus|Mühle)\b/.test(o.name) ? `<a href="${zu('hof', {name: o.name})}" title="${h(o.name)}">${h(k)}</a>` : `<span title="${h(o.name)}">${h(k)}</span>`; };
+const jahrVon = d => { if (!d) return null; const m = /(\d{4})/.exec(d.gedcom || ''); return m ? +m[1] : (d.year || null); };
+const jdVon = d => { if (!d) return null; const m = /^FROM (?:\d+ )?(?:[A-Z]{3} )?(\d{4})/.exec(d.gedcom || ''); return m ? 1721424.5 + (m[1] - 1) * 365.2425 : d.jd; };
+// Menü und Umschalter: der gewählte Entwurf bleibt beim Weiterklicken erhalten.
+
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · ') + (STIL === 'b' ? ' — Variante: ' + ['Bisher', 'Breit', 'Kartenkopf', 'Reich'].map((n, i) => {
+  const p = new URLSearchParams(location.search); p.set('var', i);
+  return i === VAR ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · ') : ''));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+const NICHT_IM_LAUF = new Set(['NAME', 'SEX', 'OCCU', 'RELI', 'NATI', '_UID', 'CHAN', 'NOTE']);
+const HAUPT = new Set(['BIRT', 'DEAT', 'MARR']);
+
+const {text: notizText, notiz, quelle, zusatz} = f4wTeile(t, h, x => seite(x));
+// Dieselbe Quellenangabe (Quelle, Fundstelle, Wortlaut) erscheint an einem Ereignis nur einmal.
+const ohneDoppelte = qq => { const da = new Set(); return qq.filter(q => { const k = [q.xref, q.page, q.text, (q.notes || []).map(notizText).join('|')].join('\u0001'); return da.has(k) ? false : da.add(k); }); };
+
+// Reihenfolge wie in webtrees (Fact::sortFacts): nach Datum; überschneiden sich zwei Angaben (Zeitraum und Tag darin),
+// entscheidet die Art des Ereignisses, danach die Reihenfolge im Datensatz.
+const MONAT = {JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const ARTEN = ['BIRT','_HNM','ALIA','_AKA','_AKAN','ADOP','_ADPF','_BRTM','CHR','BAPM','FCOM','CONF','BARM','BASM','EDUC','GRAD','_DEG','EMIG','IMMI','NATU','_MILI','_MILT','ENGA','MARB','MARC','MARL','_MARI','_MBON','MARR','_COML','_STAT','_SEPR','DIVF','MARS','DIV','ANUL','CENS','OCCU','RESI','PROP','CHRA','RETI','FACT','EVEN','_NMR','_NMAR','NMR','NCHI','WILL','_HOL','_????_','DEAT','_FNRL','CREM','BURI','_INTE','_YART','_NLIV','PROB','TITL','COMM','NATI','CITN','CAST','RELI','SSN','IDNO','TEMP','SLGC','BAPL','CONL','ENDL','SLGS','NO','ADDR','PHON','EMAIL','_EMAIL','EMAL','FAX','WWW','URL','_URL','_FSFTID','AFN','REFN','_PRMN','REF','RIN','_UID','OBJE','NOTE','SOUR','CREA','CHAN','_TODO'];
+const RANG = Object.fromEntries(ARTEN.map((a, i) => [a, i]));
+const tagJd = (y, m, d) => { const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045; };
+// Frühester und spätester Tag einer GEDCOM-Datumsangabe („1867“, „FROM 1861 TO 1919“, „BEF 3 MAR 1800“).
+function spanne(ged, jd) {
+  const st = [...String(ged || '').matchAll(/(?:(\d{1,2}) )?(?:(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?(\d{3,4})\b/g)].map(m => {
+    const y = +m[3], mo = m[2] ? MONAT[m[2]] : 0, d = m[1] ? +m[1] : 0;
+    return [tagJd(y, mo || 1, d || 1), tagJd(y, mo || 12, d || (mo ? new Date(y, mo, 0).getDate() : 31))];
+  });
+  if (!st.length) return jd ? [jd, jd] : null;
+  let min = st[0][0], max = st[st.length - 1][1];
+  if (/^BEF\b/.test(ged)) { min -= 1; max = min; } else if (/^AFT\b/.test(ged)) { max += 1; min = max; }
+  return [min, max];
+}
+const artRang = e => { const r = RANG[e.tag] ?? RANG['_????_'];   // Ereignisse der Angehörigen zählen wie in webtrees als „sonstige“
+ return r > RANG.BURI && r < RANG.CHAN ? RANG.BURI : r; };
+function folge(a, b) {
+  const [amin, amax] = a.sp, [bmin, bmax] = b.sp;
+  if (amax < bmin) return -1;
+  if (amin > bmax && bmax > 0) return 1;
+  if (amin < bmin && amax <= bmax) return -1;
+  if (amin > bmin && amax >= bmax && bmax > 0) return 1;
+  return (a.fam && b.fam && a.fam !== b.fam ? 0 : artRang(a) - artRang(b)) || a.nr - b.nr;
+}
+// Alter aus zwei vollen Tagesdaten in Jahren, Monaten und Tagen.
+function alterGenau(von, bis) {
+  const x = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(von || ''), y = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(bis || '');
+  if (!x || !y || !MONAT[x[2]] || !MONAT[y[2]]) return null;
+  let j = y[3] - x[3], m = MONAT[y[2]] - MONAT[x[2]], d = y[1] - x[1];
+  if (d < 0) { m--; d += new Date(+y[3], MONAT[y[2]] - 1, 0).getDate(); }
+  if (m < 0) { j--; m += 12; }
+  return j < 0 ? null : {j, m, d};
+}
+const jungAlt = a => a.m >= 1 ? (a.m === 1 ? t('einen Monat alt') : t('{0} Monate alt', a.m)) : a.d >= 1 ? (a.d === 1 ? t('einen Tag alt') : t('{0} Tage alt', a.d)) : '';
+
+function mensch(p, rolle, selbst) {
+  if (!p || p.private) return '';
+  const bild = p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
+  const innen = `${bild}<span><span class="name">${h(p.name)}</span><span class="jahre">${h([p.lifespan, rolle].filter(Boolean).join(' · '))}</span></span>`;
+  return selbst ? `<div class="mensch selbst">${innen}</div>` : `<a class="mensch" href="${seite(p.xref)}">${innen}</a>`;
+}
+
+// Ungenaue Angaben: „am“ nur vor einem vollen Datum, ein Alter nur aus Daten ohne Zusatz (um, vor, nach, zwischen).
+const genau = g => /^\d{1,2} [A-Z]{3} \d{4}$/.test(g || '');
+const ohneZusatz = g => /^(\d{1,2} )?([A-Z]{3} )?\d{4}$/.test(g || '');
+const wann = d => genau(d.gedcom) ? t('am {0}', d.text) : /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) \d{4}$/.test(d.gedcom || '') ? t('im {0}', d.text) : d.text;
+// webtrees füllt fehlende Namensteile und Lebensdaten mit „…“; hier stattdessen weglassen bzw. „* 1782“, „† 1850“.
+function glaetten(x) {
+  if (Array.isArray(x)) return x.forEach(glaetten);
+  if (!x || typeof x !== 'object') return;
+  if (typeof x.name === 'string' && 'xref' in x) x.name = x.name.replace(/…/g, ' ').replace(/\s+/g, ' ').trim() || t('Name unbekannt');
+  if (typeof x.lifespan === 'string') { const [a, b] = x.lifespan.split('–').map(t => t.replace('…', '').trim()); x.lifespan = a && b ? a + '–' + b : a ? '* ' + a : b ? '† ' + b : ''; }
+  Object.values(x).forEach(glaetten);
+}
+
+function zeige(d, baumTitel) {
+  glaetten(d);
+  const p = d.person;
+  document.title = `${p.name}${p.lifespan ? ' (' + p.lifespan + ')' : ''} – ${baumTitel}`;
+  document.getElementById('marke').textContent = baumTitel;
+  const geb = jdVon(p.birth && p.birth.date), tod = jdVon(p.death && p.death.date);
+  const gebGed = p.lifespanGedcom && p.lifespanGedcom.birth, getauft = !!(p.birth && p.birth.tag && p.birth.tag !== 'BIRT');
+  const alterBei = (jd, ged) => (geb && jd && jd > geb + 200 && !getauft && ohneZusatz(gebGed) && ohneZusatz(ged)) ? Math.floor((jd - geb) / 365.2425) : null;
+
+  // Lebenslauf: eigene Ereignisse, Heiraten, Geburten der Kinder, Tod des Partners
+  const lauf = [], belege = [], zurPerson = d.facts.filter(f => f.tag === 'NOTE' && f.value).map(f => f.value);
+  for (const f of d.facts) {
+    if (NICHT_IM_LAUF.has(f.tag)) continue;
+    if (f.tag === 'SOUR') { belege.push(...(f.sources || [])); continue; }
+    const z = zusatz(f);
+    lauf.push({tag: f.tag, eigen: true, ged: f.date && f.date.gedcom, jd: jdVon(f.date), jahr: jahrVon(f.date), was: f.label, wert: /^(Y|ja|yes)$/i.test(f.value || '') ? '' : f.value, datum: f.date && f.date.text, ort: f.place,
+      quellen: [...(f.sources || []), ...z.quellen], notizen: [...(f.notes || []), ...z.notizen], dazu: z.zeilen, art: HAUPT.has(f.tag) ? 'haupt' : ''});
+  }
+  for (const fam of d.spouseFamilies) {
+    const partner = fam.spouse && !fam.spouse.private ? fam.spouse : null;
+    for (const f of fam.facts || []) {
+      if (f.tag === 'NOTE') { if (f.value) zurPerson.push((partner ? t('Ehe mit {0}:', partner.name) + ' ' : '') + f.value); continue; }
+      if (f.tag === 'SOUR') { belege.push(...(f.sources || [])); continue; }
+      const z = zusatz(f);
+      lauf.push({tag: f.tag, fam: fam.xref, ged: f.date && f.date.gedcom, jd: jdVon(f.date), jahr: jahrVon(f.date), was: f.typeLabel || f.label, wert: f.typeLabel || /^(Y|ja|yes)$/i.test(f.value || '') ? '' : f.value, datum: f.date && f.date.text, ort: f.place,
+        quellen: [...(f.sources || []), ...z.quellen], notizen: [...(f.notes || []), ...z.notizen],
+        dazu: [...(partner ? [t('mit {0}', `<a href="${seite(partner.xref)}">${h(partner.name)}</a>`), ...(f.tag === 'MARR' ? [`<a href="${zu('familie', {xref: fam.xref})}">${SPRACHE === 'de' ? 'Familie' : 'family page'}</a>`] : [])] : []), ...z.zeilen], art: f.tag === 'MARR' ? 'haupt' : ''});
+    }
+    if (partner && !(fam.facts || []).some(f => f.tag === 'MARR')) lauf.push({jd: null, jahr: null, was: t('Ehe'), datum: '', ort: null, quellen: [], notizen: [], dazu: [t('mit {0}', `<a href="${seite(partner.xref)}">${h(partner.name)}</a>`)], art: 'haupt', ehe: true});
+    for (const k of fam.children || []) if (!k.private && k.death && k.death.date && tod && jdVon(k.death.date) < tod) lauf.push({ged: k.death.date.gedcom, jd: jdVon(k.death.date), jahr: jahrVon(k.death.date),
+      was: t(k.sex === 'F' ? 'Tod der Tochter {0}' : k.sex === 'M' ? 'Tod des Sohnes {0}' : 'Tod des Kindes {0}', k.given).trim(), link: k.xref, datum: k.death.date.text, ort: null, notizen: [], dazu: [], art: 'neben'});
+    for (const k of fam.children || []) if (k.birth && k.birth.date) lauf.push({ged: k.birth.date.gedcom, jd: jdVon(k.birth.date), jahr: jahrVon(k.birth.date),
+      was: t(k.sex === 'F' ? 'Geburt der Tochter {0}' : k.sex === 'M' ? 'Geburt des Sohnes {0}' : 'Geburt eines Kindes {0}', k.given).trim(), link: k.xref, datum: k.birth.date.text, ort: null, notizen: [], dazu: [], art: 'neben'});
+    if (partner && partner.death && partner.death.date && (!tod || partner.death.date.jd < tod)) lauf.push({ged: partner.death.date.gedcom, jd: jdVon(partner.death.date), jahr: jahrVon(partner.death.date),
+      was: t(partner.sex === 'F' ? 'Tod der Ehefrau {0}' : 'Tod des Ehemanns {0}', partner.given).trim(), link: partner.xref, datum: partner.death.date.text, ort: null, notizen: [], dazu: [], art: 'neben'});
+  }
+  // Widersprechen sich die Daten (Tod vor Geburt), bleibt die natürliche Folge: Geburt zuerst, Tod und Bestattung zuletzt.
+  const verdreht = geb && tod && tod < geb, rang = e => !verdreht || !e.eigen ? 1 : e.tag === 'BIRT' ? 0 : e.tag === 'DEAT' ? 2 : ['BURI', 'CREM'].includes(e.tag) ? 3 : 1;
+  lauf.forEach((e, i) => { e.nr = i; e.sp = e.jd ? spanne(e.ged, Math.round(e.jd)) : null; });
+  // Die Vergleichsregel ist bei Zeiträumen nicht durchgängig; darum wird nach dem frühesten Tag vorsortiert und dann
+  // jedes Ereignis vor das erste gesetzt, hinter dem es nach der Regel nicht stehen darf.
+  const mitDatum = [];
+  for (const e of lauf.filter(e => e.sp).sort((a, b) => a.sp[0] - b.sp[0] || a.sp[1] - b.sp[1] || a.nr - b.nr)) {
+    const i = mitDatum.findIndex(x => (rang(e) - rang(x) || folge(e, x)) < 0);
+    i < 0 ? mitDatum.push(e) : mitDatum.splice(i, 0, e);
+  }
+  // Ohne Datum: nur zeigen, was etwas aussagt (Ort, Wert, Notiz, Quelle oder eine Ehe).
+  const ohneDatum = lauf.filter(e => !e.sp && (e.ehe || e.ort && e.ort.name || e.wert || e.notizen.length || (e.quellen || []).length || e.dazu.length));
+
+  const ZEICHEN = {BIRT: '*', MARR: '∞', DEAT: '†'};
+  const ersteEhe = mitDatum.findIndex(e => e.tag === 'MARR'), todStelle = mitDatum.findIndex(e => e.eigen && e.tag === 'DEAT');
+  const abschnitt = i => VAR < 3 || ersteEhe < 1 ? '' : i === 0 ? t('Kindheit und Jugend') : i === ersteEhe ? t('Ehe und Familie') : i === todStelle && todStelle > ersteEhe ? t('Lebensende') : '';
+  const laufHtml = [...mitDatum, ...ohneDatum].map((e, i) => {
+    const kopfzeile = abschnitt(i) ? `<li class="abschnitt"><h3>${abschnitt(i)}</h3></li>` : '';
+    const genauAlt = !getauft && e.eigen ? alterGenau(gebGed, e.ged) : null, alter = tod && e.jd > tod ? null : alterBei(e.jd, e.ged);   // nach dem Tod (Beerdigung) kein Alter
+    const alterText = e.art === 'neben' || (e.eigen && e.tag === 'BIRT') || (tod && e.jd > tod) ? '' : genauAlt && genauAlt.j < 1 ? jungAlt(genauAlt) : alter !== null ? t('mit {0} Jahren', alter) : '';
+    const titel = e.link ? `<a href="${seite(e.link)}">${h(e.was)}</a>` : h(e.was);
+    return `${kopfzeile}<li class="${e.art}${e.sp ? '' : ' undatiert'}"><span class="jahr">${h(e.jahr || '')}</span><span class="punkt" aria-hidden="true">${VAR >= 3 && e.art === 'haupt' && e.sp ? ZEICHEN[e.tag] || '' : ''}</span><div>
+      <span class="was">${titel}${e.wert ? ': ' + h(e.wert) : ''}</span>${alterText ? `<span class="alter">${alterText}</span>` : ''}
+      <div class="wo">${[h(e.datum || (e.sp ? '' : t('ohne Datum'))), ortLink(e.ort)].filter(Boolean).join(' · ')}</div>
+      ${e.dazu.length ? `<div class="dazu">${e.dazu.join(' · ')}</div>` : ''}
+      ${e.notizen.map(notiz).join('')}
+      ${ohneDoppelte(e.quellen || []).map(quelle).join('')}
+    </div></li>`;
+  }).join('');
+
+  // Kopf
+  const kopfBild = d.media && d.media.find(m => m.primary && m.isImage) || (d.media || []).find(m => m.isImage);
+  const bild = kopfBild ? `<img class="bild" src="${h(kopfBild.thumb)}" alt="${h(kopfBild.title || p.name)}" title="${h(kopfBild.title || '')}">` : `<div class="bild leer" aria-hidden="true">${h(kuerzel(p.name))}</div>`;
+  const gOrt = ortKurz(p.birth && p.birth.place), tOrt = ortKurz(p.death && p.death.place);
+  const lebensalter = alterBei(tod, p.lifespanGedcom && p.lifespanGedcom.death), todGenau = getauft ? null : alterGenau(gebGed, p.lifespanGedcom && p.lifespanGedcom.death);
+  const altersSatz = todGenau && todGenau.j < 1 ? jungAlt(todGenau) : lebensalter !== null ? t('{0} Jahre alt', lebensalter) : '';
+  // Namen: Rufname, Spitzname, Zusätze und weitere Namen stehen wie in webtrees für sich; Quellen und Notizen am Namen bei „Zur Person“.
+  const namen = d.facts.filter(f => f.tag === 'NAME'), nameZeilen = [], nameBelege = [], nameNotizen = [];
+  namen.forEach((f, i) => {
+    const n = f.nameParts || {}, klar = String(f.value || '').replace(/\//g, '').replace(/\s+/g, ' ').trim();
+    if (i > 0 && klar) nameZeilen.push(`${h(f.typeLabel || t('Weiterer Name'))}: ${h(klar)}`);
+    if (n.callName) nameZeilen.push(`${t('Rufname')}: ${h(n.callName)}`);
+    if (n.nickname) nameZeilen.push(`${t('Spitzname')}: ${h(n.nickname)}`);
+    if (n.prefix) nameZeilen.push(`${t('Namenszusatz')}: ${h(n.prefix)}`);
+    if (n.suffix) nameZeilen.push(`${t('Namenszusatz')}: ${h(n.suffix)}`);
+    nameZeilen.push(...zusatz(f).zeilen);
+    nameBelege.push(...(f.sources || [])); nameNotizen.push(...(f.notes || []));
+  });
+  const teile = [];
+  if (p.birth && p.birth.date) teile.push(t((getauft ? 'Getauft' : 'Geboren') + (gOrt ? ' {0} in {1}' : ' {0}'), h(wann({...p.birth.date, gedcom: gebGed})), h(gOrt)));
+  if (p.death && p.death.date) teile.push(t(!tOrt ? 'gestorben {0}' : tOrt === gOrt ? 'gestorben {0} ebenda' : 'gestorben {0} in {1}', h(wann({...p.death.date, gedcom: p.lifespanGedcom && p.lifespanGedcom.death})), h(tOrt)) + (altersSatz ? ', ' + altersSatz : ''));
+  if (teile.length) teile[0] = teile[0][0].toUpperCase() + teile[0].slice(1);
+  const marken = d.facts.filter(f => ['OCCU', 'RELI', 'NATI'].includes(f.tag) && f.value).map(f => `<li>${h(f.value)}</li>`).join('');
+
+  // Familie
+  const eltern = d.parentFamilies.map(f => mensch(f.husband, t('Vater')) + mensch(f.wife, t('Mutter'))).join('');
+  const geschw = d.parentFamilies.flatMap(f => f.children || []).filter(k => k.xref !== p.xref).map(k => mensch(k, k.sex === 'F' ? t('Schwester') : k.sex === 'M' ? t('Bruder') : '')).join('');
+  const partner = d.spouseFamilies.map(f => mensch(f.spouse, f.marriage && f.marriage.date ? t('Heirat {0}', f.marriage.date.year) : '')).join('');
+  const kinder = d.spouseFamilies.flatMap(f => f.children || []).map(k => mensch(k, k.sex === 'F' ? t('Tochter') : k.sex === 'M' ? t('Sohn') : '')).join('');
+  const block = (t, x) => x ? `<h3>${t}</h3><div class="leute">${x}</div>` : '';
+  // Weitere Ehen der Eltern: Stiefmutter bzw. Stiefvater und Halbgeschwister, benannt wie in webtrees.
+  const stief = (d.stepFamilies || []).map(f => {
+    const anderer = [f.husband, f.wife].find(x => x && x.xref !== f.parent);
+    return (anderer ? mensch(anderer, anderer.sex === 'F' ? t('Stiefmutter') : anderer.sex === 'M' ? t('Stiefvater') : t('Stiefelternteil')) : '')
+      + (f.children || []).map(k => mensch(k, k.sex === 'F' ? t('Halbschwester') : k.sex === 'M' ? t('Halbbruder') : t('Halbgeschwister'))).join('');
+  }).join('');
+  const verborgen = new Set([...d.parentFamilies.flatMap(f => [f.husband, f.wife, ...(f.children || [])]), ...(d.stepFamilies || []).flatMap(f => [f.husband, f.wife, ...(f.children || [])]), ...d.spouseFamilies.flatMap(f => [f.spouse, ...(f.children || [])])].filter(x => x && x.private).map(x => x.xref)).size;
+
+  const elternKarten = d.parentFamilies.map(f => mensch(f.husband, t('Vater')) + mensch(f.wife, t('Mutter'))).join('');
+  const ftafel = `<div class="ftafel">${elternKarten ? `<p class="beschr">${t('Eltern')}</p><div class="paar">${elternKarten}</div><div class="steg"></div>` : ''}${mensch(p, '', true)}${d.spouseFamilies.map(f => {
+    const gatte = mensch(f.spouse, f.marriage && f.marriage.date ? t('Heirat {0}', f.marriage.date.year) : ''), ki = (f.children || []).map(k => mensch(k, '')).join('');
+    return gatte || ki ? `<div class="steg"></div><div class="ehe">${gatte ? `<div class="gatte"><span class="zeichen" title="${t('verheiratet mit')}">∞</span>${gatte}</div>` : ''}${ki ? `<div class="kinder">${ki}</div>` : ''}</div>` : '';
+  }).join('')}</div>${geschw ? `<div class="geschw"><h3>${t('Geschwister')}</h3><div class="leute">${geschw}</div></div>` : ''}`;
+  const kopfOrt = VAR >= 2 ? [p.birth && p.birth.place, ...mitDatum.map(e => e.ort)].find(o => o && o.lat != null) : null;
+
+  // Orte
+  const orte = new Map();
+  for (const e of mitDatum) if (e.ort && e.ort.lat != null) { const k = e.ort.lat + ',' + e.ort.lng; if (!orte.has(k)) orte.set(k, {lat: +e.ort.lat, lng: +e.ort.lng, name: ortKurz(e.ort), voll: e.ort.name || '', was: []}); orte.get(k).was.push(e.was); }
+  const ortListe = [...orte.values()];
+
+  const andereBilder = (d.media || []).filter(m => m.isImage), dokumente = (d.media || []).filter(m => !m.isImage);
+
+  // Wo diese Person Pate, Zeuge … ist, und Forschungsaufgaben - nur was die Schnittstelle diesem Besucher liefert.
+  const verbunden = (d.associatedIn || []).slice().sort((a, b) => ((a.date && a.date.jd) || 9e9) - ((b.date && b.date.jd) || 9e9)).map(a =>
+    `<li><b>${h(a.label2 || a.role || '')}</b> – ${h(a.label || '')}: <a href="${a.recordType === 'FAM' ? zu('familie', {xref: a.record}) : seite(a.record)}">${h(a.recordType === 'FAM' ? String(a.name || '').replace(' + ', ' ∞ ') : a.name)}</a><span class="wo">${[a.date && h(a.date.text), ortLink(a.place)].filter(Boolean).join(' · ')}</span></li>`).join('');
+  const aufgaben = (d.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
+    ${[a.description, a.note, a.solution ? t('Ergebnis: {0}', a.solution) : '', a.repository && a.repository.name ? t('Archiv: {0}', a.repository.name) : ''].filter(Boolean).map(x => `<p>${h(x)}</p>`).join('')}</li>`).join('');
+
+  document.getElementById('inhalt').innerHTML = `
+    <section class="held">${kopfOrt ? '<div id="kopfkarte" aria-hidden="true"></div>' : ''}${bild}<div>
+      <h1>${h(p.name)}</h1>
+      <p class="spanne">${h(p.lifespan || '')}</p>
+      ${nameZeilen.length ? `<p class="namen">${nameZeilen.join(' · ')}</p>` : ''}
+      ${teile.length ? `<p class="satz">${teile.join(', ')}.</p>` : ''}
+      ${marken ? `<ul class="marken">${marken}</ul>` : ''}
+      <p class="weiter"><a href="${zu('tafel', {xref: p.xref})}">${t('Vorfahren ansehen →')}</a></p>
+    </div></section>
+    <div class="spalten">
+      <div>
+        ${zurPerson.length || nameBelege.length || nameNotizen.length || belege.length ? `<section class="karte s-zur"><h2>${t('Zur Person')}</h2>${zurPerson.map(t => `<p class="zur">${h(t).replace(/\n/g, '<br>')}</p>`).join('')}
+          ${nameBelege.length || nameNotizen.length ? `<div class="beleg-block"><h3>${t('Zum Namen')}</h3>${nameNotizen.map(notiz).join('')}${ohneDoppelte(nameBelege).map(quelle).join('')}</div>` : ''}
+          ${belege.length ? `<div class="beleg-block"><h3>${t('Quellen')}</h3>${ohneDoppelte(belege).map(quelle).join('')}</div>` : ''}</section>` : ''}
+        ${laufHtml ? `<section class="karte s-lauf"><h2>${t('Lebenslauf')}</h2><ol class="lauf">${laufHtml}</ol></section>` : ''}
+        ${andereBilder.length || dokumente.length ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
+        ${verbunden || aufgaben ? `<section class="karte s-mehr">${verbunden ? `<h2>${t('Bei anderen Ereignissen genannt')}</h2><ul class="mehr">${verbunden}</ul>` : ''}${aufgaben ? `<h2>${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}</section>` : ''}
+      </div>
+      <div>
+        ${ortListe.length ? `<section class="karte s-orte"><h2>${t('Orte des Lebens')}</h2><div id="karte" role="img" aria-label="${t('Karte der Lebensorte')}"></div>
+          <ul class="orte">${ortListe.map(o => `<li><b>${h(o.name)}</b>${o.voll.startsWith(o.name + ',') ? `<span class="voll">${h(o.voll.slice(o.name.length))}</span>` : ''} – ${h([...new Set(o.was)].join(', '))}</li>`).join('')}</ul></section>` : ''}
+        <section class="karte s-familie"><h2>${t('Familie')}</h2>${VAR >= 1 ? ftafel : block(t('Eltern'), eltern) + block(t('Geschwister'), geschw) + block(t('Verheiratet mit'), partner) + block(t('Kinder'), kinder)}${stief ? `<div class="geschw"><h3>${t('Stief- und Halbverwandte')}</h3><div class="leute">${stief}</div></div>` : ''}${verborgen ? `<p class="verborgen">${verborgen === 1 ? t('Eine weitere Person ist aus Gründen des Datenschutzes nicht öffentlich.') : t('{0} weitere Personen sind aus Gründen des Datenschutzes nicht öffentlich.', verborgen)}</p>` : ''}</section>
+      </div>
+    </div>
+    ${F4W && !F4W.kontakt ? '' : `<p class="hinweis"><b>${t('Fragen, Ergänzungen und Korrekturen')}</b> ${t('zu {0}:', h(p.name))} <a href="${F4W ? h(F4W.kontakt) : '#'}" rel="nofollow"${F4W ? '' : ` title="${t('In der Probe ohne Funktion')}"`}>${t('Hinweis an die Familie schicken')}</a></p>`}`;
+
+  if (STIL === 'c') {   // Entwurf C: links Kopf und Familie, rechts Karte, Lebenslauf, Bilder
+    const inhalt = document.getElementById('inhalt'), links = document.createElement('div'), rechts = document.createElement('div');
+    links.append(inhalt.querySelector('.held'), inhalt.querySelector('.s-familie'));
+    rechts.append(...['.s-zur', '.s-orte', '.s-lauf', '.s-bilder', '.s-mehr'].map(k => inhalt.querySelector(k)).filter(Boolean));
+    const hinweis = inhalt.querySelector('.hinweis');
+    inhalt.replaceChildren(...[links, rechts, hinweis].filter(Boolean));
+  }
+
+  if (kopfOrt && window.L) {
+    const kk = L.map('kopfkarte', {zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, keyboard: false, boxZoom: false, touchZoom: false}).setView([+kopfOrt.lat, +kopfOrt.lng], 12);
+    f4wKachel(L, 18).addTo(kk);
+    kk.panBy([-kk.getSize().x * 0.27, 0], {animate: false});
+    L.circleMarker([+kopfOrt.lat, +kopfOrt.lng], {radius: 8, color: '#fff', weight: 3, fillColor: '#A4452C', fillOpacity: 1}).addTo(kk).bindTooltip(ortKurz(kopfOrt), {permanent: true, direction: 'right', offset: [10, 0]});
+  }
+  if (ortListe.length && window.L) {
+    const karte = L.map('karte', {scrollWheelZoom: false});
+    f4wKachel(L, 18).addTo(karte);
+    const punkte = ortListe.map(o => { L.circleMarker([o.lat, o.lng], {radius: 9, color: getComputedStyle(document.body).getPropertyValue('--akzent').trim(), weight: 3, fillColor: '#fff', fillOpacity: 1}).addTo(karte).bindTooltip(o.name); return [o.lat, o.lng]; });
+    punkte.length > 1 ? karte.fitBounds(punkte, {padding: [40, 40], maxZoom: 13}) : karte.setView(punkte[0], 11);
+  }
+}
+
+api('Info').then(info => api('Individual/' + encodeURIComponent(BAUM), {xref: XREF}).then(d => [info, d]))
+  .then(([info, d]) => {
+    if (!d || d.ok === false || !d.person) throw new Error(d && d.error || t('keine Daten'));
+    const baum = (info.trees || []).find(t => t.name === BAUM);
+    zeige(d, baum ? baum.title : BAUM);
+  })
+  .catch(e => { document.getElementById('inhalt').innerHTML = `<p class="melde">${e.message === 'private' ? t('Diese Person ist nicht öffentlich.') : t('Diese Person kann nicht angezeigt werden ({0}).', h(e.message))}</p>`; });
+</script>
+</body>
+</html>

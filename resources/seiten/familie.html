@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Familie – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Familienseite */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:1.75rem;margin-bottom:2.2rem}
+@media (max-width:760px){.paar{grid-template-columns:1fr}}
+.gatte{display:flex;gap:1.2rem;border:1px solid var(--linie);border-top:4px solid var(--unbek);border-radius:10px;padding:1.2rem 1.3rem;background:var(--karte)}
+.gatte.m{border-top-color:var(--mann)}.gatte.f{border-top-color:var(--frau)}
+.gatte img,.gatte .leer{width:96px;height:118px;border-radius:8px;object-fit:cover;flex:none;background:var(--akzent-hell)}
+.gatte .leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:2rem;color:var(--akzent)}
+.gatte .rolle{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text2);margin:0}
+.gatte h2{font-family:var(--serif);font-weight:600;font-size:1.5rem;line-height:1.2;margin:.1rem 0 .5rem;overflow-wrap:anywhere}
+.gatte dl{margin:0;display:grid;grid-template-columns:1.4rem 1fr;row-gap:.15rem}
+.gatte dt{font-family:var(--serif);color:var(--akzent);font-weight:600}.gatte dd{margin:0}
+.gatte .beruf{color:var(--text2);margin:.5rem 0 0}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.ereig{list-style:none;margin:0 0 2.2rem;padding:0}
+.ereig li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--linie)}
+.ereig .jahr{font-family:var(--serif);font-size:1.15rem;font-weight:600;text-align:right}
+.ereig .was{font-family:var(--serif);font-size:1.15rem}.ereig .wo{color:var(--text2)}
+.ereig .notiz{margin:.3rem 0 0;font-family:var(--serif);font-style:italic}
+.kinder{list-style:none;margin:0 0 1rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem}
+.kinder a{display:flex;gap:.9rem;align-items:center;border:1px solid var(--linie);border-left:4px solid var(--unbek);border-radius:8px;padding:.7rem .9rem;color:var(--text);height:100%}
+.kinder a.m{border-left-color:var(--mann)}.kinder a.f{border-left-color:var(--frau)}
+.kinder a:hover{text-decoration:none;border-color:var(--akzent)}
+.kinder .nr{font-family:var(--serif);font-size:1.3rem;color:var(--text2);width:1.4rem;text-align:right;flex:none}
+.kinder b{display:block;font-family:var(--serif);font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+.kinder span{color:var(--text2);font-size:.95rem}
+.verborgen{color:var(--text2);margin:0 0 2rem}
+.ereig .dazu{color:var(--text2);font-size:.95rem}
+.ereig .dazu a{color:var(--akzent)}
+.notiz{overflow-wrap:anywhere}
+.quelle{margin:.45rem 0 0}
+.quelle blockquote{margin:0 0 .25rem;padding:.6rem .9rem;border-left:3px solid var(--akzent);font-family:var(--serif);font-style:italic;font-size:1.05rem;display:flex;gap:.9rem;align-items:flex-start}
+.quelle blockquote p{margin:0}
+.quelle .beleg img{width:86px;height:86px;object-fit:cover;border-radius:4px;display:block}
+.quelle .belege{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .3rem}
+.quelle .fund,.fund{margin:0;font-size:.85rem;color:var(--text2);overflow-wrap:anywhere}
+.quelle .notiz{margin:.3rem 0 0;font-size:.92rem;color:var(--text2);font-style:italic}
+.bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem}
+.bilder figure{margin:0}
+.bilder img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
+.bilder figcaption{font-size:.85rem;color:var(--text2);margin-top:.3rem}
+.mehr{list-style:none;margin:0;padding:0}
+.mehr li{padding:.5rem 0;border-top:1px solid var(--linie);overflow-wrap:anywhere}
+.mehr .wo{color:var(--text2);font-size:.9rem}
+.mehr p{margin:.2rem 0 0;color:var(--text2);font-size:.92rem}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+const MON = {JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const ortKurz = o => { if (!o || !o.name) return ''; const t = o.name.split(',').map(s => s.trim()); return /^(Hof|Haus|Mühle)\b/.test(t[0]) && t[1] ? t[0] + ', ' + t[1] : t[0]; };
+const seite = x => zu('person', {xref: x});
+const {notiz, quelle, zusatz} = f4wTeile(t, h, x => seite(x));
+const ohneDoppelte = qq => { const da = new Set(); return qq.filter(q => { const k = [q.xref, q.page, q.text].join('\u0001'); return da.has(k) ? false : da.add(k); }); };
+// „am“ nur vor einem vollen Tagesdatum; ungenaue Angaben („um 1750“, „vor 1790“) stehen für sich.
+const wann = d => !d ? '' : /^\d{1,2} [A-Z]{3} \d{3,4}$/.test(d.gedcom || '') ? t('am {0}', d.text) : /^[A-Z]{3} \d{3,4}$/.test(d.gedcom || '') && MON[(d.gedcom || '').slice(0, 3)] ? t('im {0}', d.text) : d.text;
+const glatt = t => String(t || '').replace(/…/g, '').replace(/\s+/g, ' ').trim();
+
+function gatte(p, rolle) {
+  if (!p || p.private) return '';
+  const zeile = (z, e, tag) => e && (e.date || e.place) ? `<dt>${z}</dt><dd>${h([e.date && e.date.text, ortKurz(e.place)].filter(Boolean).join(', '))}${tag && tag !== 'BIRT' && tag !== 'DEAT' ? ` <span class="wo">(${t(tag === 'BURI' ? 'begraben' : tag === 'CREM' ? 'eingeäschert' : 'getauft')})</span>` : ''}</dd>` : '';
+  return `<article class="gatte ${p.sex === 'M' ? 'm' : p.sex === 'F' ? 'f' : ''}">
+    ${p.thumb ? `<img src="${h(p.thumb)}" alt="">` : `<div class="leer">${h(kuerzel(glatt(p.name) || '?'))}</div>`}
+    <div><p class="rolle">${rolle}</p><h2><a href="${seite(p.xref)}">${h(glatt(p.name) || t('Name unbekannt'))}</a></h2>
+      <dl>${zeile('*', p.birth, p.birth && p.birth.tag)}${zeile('†', p.death, p.death && p.death.tag)}</dl>
+      ${p.occupation ? `<p class="beruf">${h(p.occupation)}</p>` : ''}</div></article>`;
+}
+
+function zeige(f, baum) {
+  document.getElementById('marke').textContent = baum.title;
+  const a = f.husband || f.spouse, b = f.wife || (f.husband ? f.spouse : null);
+  const sichtbar = [a, b].filter(p => p && !p.private);
+  const titel = sichtbar.map(p => glatt(p.name) || t('Name unbekannt')).join(' ∞ ') || t('Familie');
+  document.title = `${titel} – ${baum.title}`;
+  const kinder = (f.children || []), offen = kinder.filter(k => !k.private), zu = kinder.length - offen.length;
+  const m = f.marriage;
+  const hWann = m && m.date ? wann({...m.date, gedcom: ((f.facts || []).find(x => x.tag === 'MARR' && x.date) || {date: {}}).date.gedcom}) : '', hOrt = m ? ortKurz(m.place) : '';
+  const satz = [m && (m.date || m.place) ? (hWann && hOrt ? t('Verheiratet {0} in {1}.', hWann, hOrt) : hWann ? t('Verheiratet {0}.', hWann) : hOrt ? t('Verheiratet in {0}.', hOrt) : '') : '',
+    kinder.length ? (kinder.length === 1 ? t('Ein Kind.') : t('{0} Kinder.', kinder.length)) : ''].filter(Boolean).join(' ');
+  const belege = (f.facts || []).filter(x => x.tag === 'SOUR').flatMap(x => x.sources || []);
+  const bilder = (f.media || []).filter(m => m.isImage), dateien = (f.media || []).filter(m => !m.isImage);
+  const aufgaben = (f.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
+    ${[a.description, a.note, a.solution ? t('Ergebnis: {0}', a.solution) : '', a.repository && a.repository.name ? t('Archiv: {0}', a.repository.name) : ''].filter(Boolean).map(x => `<p>${h(x)}</p>`).join('')}</li>`).join('');
+  const ereignisse = (f.facts || []).filter(x => x.tag !== 'NOTE' && x.tag !== 'SOUR').sort((x, y) => ((x.date && x.date.jd) || 9e9) - ((y.date && y.date.jd) || 9e9));
+  const notizen = (f.facts || []).filter(x => x.tag === 'NOTE' && x.value);
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Familie')}</p><h1>${h(titel)}</h1>${satz ? `<p class="satz">${h(satz)}</p>` : ''}</section>
+    <div class="inhalt">
+      <div class="paar">${gatte(a, t(a && a.sex === 'F' ? 'Ehefrau' : 'Ehemann'))}${gatte(b, t(b && b.sex === 'M' ? 'Ehemann' : 'Ehefrau'))}</div>
+      ${sichtbar.length < [a, b].filter(Boolean).length ? `<p class="verborgen">${t('Ein Ehepartner ist nicht öffentlich.')}</p>` : ''}
+      ${ereignisse.length ? `<h2 class="abschn">${t('Ereignisse')}</h2><ul class="ereig">${ereignisse.map(e => { const z = zusatz(e); return `<li><span class="jahr">${e.date && e.date.year ? e.date.year : ''}</span><div><span class="was">${h(e.typeLabel || e.label)}</span>${e.value && !e.typeLabel && !/^(Y|ja|yes)$/i.test(e.value) ? ': ' + h(e.value) : ''}
+        <div class="wo">${[h(e.date ? e.date.text : t('ohne Datum')), e.place && e.place.name ? `<span title="${h(e.place.name)}">${h(ortKurz(e.place))}</span>` : ''].filter(Boolean).join(' · ')}</div>
+        ${z.zeilen.length ? `<div class="dazu">${z.zeilen.join(' · ')}</div>` : ''}${[...(e.notes || []), ...z.notizen].map(notiz).join('')}${ohneDoppelte([...(e.sources || []), ...z.quellen]).map(quelle).join('')}</div></li>`; }).join('')}</ul>` : ''}
+      ${notizen.length ? `<h2 class="abschn">${t('Zur Familie')}</h2>${notizen.map(n => `<p>${h(n.value).replace(/\n/g, '<br>')}</p>`).join('')}` : ''}
+      ${belege.length ? `<h2 class="abschn">${t('Quellen')}</h2>${ohneDoppelte(belege).map(quelle).join('')}` : ''}
+      ${bilder.length || dateien.length ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}` : ''}
+      ${kinder.length ? `<h2 class="abschn">${t('Kinder')}</h2><ol class="kinder">${offen.map((k, i) => `<li><a class="${k.sex === 'M' ? 'm' : k.sex === 'F' ? 'f' : ''}" href="${seite(k.xref)}"><span class="nr">${i + 1}</span><div><b>${h(glatt(k.name) || t('Name unbekannt'))}</b><span>${h([glatt(k.lifespan), ortKurz(k.birth && k.birth.place)].filter(Boolean).join(' · '))}</span></div></a></li>`).join('')}</ol>
+        ${zu ? `<p class="verborgen">${zu === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', zu)}</p>` : ''}` : ''}
+      ${aufgaben ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}
+    </div>`;
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(t => t.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    const f = await api('Family/' + encodeURIComponent(BAUM), {xref: q.get('xref') || ''});
+    if (f.ok === false && f.error === 'private') { document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Familie ist nicht öffentlich.')}</p>`; return; }
+    if (f.ok === false) throw new Error(f.error);
+    zeige(f, baum);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Familie kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

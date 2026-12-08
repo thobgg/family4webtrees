@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var string                                   $title
+ * @var bool                                     $startseite
+ * @var bool                                     $api_ready
+ * @var int                                      $api_level
+ * @var Closure(string, string...):string        $t
+ * @var list<array{title:string,url:string}>     $trees
+ */
+
+?>
+<h1><?= e($title) ?></h1>
+
+<?php if (!$api_ready) : ?>
+    <div class="alert alert-warning"><?= e($t('Diese Ansicht braucht das Modul api4webtrees ab Stufe %s.', (string) $api_level)) ?> <?= e($t('Bitte installieren und einschalten.')) ?></div>
+<?php endif ?>
+
+<p><?= e($t('Die Ansicht für Besucher steht neben webtrees. webtrees selbst bleibt unverändert und von jeder Seite aus erreichbar.')) ?></p>
+
+<ul>
+    <?php foreach ($trees as $tree) : ?>
+        <li><a href="<?= e($tree['url']) ?>"><?= e($tree['title']) ?></a></li>
+    <?php endforeach ?>
+</ul>
+
+<form method="post">
+    <?= csrf_field() ?>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="startseite" value="1" id="startseite" <?= $startseite ? 'checked' : '' ?>>
+        <label class="form-check-label" for="startseite">
+            <?= e($t('Startseite für Besucher: Wer nicht angemeldet ist und die Startseite von webtrees aufruft, kommt auf diese Ansicht. Angemeldete und alle anderen Adressen von webtrees sind nicht betroffen.')) ?>
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary"><?= e($t('Speichern')) ?></button>
+</form>

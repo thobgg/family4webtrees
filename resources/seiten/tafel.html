@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahnentafel – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+/* Ahnentafel */
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#D9D4CC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#C9D0DA;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));color:var(--text);padding:2.6rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.1;margin:0 0 .5rem}
+.auftakt p.satz{font-size:1.1rem;margin:0 0 1.2rem;color:var(--text2)}
+.stil-b .auftakt p.satz{color:#D5DCE1}
+.wahl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.95rem}
+.wahl a,.wahl b{border:1px solid currentColor;border-radius:999px;padding:.15rem .8rem;color:inherit;opacity:.75}
+.wahl b{opacity:1;background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl a:hover{opacity:1;text-decoration:none}
+.rahmen{overflow-x:auto;padding:0 max(1.25rem,calc(50vw - 590px))}
+.tafel{position:relative;display:grid;gap:0 2.6rem;min-width:var(--breite);padding:1.2rem 0 1rem}
+.tafel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tafel svg path{fill:none;stroke:var(--linie);stroke-width:1.5}
+.tafel svg path.weg{stroke:var(--akzent);stroke-width:2.5}
+.gen{grid-row:1;align-self:end;padding:0 0 .8rem;border-bottom:1px solid var(--linie);margin-bottom:.6rem}
+.gen b{display:block;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--akzent)}
+.gen span{font-size:.88rem;color:var(--text2)}
+.ahn{align-self:center;display:flex;align-items:center;gap:.65rem;padding:.35rem .6rem .35rem .4rem;border-radius:36px 12px 12px 36px;background:var(--karte);border:1px solid var(--linie);color:var(--text);min-width:0;margin:.22rem 0;position:relative;z-index:1;transition:border-color .15s,box-shadow .15s}
+a.ahn:hover{text-decoration:none}
+.ahn.weg{border-color:var(--akzent);box-shadow:0 0 0 2px var(--akzent-hell)}
+.ahn img,.ahn .kreis{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
+.ahn .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.95rem}
+.ahn .kreis.M{background:var(--mann)} .ahn .kreis.F{background:var(--frau)} .ahn .kreis.U{background:var(--unbek)}
+.ahn .name{font-family:var(--serif);font-weight:600;font-size:1.02rem;line-height:1.2;display:block;overflow:hidden;text-overflow:ellipsis}
+.ahn .jahre{font-size:.85rem;color:var(--text2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahn>span{min-width:0}
+.ahn.klein{padding:.2rem .5rem .2rem .3rem;margin:.12rem 0}
+.ahn.ohnebild img,.ahn.ohnebild .kreis{display:none}
+.ahn.klein img,.ahn.klein .kreis{width:34px;height:34px;font-size:.75rem}
+.ahn.klein .name{font-size:.93rem;white-space:nowrap}
+.ahn.klein .jahre{font-size:.8rem}
+.ahn.wurzel{border-radius:16px;flex-direction:column;text-align:center;padding:1rem .8rem;border-color:var(--akzent);border-width:2px}
+.ahn.wurzel img,.ahn.wurzel .kreis{width:96px;height:96px;font-size:1.8rem}
+.ahn.wurzel .name{white-space:normal;font-size:1.25rem}
+.ahn.fehlt{border-style:dashed;background:none;color:var(--text2);font-size:.88rem;padding-left:1rem;min-height:2.4rem}
+.lesehilfe{padding:0 max(1.25rem,calc(50vw - 590px));color:var(--text2);font-size:.92rem;margin:1rem 0 0}
+.fuss{max-width:1240px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.wahl+.wahl{margin-top:.6rem}
+.ahn.offen{border-color:var(--akzent);background:var(--akzent-hell)}
+
+/* Steckbrief: öffnet sich neben der Tafel, ohne sie zu verlassen */
+.steck{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:var(--karte);border-left:1px solid var(--linie);box-shadow:-12px 0 40px rgba(20,25,30,.18);z-index:20;overflow-y:auto;transform:translateX(105%);transition:transform .2s}
+.steck.auf{transform:none}
+.steck .oben{background:var(--tinte,var(--akzent));color:#fff;padding:1.6rem 1.5rem 1.4rem;position:relative}
+.steck .zu{position:absolute;top:.6rem;right:.7rem;background:none;border:0;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;padding:.3rem .5rem;border-radius:6px}
+.steck .zu:hover{background:rgba(255,255,255,.15)}
+.steck .oben img,.steck .oben .kreis{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:400 2.4rem var(--serif);background:var(--akzent-hell);color:var(--akzent);margin-bottom:1rem}
+.steck .rolle{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#E3A08C;font-weight:600;margin:0 0 .3rem}
+.steck h2{font-family:var(--serif);font-size:1.8rem;line-height:1.15;margin:0 0 .3rem}
+.steck .spanne{margin:0;color:#C9D2D8;letter-spacing:.1em}
+.steck .unten{padding:1.3rem 1.5rem 2rem}
+.steck dl{margin:0 0 1.4rem;display:grid;grid-template-columns:5.2rem 1fr;gap:.55rem .8rem;font-size:.98rem}
+.steck dt{color:var(--text2);font-size:.85rem;padding-top:.1rem}
+.steck dd{margin:0}
+.steck .knopf{display:block;text-align:center;padding:.6rem 1rem;border-radius:999px;font-weight:600;margin-top:.6rem;border:1px solid var(--akzent)}
+.steck .knopf.voll{background:var(--akzent);color:#fff}
+.steck .knopf:hover{text-decoration:none;filter:brightness(1.08)}
+.steck .linie{font-size:.9rem;color:var(--text2);margin:1.4rem 0 0;line-height:1.7}
+
+/* Zeitachse: jede Person als Balken von Geburt bis Tod */
+.zeit{position:relative;margin:1.4rem max(1.25rem,calc(50vw - 590px)) 0;--links:17rem;cursor:crosshair}
+.zachse{position:sticky;top:0;z-index:3;background:var(--grund);height:2rem;margin-left:var(--links);border-bottom:1px solid var(--linie);font-size:.85rem;color:var(--text2)}
+.zachse span{position:absolute;bottom:.35rem;transform:translateX(-50%)}
+.zgen{margin:1.3rem 0 .3rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--akzent);font-weight:700}
+.zgen small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--text2);font-size:.88rem;margin-left:.6rem}
+.zreihe{display:grid;grid-template-columns:var(--links) 1fr;align-items:center;height:2.5rem;border-bottom:1px solid #EFECE7;transition:opacity .12s}
+.zreihe .wer{display:flex;align-items:center;gap:.6rem;color:var(--text);min-width:0;padding-right:.8rem;cursor:pointer}
+.zreihe .wer:hover{text-decoration:none;color:var(--akzent)}
+.zreihe img,.zreihe .kreis{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.zreihe .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.68rem}
+.kreis.M{background:var(--mann)} .kreis.F{background:var(--frau)} .kreis.U{background:var(--unbek)}
+.zreihe .name{font-family:var(--serif);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zspur{position:relative;height:100%;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--zehn) - 1px),#F1EEE9 calc(var(--zehn) - 1px),#F1EEE9 var(--zehn))}
+.zbalken{position:absolute;top:50%;height:1.45rem;transform:translateY(-50%);border-radius:4px;color:#fff;font-size:.78rem;line-height:1.45rem;padding:0 .45rem;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+.zbalken.M{background:var(--mann)} .zbalken.F{background:var(--frau)} .zbalken.U{background:var(--unbek)}
+.zbalken.offen{-webkit-mask-image:linear-gradient(90deg,#000 35%,transparent);mask-image:linear-gradient(90deg,#000 35%,transparent)}
+.zkind{position:absolute;top:50%;width:11px;height:11px;background:#fff;border:2px solid var(--tinte,#333);border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+.zreihe.wurzel{height:3rem}.zreihe.wurzel .name{font-size:1.15rem}.zreihe.wurzel .zbalken{background:var(--akzent)}
+.zfeld{position:absolute;left:var(--links);right:0;top:2rem;bottom:0;pointer-events:none;z-index:4}
+.zlinie{position:absolute;top:-1.9rem;bottom:0;border-left:2px solid var(--tinte,#333);display:none}
+.zlinie b{position:absolute;top:-.2rem;left:.4rem;background:var(--tinte,#333);color:#fff;font-size:.82rem;padding:.05rem .5rem;border-radius:4px;white-space:nowrap}
+.zlinie.links b{left:auto;right:.4rem}
+.zeit.fuehrt .zlinie{display:block}
+.zeit.fuehrt .zreihe:not(.lebt){opacity:.28}
+.zlegende{display:flex;gap:1.5rem;flex-wrap:wrap;margin:1.1rem max(1.25rem,calc(50vw - 590px)) 0;font-size:.9rem;color:var(--text2)}
+.zlegende i{display:inline-block;vertical-align:-2px;margin-right:.4rem}
+.zlegende .p{width:11px;height:11px;border:2px solid var(--tinte,#333);border-radius:50%}
+.zlegende .o{width:2.2rem;height:.8rem;border-radius:3px;background:linear-gradient(90deg,var(--mann) 35%,transparent)}
+
+/* ---- Gestaltungsvarianten der Tafel (?tv=1|2), Inhalt unverändert ---- */
+/* 1 „Zweige“: Farbe je Großeltern-Linie, Generationen als Bänder, Geburt und Tod im Kasten */
+.band{grid-row:1/-1;margin:0 -1.3rem;border-radius:6px}
+.band.g{background:#F8F5F1}
+.tv .tafel{padding:0 0 1rem;gap:0 2.6rem}
+.tv .gen{border-bottom:0;padding:1.1rem 0 .7rem;margin:0;position:relative;z-index:1}
+.tv .ahn{border-radius:10px;border-left:5px solid var(--zweig,var(--linie));padding:.45rem .7rem .45rem .5rem;box-shadow:0 1px 3px rgba(30,25,20,.08)}
+.tv .ahn.klein{border-left-width:4px;padding:.2rem .5rem .2rem .35rem}
+.tv .ahn.fehlt{border-left:1px dashed var(--linie);box-shadow:none}
+.tv .ahn.wurzel{border:2px solid var(--akzent);box-shadow:0 4px 18px rgba(30,25,20,.12)}
+.tv .ahn .daten{display:block;font-size:.8rem;color:var(--text2);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv .ahn .daten b{font-weight:600;color:var(--text);margin-right:.25rem}
+.tv .tafel svg path{stroke:var(--zweig,var(--linie));stroke-width:2;opacity:.55}
+.tv .tafel svg path.weg{opacity:1;stroke-width:3}
+.tv .ahn.weg{border-color:var(--zweig,var(--akzent));box-shadow:0 0 0 2px var(--zweig,var(--akzent))}
+.zweige{display:flex;gap:1.4rem;flex-wrap:wrap;padding:0 max(1.25rem,calc(50vw - 590px));margin:.9rem 0 0;font-size:.9rem;color:var(--text2)}
+.zweige i{display:inline-block;width:1.1rem;height:.7rem;border-radius:2px;vertical-align:-1px;margin-right:.4rem}
+/* 2 „Poster“: dieselbe Tafel auf dunklem Grund */
+.tv2 .rahmen{background:var(--tinte,#1B2630);padding-top:.4rem;padding-bottom:1.4rem}
+.tv2 .auftakt{padding-bottom:1.6rem}
+.tv2 .band.g{background:rgba(255,255,255,.045)}
+.tv2 .gen b{color:#E3A08C}.tv2 .gen span{color:#AEB9C1}
+.tv2 .ahn{background:#27343F;border-color:#3A4955;color:#fff;box-shadow:none;border-left-color:var(--zweig,#3A4955)}
+.tv2 .ahn .jahre,.tv2 .ahn .daten{color:#B9C4CC}.tv2 .ahn .daten b{color:#fff}
+.tv2 .ahn.wurzel{background:#fff;color:var(--text);border-color:#E3A08C}
+.tv2 .ahn.wurzel .jahre,.tv2 .ahn.wurzel .daten{color:var(--text2)}.tv2 .ahn.wurzel .daten b{color:var(--text)}
+.tv2 .ahn.fehlt{background:none;color:#8E9AA3;border-color:#44525D}
+.tv2 .ahn.offen{background:#3A4955}
+.tv2 .tafel svg path{opacity:.8}
+.tv2 .lesehilfe{margin-top:1rem}
+
+/* Große Tafeln nutzen die Fensterbreite */
+.rahmen.weit{padding-left:max(1.25rem,calc(50vw - 800px));padding-right:max(1.25rem,calc(50vw - 800px))}
+.ahn .info{display:block;min-width:0}
+.ahn .name{text-overflow:clip}
+
+/* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a class="hier" href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const XREF = q.get('xref') || 'I25';
+const GEN = Math.min(5, Math.max(3, +(q.get('gen') || 5)));   // Generationen einschließlich der Ausgangsperson
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+const ANSICHT = q.get('ansicht') === 'zeit' ? 'zeit' : 'tafel';
+const TV = STIL === 'b' ? Math.min(2, +(q.get('tv') ?? 1)) : 0;
+if (TV) document.body.classList.add('tv', 'tv' + TV);
+const ZWEIG = ['#A4452C', '#2F7570', '#9A7417', '#6A58A0'], ZWEIG_HELL = ['#D9785F', '#58B0A8', '#D3A93D', '#A08FD6'];
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mit = p => zu('tafel', {...(TV !== 1 ? {tv: TV} : {}), ...p});
+const var3 = p => zu('person', {...(TV !== 1 ? {tv: TV} : {}), ...p, var: 3});   // Personenseite in der gewählten Variante
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · ') + (STIL === 'b' ? ' — Tafel: ' + ['Bisher', 'Zweige', 'Poster'].map((n, i) => {
+  const p = new URLSearchParams(location.search); p.set('tv', i);
+  return i === TV ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · ') : ''));
+
+const GEN_NAME = ['', t('Eltern'), t('Großeltern'), t('Urgroßeltern'), t('Ururgroßeltern')];
+const jahr = p => p && p.birth && p.birth.date && p.birth.date.year || null;
+
+function zeige(d, baumTitel) {
+  const ahnen = new Map(d.ancestors.map(a => [a.n, a.person]));
+  const wurzel = ahnen.get(1);
+  document.title = `${t('Vorfahren von {0}', wurzel.name)} – ${baumTitel}`;
+  document.getElementById('marke').textContent = baumTitel;
+  const zeilen = 2 ** (GEN - 1);
+  const bekannt = [...ahnen.keys()].filter(n => n > 1 && n < 2 ** GEN).length, moeglich = 2 ** GEN - 2;
+  const fruehest = Math.min(...[...ahnen.values()].map(jahr).filter(Boolean));
+
+  let zellen = '';
+  const zweig = n => { const g = Math.floor(Math.log2(n)); return TV && g >= 2 ? `--zweig:${(TV === 2 ? ZWEIG_HELL : ZWEIG)[(n >> (g - 2)) - 4]};` : ''; };
+  const ortK = o => o && o.name ? o.name.split(',')[0] : '';
+  const MON = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
+  const kurzDatum = d => { const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d.gedcom || ''); return !m || !MON[m[2]] ? d.text : SPRACHE === 'de' ? `${m[1]}.${MON[m[2]]}.${m[3]}` : new Date(Date.UTC(+m[3], MON[m[2]] - 1, +m[1])).toLocaleDateString(LOKAL, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };   // 19.11.1866 statt „19. November 1866“
+  // Stufen: 0 Datum und Ort, 1 nur Datum, 2 nur Lebensjahre. Namen: 0 voll, 1 weitere Vornamen abgekürzt, 2 alle Vornamen abgekürzt.
+  const daten = (p, stufe) => stufe >= 2 ? `<span class="jahre">${h(p.lifespan || '')}</span>` : (['birth', 'death'].map(k => p[k] && p[k].date ? `<span class="daten"><b>${k === 'birth' ? '*' : '†'}</b>${h(kurzDatum(p[k].date))}${stufe === 0 && ortK(p[k].place) ? ' · ' + h(ortK(p[k].place)) : ''}</span>` : '').join('') || `<span class="jahre">${h(p.lifespan || '')}</span>`);
+  const nameIn = (p, stufe) => { const v = (p.given || '').split(/\s+/).filter(Boolean); if (!stufe || !v.length || !p.surname) return p.name;
+    return [...v.map((t, i) => i >= (stufe === 1 ? 1 : 0) ? t[0] + '.' : t), p.surname].join(' '); };
+  if (TV) for (let g = 1; g < GEN; g++) zellen += `<div class="band ${g % 2 ? 'g' : ''}" style="grid-column:${g + 1}"></div>`;
+  for (let g = 0; g < GEN; g++) {
+    const leute = []; for (let n = 2 ** g; n < 2 ** (g + 1); n++) leute.push(ahnen.get(n));
+    const jahre = leute.map(jahr).filter(Boolean);
+    if (g > 0) zellen += `<div class="gen" style="grid-column:${g + 1}"><b>${GEN_NAME[g]}</b><span>${jahre.length ? t('geboren {0}', Math.min(...jahre) + (Math.max(...jahre) > Math.min(...jahre) ? '–' + Math.max(...jahre) : '')) : '&nbsp;'}</span></div>`;
+    const hoehe = zeilen / 2 ** g;
+    leute.forEach((p, i) => {
+      const n = 2 ** g + i, ort = `${zweig(n)}grid-column:${g + 1};grid-row:${2 + i * hoehe}/span ${hoehe}`;
+      const klasse = g === 0 ? 'wurzel' : g >= 4 ? 'klein' : '';
+      if (!p) { if (ahnen.has(n >> 1)) zellen += `<div class="ahn fehlt ${klasse}" data-n="${n}" style="${ort}">${t(n % 2 ? 'Mutter nicht bekannt' : 'Vater nicht bekannt')}</div>`; return; }
+      const bild = p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
+      zellen += `<a class="ahn ${klasse}" data-n="${n}" data-g="${g}" style="${ort}" href="${var3({xref: p.xref})}" title="${h(p.name)}">${bild}<span><span class="name">${h(p.name)}</span><span class="info">${daten(p, TV ? 0 : 2)}</span></span></a>`;
+    });
+  }
+
+  const wahl = [3, 4, 5].map(g => g === GEN ? `<b>${g}</b>` : `<a href="${mit({xref: XREF, gen: g, ansicht: ANSICHT})}">${g}</a>`).join('');
+  const ansichten = [['tafel', t('Tafel')], ['zeit', t('Zeitachse')]].map(([k, n]) => k === ANSICHT ? `<b>${n}</b>` : `<a href="${mit({xref: XREF, gen: GEN, ansicht: k})}">${n}</a>`).join('');
+
+  // Zeitachse: Balken von Geburt bis Tod, je Generation ein Block; der Punkt auf dem Balken ist die Geburt des Kindes in der Linie.
+  const tJahr = p => p && p.death && p.death.date && p.death.date.year || null;
+  const HEUTE = new Date().getFullYear();
+  const alle = [...ahnen.entries()].filter(([n]) => n < 2 ** GEN).sort((a, b) => a[0] - b[0]).filter(([, p]) => jahr(p));
+  const ende = p => tJahr(p) || Math.min(HEUTE, jahr(p) + 55);
+  const von = Math.floor(Math.min(...alle.map(([, p]) => jahr(p))) / 20) * 20, bis = Math.ceil(Math.max(...alle.map(([, p]) => ende(p))) / 20) * 20;
+  const x = j => ((j - von) / (bis - von) * 100).toFixed(3) + '%';
+  let zeit = '', achse = '';
+  for (let j = von; j <= bis; j += 20) achse += `<span style="left:${x(j)}">${j}</span>`;
+  for (let g = 0; g < GEN; g++) {
+    const leute = alle.filter(([n]) => n >= 2 ** g && n < 2 ** (g + 1)); if (!leute.length) continue;
+    const fehlen = 2 ** g - leute.length;
+    if (g > 0) zeit += `<p class="zgen">${GEN_NAME[g]}<small>${t(fehlen ? '{0} von {1} bekannt' : '{0} von {1}', leute.length, 2 ** g)}</small></p>`;
+    for (const [n, p] of leute) {
+      const kind = ahnen.get(n >> 1), kj = n > 1 && jahr(kind);
+      const bild = p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
+      zeit += `<div class="zreihe ${g === 0 ? 'wurzel' : ''}" data-n="${n}" data-von="${jahr(p)}" data-bis="${ende(p)}"><a class="wer" href="${var3({xref: p.xref})}">${bild}<span class="name">${h(p.name)}</span></a>
+        <div class="zspur"><span class="zbalken ${h(p.sex || 'U')} ${tJahr(p) ? '' : 'offen'}" style="left:${x(jahr(p))};width:${((ende(p) - jahr(p)) / (bis - von) * 100).toFixed(3)}%">${jahr(p)}–${tJahr(p) || ''}</span>${kj ? `<i class="zkind" style="left:${x(kj)}" title="${t('{0}: Geburt von {1}', kj, h(kind.given || kind.name))}"></i>` : ''}</div></div>`;
+    }
+  }
+  const zeitHtml = `<div class="zeit" id="zeit" style="--zehn:${(10 / (bis - von) * 100).toFixed(4)}%"><div class="zachse">${achse}</div>${zeit}<div class="zfeld"><div class="zlinie"><b></b></div></div></div>
+    <p class="zlegende"><span><i class="p"></i>${t('Geburt des Kindes, über das die Linie weiterführt')}</span><span><i class="o"></i>${t('Sterbejahr nicht bekannt')}</span><span>${t('Mit der Maus über die Achse fahren zeigt, wer in einem Jahr lebte. Ein Klick auf einen Namen öffnet den Steckbrief.')}</span></p>`;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt">
+      <p class="ober">${t('Ahnentafel')}</p>
+      <h1>${t('Vorfahren von {0}', h(wurzel.name))}</h1>
+      <p class="satz">${t(Number.isFinite(fruehest) ? '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt, zurück bis {3}.' : '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt.', bekannt, moeglich, GEN - 1, fruehest)}</p>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${ansichten}</div>
+      <div class="wahl"><span>${t('Generationen:')}</span>${wahl}</div>
+    </section>
+    ${ANSICHT === 'zeit' ? zeitHtml : `<div class="rahmen${GEN >= 5 ? ' weit' : ''}"><div class="tafel" id="tafel" style="grid-template-columns:${STIL === 'b' ? '210px' : '200px'} repeat(${GEN - 1},minmax(150px,1fr));--breite:${200 + (GEN - 1) * 192}px"><svg aria-hidden="true"></svg>${zellen}</div></div>
+    ${TV && GEN > 2 ? `<p class="zweige">${[4, 5, 6, 7].map((n, i) => ahnen.get(n) ? `<span><i style="background:${ZWEIG[i]}"></i>${t('Linie {0}', h(ahnen.get(n).name))}</span>` : '').join('')}</p>` : ''}
+    <p class="lesehilfe">${t('Mit der Maus über eine Person fahren zeigt die Linie zur Ausgangsperson. Ein Klick öffnet den Steckbrief.')}</p>`}
+    <aside class="steck" id="steck" aria-live="polite"></aside>`;
+
+  // Steckbrief neben der Tafel
+  const steck = document.getElementById('steck');
+  const verwandt = n => { const g = Math.floor(Math.log2(n)); if (!g) return t('Ausgangsperson');
+    const mann = n % 2 === 0;
+    // Englisch: „Father“, „Paternal grandfather“, „Maternal 2nd great-grandmother“.
+    if (SPRACHE === 'en') return g === 1 ? (mann ? 'Father' : 'Mother') : ((n >> (g - 1)) === 2 ? 'Paternal ' : 'Maternal ') + ['', '', 'grand', 'great-grand', '2nd great-grand'][g] + (mann ? 'father' : 'mother');
+    const grund = g === 1 ? (mann ? 'Vater' : 'Mutter') : ['', '', 'Groß', 'Urgroß', 'Ururgroß'][g] + (mann ? 'vater' : 'mutter');
+    return grund + (g > 1 ? ((n >> (g - 1)) === 2 ? ' väterlicherseits' : ' mütterlicherseits') : ''); };
+  const steckbrief = n => {
+    const p = ahnen.get(n); if (!p) return;
+    const kind = n > 1 ? ahnen.get(n >> 1) : null, gj = p.birth && p.birth.date, tj = p.death && p.death.date;
+    const alterKind = kind && gj && kind.birth && kind.birth.date ? Math.floor((kind.birth.date.jd - gj.jd) / 365.2425) : null;
+    const alter = gj && tj ? Math.floor((tj.jd - gj.jd) / 365.2425) : null;
+    const kette = []; for (let k = n; k >= 1; k >>= 1) kette.push(ahnen.get(k));
+    const zeile = (t, w) => w ? `<dt>${t}</dt><dd>${w}</dd>` : '';
+    steck.innerHTML = `<div class="oben"><button class="zu" type="button" aria-label="${t('Steckbrief schließen')}">×</button>
+        ${p.thumb ? `<img src="${h(p.thumb)}" alt="">` : `<span class="kreis" aria-hidden="true">${h(kuerzel(p.name))}</span>`}
+        <p class="rolle">${h(verwandt(n))}</p><h2>${h(p.name)}</h2><p class="spanne">${h(p.lifespan || '')}</p></div>
+      <div class="unten"><dl>
+        ${zeile(t('Geboren'), gj ? h(gj.text) + (ortK(p.birth.place) ? '<br>' + h(ortK(p.birth.place)) : '') : '')}
+        ${zeile(t('Gestorben'), tj ? h(tj.text) + (ortK(p.death.place) ? '<br>' + h(ortK(p.death.place)) : '') + (alter !== null && alter > 0 ? '<br>' + t('mit {0} Jahren', alter) : '') : '')}
+        ${zeile(t('Beruf'), h(p.occupation || ''))}
+        ${zeile(t('Kind'), kind && alterKind !== null && alterKind > 10 ? t('{0} kam {1} zur Welt, {2} war {3} Jahre alt.', h(kind.given || kind.name), kind.birth.date.year, h(p.given || p.name), alterKind) : '')}
+      </dl>
+      <a class="knopf voll" href="${var3({xref: p.xref})}">${t('Zur Personenseite')}</a>
+      ${n > 1 ? `<a class="knopf" href="${mit({xref: p.xref, gen: GEN, ansicht: ANSICHT})}">${t('Vorfahren von {0} zeigen', h(p.given || p.name))}</a>` : ''}
+      ${kette.length > 1 ? `<p class="linie"><b>${t('Linie:')}</b> ${kette.map(k => h(k.name)).join(' → ')}</p>` : ''}</div>`;
+    steck.classList.add('auf');
+    document.querySelectorAll('.offen').forEach(e => e.classList.remove('offen'));
+    document.querySelectorAll(`.ahn[data-n="${n}"]`).forEach(e => e.classList.add('offen'));
+    steck.querySelector('.zu').addEventListener('click', () => { steck.classList.remove('auf'); document.querySelectorAll('.offen').forEach(e => e.classList.remove('offen')); });
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') steck.classList.remove('auf'); });
+  document.querySelectorAll('a.ahn, .zreihe .wer').forEach(el => el.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); steckbrief(+(el.dataset.n || el.parentElement.dataset.n)); }));
+  if (q.get('steck')) steckbrief(+q.get('steck'));   // nur für Bildschirmfotos der Probe
+
+  if (ANSICHT === 'zeit') {
+    const feld = document.getElementById('zeit'), linie = feld.querySelector('.zlinie');
+    const fuehre = j => { feld.classList.add('fuehrt'); linie.style.left = x(j); linie.classList.toggle('links', j > (von + bis) / 2);
+      let lebt = 0; feld.querySelectorAll('.zreihe').forEach(r => { const da = +r.dataset.von <= j && j <= +r.dataset.bis; r.classList.toggle('lebt', da); if (da) lebt++; });
+      linie.firstElementChild.textContent = t(lebt === 1 ? '{0}: {1} Person lebt' : '{0}: {1} Personen leben', j, lebt); };
+    feld.addEventListener('mousemove', e => { const r = feld.querySelector('.zspur').getBoundingClientRect(), a = (e.clientX - r.left) / r.width;
+      if (a < 0 || a > 1) return feld.classList.remove('fuehrt'); fuehre(Math.round(von + a * (bis - von))); });
+    feld.addEventListener('mouseleave', () => feld.classList.remove('fuehrt'));
+    if (q.get('jahr')) fuehre(+q.get('jahr'));   // nur für Bildschirmfotos der Probe
+    return;
+  }
+
+
+  // Verbindungslinien: von jedem Kind zu Vater (2n) und Mutter (2n+1).
+  const tafel = document.getElementById('tafel'), svg = tafel.querySelector('svg');
+  const zeichne = () => {
+    const r0 = tafel.getBoundingClientRect(); let pfade = '';
+    tafel.querySelectorAll('.ahn').forEach(el => {
+      const n = +el.dataset.n; if (n < 2) return;
+      const kind = tafel.querySelector(`.ahn[data-n="${n >> 1}"]`); if (!kind) return;
+      const a = kind.getBoundingClientRect(), b = el.getBoundingClientRect();
+      const x1 = a.right - r0.left, y1 = a.top + a.height / 2 - r0.top, x2 = b.left - r0.left, y2 = b.top + b.height / 2 - r0.top, xm = (x1 + x2) / 2;
+      pfade += `<path data-n="${n}" style="${zweig(n)}" d="M${x1},${y1} C${xm},${y1} ${xm},${y2} ${x2},${y2}"/>`;
+    });
+    svg.innerHTML = pfade;
+  };
+  // Selbstanpassung: je Generation die reichste Darstellung, bei der nichts abgeschnitten wird.
+  // Gemessen wird der Text selbst gegen seinen Kasten (auf halbe Pixel genau) - scrollWidth rundet und übersieht einen angeschnittenen Buchstaben.
+  const passt = el => { const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(), k = el.getBoundingClientRect(); return !t.width || (t.right <= k.right + .5 && t.left >= k.left - .5); };
+  // Namen dürfen zweizeilig stehen (in der letzten Generation einzeilig); erst wenn das nicht reicht, werden Vornamen abgekürzt.
+  const namePasst = el => passt(el) && el.scrollHeight <= parseFloat(getComputedStyle(el).lineHeight) * (el.closest('.klein') ? 1 : 2) + 2;
+  const anpassen = () => {
+    for (let g = 0; g < GEN; g++) {
+      const kaesten = [...tafel.querySelectorAll(`a.ahn[data-g="${g}"]`)]; if (!kaesten.length) continue;
+      const setze = (teil, stufe) => kaesten.forEach(el => { const p = ahnen.get(+el.dataset.n);
+        if (teil === 'info') el.querySelector('.info').innerHTML = daten(p, stufe); else el.querySelector('.name').textContent = nameIn(p, stufe); });
+      const namen = kaesten.map(el => el.querySelector('.name')), alleNamen = () => namen.every(namePasst);
+      const alleDaten = () => kaesten.every(el => [...el.querySelectorAll('.daten,.jahre')].every(passt));
+      const versuch = () => {
+        namen.forEach(el => { el.style.fontSize = ''; });
+        // Ab 16 Kästen in einer Spalte nur Lebensjahre, sonst wird die Tafel zu hoch.
+        if (TV) for (let st = 2 ** g >= 16 ? 2 : 0; st <= 2; st++) { setze('info', st); if (alleDaten()) break; }
+        let gut = false;
+        for (let st = 0; st <= 2 && !gut; st++) { setze('name', st); gut = alleNamen(); }
+        // Reicht auch das Abkürzen nicht, wird die Schrift dieser Generation schrittweise kleiner.
+        if (!gut) { const gross = parseFloat(getComputedStyle(namen[0]).fontSize);
+          for (const k of [.94, .88, .82, .76]) { namen.forEach(el => { el.style.fontSize = gross * k + 'px'; }); if ((gut = alleNamen())) break; } }
+        return gut && alleDaten();
+      };
+      // Letzte Stufe: ohne Bild ist der Kasten breiter für Name und Daten.
+      kaesten.forEach(el => el.classList.remove('ohnebild'));
+      if (!versuch()) { kaesten.forEach(el => el.classList.add('ohnebild')); versuch(); }
+    }
+    tafel.querySelectorAll('a.ahn .name').forEach(el => el.toggleAttribute('data-zu', !namePasst(el))); tafel.querySelectorAll('a.ahn .daten, a.ahn .jahre').forEach(el => el.toggleAttribute('data-zu', !passt(el)));
+    tafel.dataset.ueberlauf = [...tafel.querySelectorAll('a.ahn .name')].filter(el => !namePasst(el)).length + [...tafel.querySelectorAll('a.ahn .daten, a.ahn .jahre')].filter(el => !passt(el)).length;
+  };
+  const neu = () => { anpassen(); zeichne(); };
+  neu(); addEventListener('resize', neu); addEventListener('load', neu);
+
+  // Weg zur Ausgangsperson hervorheben.
+  const weg = (n, an) => { for (; n >= 1; n >>= 1) { tafel.querySelectorAll(`[data-n="${n}"]`).forEach(e => e.classList.toggle('weg', an)); } };
+  tafel.querySelectorAll('.ahn').forEach(el => { const n = +el.dataset.n;
+    el.addEventListener('mouseenter', () => weg(n, true)); el.addEventListener('mouseleave', () => weg(n, false));
+    el.addEventListener('focus', () => weg(n, true)); el.addEventListener('blur', () => weg(n, false)); });
+  if (q.get('zeige')) weg(+q.get('zeige'), true);   // nur für Bildschirmfotos der Probe
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const d = await api('Pedigree/' + encodeURIComponent(BAUM), {xref: XREF, generations: GEN});
+    if (!d || d.ok === false || !d.ancestors) throw new Error(d && d.error || t('keine Daten'));
+    const baum = (info.trees || []).find(t => t.name === BAUM);
+    zeige(d, baum ? baum.title : BAUM);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Ahnentafel kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

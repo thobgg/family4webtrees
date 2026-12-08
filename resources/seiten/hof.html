@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hof – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+/* Hofseite */
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:3rem max(1.25rem,calc(50vw - 590px)) 2.8rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,4rem);line-height:1.1;margin:0 0 .7rem}
+.auftakt .satz{font-family:var(--serif);font-size:1.3rem;font-style:italic;margin:0 0 .6rem;max-width:44rem}
+.auftakt .zahl{margin:0;color:var(--text2)}
+.stil-b .auftakt .zahl{color:#C9D2D8}
+.blatt{max-width:1222px;margin:0 auto;padding:0 1.25rem}
+.teil{padding:2.2rem 0 1.6rem;border-bottom:1px solid var(--linie)}
+.teil:last-child{border-bottom:0}
+.teil h2{font-family:var(--sans);font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);margin:0 0 1.4rem}
+.teil .vor{color:var(--text2);margin:-.8rem 0 1.4rem;font-size:.98rem}
+
+/* Zeitbalken: wer wann hier lebte */
+.kreis.M{background:var(--mann)} .kreis.F{background:var(--frau)} .kreis.U{background:var(--unbek)}
+
+/* Chronik */
+.lauf{list-style:none;margin:0;padding:0;position:relative}
+.lauf::before{content:"";position:absolute;left:6.1rem;top:.6rem;bottom:.6rem;width:2px;background:var(--linie)}
+.lauf li{display:grid;grid-template-columns:5.1rem 2rem 1fr;gap:0 .5rem;padding:.7rem 0;position:relative}
+.lauf .jahr{font-family:var(--serif);font-size:1.6rem;text-align:right;line-height:1.1}
+.lauf .punkt{width:14px;height:14px;border-radius:50%;background:var(--grund);border:3px solid #B9B09E;margin:.42rem auto 0;position:relative;z-index:1}
+.lauf li.haus .punkt{background:var(--akzent);border-color:var(--akzent);width:18px;height:18px;margin-top:.3rem}
+.lauf .was{font-family:var(--serif);font-size:1.2rem;font-weight:600}
+.lauf li.mensch .was{font-weight:400}
+.lauf .text{margin:.2rem 0 0;color:var(--text2)}
+
+#karte{height:400px;border:1px solid var(--linie)}
+.hier-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem 1.4rem;align-items:start}
+.hier-liste .spanne{grid-column:1/-1;margin:1.2rem 0 0;font-size:.8rem;letter-spacing:.14em;color:var(--text2);border-bottom:1px solid var(--linie);padding-bottom:.3rem}
+.hier-karte{border:1px solid var(--linie);background:var(--karte);border-radius:8px;padding:.8rem 1rem}
+.hier-karte .wer{display:flex;gap:.7rem;align-items:center;color:var(--text)}
+.hier-karte .wer:hover{text-decoration:none} .hier-karte .wer:hover .name{color:var(--akzent)}
+.hier-karte .kreis{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:.85rem}
+.hier-karte .name{display:block;font-family:var(--serif);font-weight:600;font-size:1.08rem;overflow-wrap:anywhere}
+.hier-karte .jahre{display:block;font-size:.85rem;color:var(--text2)}
+.hier-karte ul{list-style:none;margin:.6rem 0 0;padding:0;font-size:.92rem;color:var(--text2)}
+.hier-karte li{padding:.12rem 0;overflow-wrap:anywhere} .hier-karte li b{color:var(--text);font-weight:600}
+.nachbarn{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-top:1.4rem}
+.nachbarn a{display:block;border:1px solid var(--linie);border-top:4px solid var(--akzent);padding:.8rem 1rem;color:var(--text);background:var(--karte)}
+.nachbarn a:hover{text-decoration:none;border-color:var(--akzent)}
+.nachbarn b{font-family:var(--serif);font-size:1.15rem;display:block}
+.nachbarn span{font-size:.88rem;color:var(--text2)}
+.nachbarn .hier{background:var(--akzent-hell)}
+.fuss{max-width:1000px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+
+/* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a class="hier" href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const NAME = q.get('name') || 'Hof Nr. 1 (Mühle), Bienenbüttel, Uelzen, Niedersachsen, Deutschland';
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const text = n => typeof n === 'string' ? n : (n && n.text) || '';
+const personen = n => t(n === 1 ? '{0} Person' : '{0} Personen', n);
+const jahre = d => d ? ((d.text || '').match(/\b\d{4}\b/g) || []).map(Number) : [];
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+function zeige(d, dorf, alleOrte, baumTitel) {
+  const ort = d.location || {}, haus = ort.name || NAME.split(',')[0], dorfName = (d.parent || '').split(',')[0];
+  document.title = `${haus}, ${dorfName} – ${baumTitel}`;
+  document.getElementById('marke').textContent = baumTitel;
+
+  // Jeder Ort, auch ein Hof oder Haus, zeigt dasselbe: die Ereignisse an diesem Ort unter ihrem eigenen Namen.
+  const hausEreignisse = (ort.events || []).map(e => ({jahr: jahre(e.date)[0] || null, jd: e.date && e.date.jd || 0, art: 'haus', was: e.label || e.type, text: [e.date && e.date.text !== String(jahre(e.date)[0]) ? e.date.text : '', (e.notes || []).map(text).join(' ')].filter(Boolean).join(' · ')}));
+  // Wer aus der Familie hatte mit diesem Ort zu tun, und was geschah hier? Je Person eine Karte, geordnet nach der Zeit.
+  const leute = new Map();
+  const merke = (xref, name, sex, lifespan, f, mit) => {
+    if (!xref) return;
+    if (!leute.has(xref)) leute.set(xref, {xref, name, sex, lifespan, was: []});
+    leute.get(xref).was.push({jahr: jahre(f.date)[0] || null, jd: f.date && f.date.jd || 0, datum: f.date && f.date.text || '', was: f.label || f.tag, wert: f.value || '', mit});
+  };
+  for (const p of d.individuals) for (const f of p.facts || []) merke(p.xref, p.name, p.sex, p.lifespan, f);
+  for (const fam of d.families || []) {
+    const [mann, frau] = String(fam.name || '').split(' + '), kennt = x => d.individuals.find(p => p.xref === x) || {};
+    for (const f of fam.facts || []) {
+      merke(fam.husband, kennt(fam.husband).name || mann, 'M', kennt(fam.husband).lifespan || '', f, frau);
+      merke(fam.wife, kennt(fam.wife).name || frau, 'F', kennt(fam.wife).lifespan || '', f, mann);
+    }
+  }
+  const personenListe = [...leute.values()].map(p => ({...p, was: p.was.sort((a, b) => a.jd - b.jd), erst: Math.min(...p.was.map(w => w.jahr || 9999))})).sort((a, b) => a.erst - b.erst || a.name.localeCompare(b.name, LOKAL));
+  const alleJahre = [...hausEreignisse.map(e => e.jahr), ...personenListe.flatMap(p => p.was.map(w => w.jahr))].filter(Boolean);
+  const beteiligte = personenListe.length;
+  // Zeitabschnitte als Zwischentitel, sobald die Liste lang wird: je 50 Jahre.
+  const spanne = j => { const a = Math.floor(j / 50) * 50; return `${a}–${a + 49}`; };
+  let letzte = null;
+  const personenHtml = personenListe.map(p => {
+    const kopf = personenListe.length > 12 && p.erst !== 9999 && spanne(p.erst) !== letzte ? `<h3 class="spanne">${letzte = spanne(p.erst)}</h3>` : '';
+    const zeilen = p.was.map(w => `<li><b>${h(w.was)}${w.wert ? ': ' + h(w.wert) : ''}</b> ${h(w.datum)}${w.mit ? ' · ' + t('mit {0}', h(w.mit)) : ''}</li>`).join('');
+    return `${kopf}<div class="hier-karte"><a class="wer" href="${zu('person', {xref: p.xref})}"><span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name || '?'))}</span><span><span class="name">${h(p.name || t('Name unbekannt'))}</span><span class="jahre">${h(p.lifespan || '')}</span></span></a><ul>${zeilen}</ul></div>`;
+  }).join('');
+  const z = d.eventCounts || {}, zahlen = [[z.birth, 'Geburten: {0}'], [z.marriage, 'Heiraten: {0}'], [z.death, 'Todesfälle: {0}'], [z.other, 'Weitere Ereignisse: {0}']].filter(([n]) => n > 0).map(([n, s]) => t(s, n)).join(' · ');
+  const chronikHtml = hausEreignisse.sort((a, b) => (a.jahr || 9999) - (b.jahr || 9999) || a.jd - b.jd).map(e => `<li class="haus"><span class="jahr">${e.jahr || ''}</span><span class="punkt" aria-hidden="true"></span><div><span class="was">${h(e.was)}</span>${e.text ? `<p class="text">${h(e.text)}</p>` : ''}</div></li>`).join('');
+
+  const kachel = k => {
+    const mehr = alleOrte.find(o => o.name === k.name) || {};
+    return `<a class="${k.name === d.name ? 'hier' : ''}" href="${zu('hof', {name: k.name})}"><b>${h(k.name.split(',')[0])}</b><span>${h(k.type || '')}${mehr.individuals ? ' · ' + personen(mehr.individuals) : ''}</span></a>`;
+  };
+  const nachbarn = (dorf.children || []).map(kachel).join(''), darin = (d.children || []).map(kachel).join('');
+
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt">
+      <p class="ober">${dorfName ? t('{0} in {1}', h(ort.type || t('Ort')), h(dorfName)) : h(ort.type || t('Ort'))}</p>
+      <h1>${h(haus)}</h1>
+      ${(ort.notes || []).length ? `<p class="satz">${h(ort.notes.map(text).join(' '))}</p>` : ''}
+      ${alleJahre.length || beteiligte ? `<p class="zahl">${[alleJahre.length ? t('Belegt von {0} bis {1}', Math.min(...alleJahre), Math.max(...alleJahre)) : '', beteiligte === 1 ? t('Eine Person der Familie') : t('{0} Personen der Familie', beteiligte)].filter(Boolean).join(' · ')}</p>` : ''}
+      ${zahlen ? `<p class="zahl">${zahlen}</p>` : ''}
+    </section>
+    <div class="blatt">
+      ${chronikHtml ? `<section class="teil"><h2>${t('Aus der Geschichte des Ortes')}</h2><ol class="lauf">${chronikHtml}</ol></section>` : ''}
+      ${personenHtml ? `<section class="teil"><h2>${t('Die Familie an diesem Ort')}</h2><div class="hier-liste">${personenHtml}</div></section>` : ''}
+      ${darin ? `<section class="teil"><h2>${t('Orte in {0}', h(haus))}</h2><div class="nachbarn">${darin}</div></section>` : ''}
+      ${d.lat != null || nachbarn ? `<section class="teil"><h2>${dorfName ? t('Lage und Nachbarn in {0}', h(dorfName)) : t('Lage')}</h2>${d.lat != null ? '<div id="karte"></div>' : ''}<div class="nachbarn">${nachbarn}</div></section>` : ''}
+    </div>`;
+
+  if (d.lat != null && window.L) {
+    const karte = L.map('karte', {scrollWheelZoom: false}).setView([d.lat, d.lng], d.location ? 16 : 11);
+    f4wKachel(L, 19).addTo(karte);
+    const farbe = getComputedStyle(document.body).getPropertyValue('--akzent').trim(), punkte = [];
+    for (const k of dorf.children || []) {
+      const o = alleOrte.find(a => a.name === k.name); if (!o || o.lat == null) continue;
+      const hier = k.name === d.name; punkte.push([o.lat, o.lng]);
+      L.circleMarker([o.lat, o.lng], {radius: hier ? 12 : 8, color: farbe, weight: 3, fillColor: hier ? farbe : '#fff', fillOpacity: 1}).addTo(karte)
+        .bindTooltip(k.name.split(',')[0], {permanent: true, direction: 'top', offset: [0, -10]});
+    }
+    if (!punkte.length) L.circleMarker([d.lat, d.lng], {radius: 12, color: farbe, weight: 3, fillColor: farbe, fillOpacity: 1}).addTo(karte);
+    if (punkte.length > 1) karte.fitBounds(punkte, {padding: [60, 60], maxZoom: 17});
+  }
+}
+
+(async () => {
+  try {
+    const info = await api('Info'), b = encodeURIComponent(BAUM);
+    const d = await api('Place/' + b, {name: NAME});
+    if (!d || d.ok === false) throw new Error(d && d.error || t('keine Daten'));
+    const [dorf, orte] = await Promise.all([d.parent ? api('Place/' + b, {name: d.parent}) : {}, api('Places/' + b, {list: 1})]);
+    const baum = (info.trees || []).find(t => t.name === BAUM);
+    zeige(d, dorf || {}, orte.places || [], baum ? baum.title : BAUM);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Seite kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>
