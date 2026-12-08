@@ -61,7 +61,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     use ModuleFooterTrait;
 
     private const string API_MODULE = '_api4webtrees_';
-    private const int    API_LEVEL  = 51;
+    private const int    API_LEVEL  = 52;
 
     // Texte des Servers: Schluessel ist der deutsche Text, %s ein Platzhalter. Die Texte der Seiten stehen in texte.js.
     private const array TEXTS = ['en' => [
@@ -230,7 +230,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.1.0';
+        return '0.1.1';
     }
 
     public function boot(): void

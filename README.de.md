@@ -18,7 +18,7 @@ das, was webtrees ihnen ohne Anmeldung zeigt – das Modul liest über
 ## Voraussetzungen
 
 - webtrees 2.2 (geprüft mit 2.2.6)
-- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.32.0, freigegeben für die
+- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.33.0, freigegeben für die
   Stammbäume, die gezeigt werden sollen
 
 ## Installation

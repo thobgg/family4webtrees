@@ -13,6 +13,9 @@
     'Familie': 'Family',
     'Datum des Eintrags: {0}': 'Date of entry: {0}',
     'Datenqualität: {0}': 'Quality of data: {0}',
+    'Ereignis: {0}': 'Event: {0}',
+    '{0} alt': 'aged {0}',
+    '{0} von {1}': '{0} of {1}',
     'Bild: {0}': 'Image: {0}',
     'Bilder: {0}': 'Images: {0}',
     'angenommen, geschätzt': 'unreliable evidence',
@@ -284,12 +287,14 @@ window.f4wTeile = (t, h, seite) => {
   const notiz = n => text(n) ? `<p class="notiz">${h(text(n)).replace(/\n/g, '<br>')}</p>` : '';
   const QUAL = ['angenommen, geschätzt', 'fragwürdig, fraglich', 'abgeleitet, Sekundärquelle', 'sicher, Primärquelle'];   // Wortlaut wie in webtrees
   const ROLLE = {witness: 'Zeuge', godparent: 'Pate/Patin'};
+  const namen = new Map();   // xref -> Name, damit bei zwei Verwandtschaften (Familienereignis) klar ist, zu wem
   // Quellenangabe: Wortlaut als Zitat, Bilder des Eintrags, Fundstelle, Datum des Eintrags, Datenqualität, Notizen.
   const quelle = q => {
     const medien = q.media || [], bilder = medien.filter(m => m.isImage);
     const bildHtml = bilder.map(m => `<a class="beleg" href="${h(m.file)}" title="${h(m.title)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a>`).join('');
     const wortlaut = q.text ? `<blockquote>${bildHtml}<p>${h(q.text).replace(/\n/g, '<br>')}</p></blockquote>` : bildHtml ? `<div class="belege">${bildHtml}</div>` : '';
     const zusatz = [
+      q.event && q.event.label ? t('Ereignis: {0}', h(q.event.label)) + (q.event.role ? ' (' + h(q.event.role) + ')' : '') : '',
       q.date && q.date.text ? t('Datum des Eintrags: {0}', h(q.date.text)) : '',
       q.quality != null && QUAL[q.quality] ? t('Datenqualität: {0}', t(QUAL[q.quality])) : '',
       medien.length ? t(medien.length === 1 ? 'Bild: {0}' : 'Bilder: {0}', medien.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')) : '',
@@ -306,11 +311,11 @@ window.f4wTeile = (t, h, seite) => {
     if (f.address && !details.some(d => d.tag === 'ADDR')) zeilen.push(`${t('Adresse')}: ${h(typeof f.address === 'string' ? f.address : f.address.text || '')}`);
     for (const a of f.associates || []) {
       const dabei = a.private ? '' : (a.notes || []).map(text).filter(Boolean).map(n => ` (${h(n)})`).join('');   // Notiz zu genau diesem Beteiligten
-      zeilen.push(`${h(a.label || a.role || t('Beteiligt'))}: ${a.private || !a.xref ? t('nicht öffentlich') : `<a href="${seite(a.xref)}">${h(a.name)}</a>`}${dabei}`);
+      zeilen.push(`${h(a.label || a.role || t('Beteiligt'))}: ${a.private || !a.xref ? t('nicht öffentlich') : `<a href="${seite(a.xref)}">${h(a.name)}</a>`}${a.private ? '' : [a.age ? ' (' + t('{0} alt', h(a.age)) + ')' : '', ...(a.relationships || []).map(r => ' – ' + ((a.relationships || []).length > 1 && namen.get(r.xref) ? t('{0} von {1}', h(r.name), h(namen.get(r.xref))) : h(r.name)))].join('')}${dabei}`);
       if (!a.private) quellen.push(...(a.sources || []));
     }
     for (const a of f.freeAssociates || []) zeilen.push(`${h(ROLLE[a.role] ? t(ROLLE[a.role]) : a.role || t('Beteiligt'))}: ${h(a.text || a.name || '')}`);
     return {zeilen, notizen, quellen};
   };
-  return {text, notiz, quelle, zusatz};
+  return {text, notiz, quelle, zusatz, kenne: (xref, name) => { if (xref && name) namen.set(xref, name); }};
 };

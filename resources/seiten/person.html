@@ -80,6 +80,7 @@ main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}
 .bilder figure{margin:0}
 .bilder img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.bilder .bildnotiz{display:block;margin-top:.3rem;font-style:italic;overflow-wrap:anywhere}
 .bilder figcaption{font-size:.88rem;color:var(--text2);margin-top:.3rem}
 
 .fuss{max-width:1120px;margin:0 auto;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
@@ -267,7 +268,7 @@ const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).j
 const NICHT_IM_LAUF = new Set(['NAME', 'SEX', 'OCCU', 'RELI', 'NATI', '_UID', 'CHAN', 'NOTE']);
 const HAUPT = new Set(['BIRT', 'DEAT', 'MARR']);
 
-const {text: notizText, notiz, quelle, zusatz} = f4wTeile(t, h, x => seite(x));
+const {text: notizText, notiz, quelle, zusatz, kenne} = f4wTeile(t, h, x => seite(x));
 // Dieselbe Quellenangabe (Quelle, Fundstelle, Wortlaut) erscheint an einem Ereignis nur einmal.
 const ohneDoppelte = qq => { const da = new Set(); return qq.filter(q => { const k = [q.xref, q.page, q.text, (q.notes || []).map(notizText).join('|')].join('\u0001'); return da.has(k) ? false : da.add(k); }); };
 
@@ -347,7 +348,9 @@ function zeige(d, baumTitel) {
     lauf.push({tag: f.tag, eigen: true, ged: f.date && f.date.gedcom, jd: jdVon(f.date), jahr: jahrVon(f.date), was: f.label, wert: /^(Y|ja|yes)$/i.test(f.value || '') ? '' : f.value, datum: f.date && f.date.text, ort: f.place,
       quellen: [...(f.sources || []), ...z.quellen], notizen: [...(f.notes || []), ...z.notizen], dazu: z.zeilen, art: HAUPT.has(f.tag) ? 'haupt' : ''});
   }
+  kenne(p.xref, p.name);
   for (const fam of d.spouseFamilies) {
+    if (fam.spouse && !fam.spouse.private) kenne(fam.spouse.xref, fam.spouse.name);
     const partner = fam.spouse && !fam.spouse.private ? fam.spouse : null;
     for (const f of fam.facts || []) {
       if (f.tag === 'NOTE') { if (f.value) zurPerson.push((partner ? t('Ehe mit {0}:', partner.name) + ' ' : '') + f.value); continue; }
@@ -397,7 +400,7 @@ function zeige(d, baumTitel) {
 
   // Kopf
   const kopfBild = d.media && d.media.find(m => m.primary && m.isImage) || (d.media || []).find(m => m.isImage);
-  const bild = kopfBild ? `<img class="bild" src="${h(kopfBild.thumb)}" alt="${h(kopfBild.title || p.name)}" title="${h(kopfBild.title || '')}">` : `<div class="bild leer" aria-hidden="true">${h(kuerzel(p.name))}</div>`;
+  const bild = kopfBild ? `<a class="bildlink" href="${h(kopfBild.file)}" title="${h(kopfBild.title || '')}"><img class="bild" src="${h(kopfBild.thumb)}" alt="${h(kopfBild.title || p.name)}"></a>` : `<div class="bild leer" aria-hidden="true">${h(kuerzel(p.name))}</div>`;
   const gOrt = ortKurz(p.birth && p.birth.place), tOrt = ortKurz(p.death && p.death.place);
   const lebensalter = alterBei(tod, p.lifespanGedcom && p.lifespanGedcom.death), todGenau = getauft ? null : alterGenau(gebGed, p.lifespanGedcom && p.lifespanGedcom.death);
   const altersSatz = todGenau && todGenau.j < 1 ? jungAlt(todGenau) : lebensalter !== null ? t('{0} Jahre alt', lebensalter) : '';
@@ -445,7 +448,7 @@ function zeige(d, baumTitel) {
   for (const e of mitDatum) if (e.ort && e.ort.lat != null) { const k = e.ort.lat + ',' + e.ort.lng; if (!orte.has(k)) orte.set(k, {lat: +e.ort.lat, lng: +e.ort.lng, name: ortKurz(e.ort), voll: e.ort.name || '', was: []}); orte.get(k).was.push(e.was); }
   const ortListe = [...orte.values()];
 
-  const andereBilder = (d.media || []).filter(m => m.isImage), dokumente = (d.media || []).filter(m => !m.isImage);
+  const andereBilder = (d.media || []).filter(m => m.isImage && m !== kopfBild), dokumente   /* das Kopfbild steht oben, anklickbar mit Titel - nicht doppelt */ = (d.media || []).filter(m => !m.isImage);
 
   // Wo diese Person Pate, Zeuge … ist, und Forschungsaufgaben - nur was die Schnittstelle diesem Besucher liefert.
   const verbunden = (d.associatedIn || []).slice().sort((a, b) => ((a.date && a.date.jd) || 9e9) - ((b.date && b.date.jd) || 9e9)).map(a =>
@@ -468,7 +471,7 @@ function zeige(d, baumTitel) {
           ${nameBelege.length || nameNotizen.length ? `<div class="beleg-block"><h3>${t('Zum Namen')}</h3>${nameNotizen.map(notiz).join('')}${ohneDoppelte(nameBelege).map(quelle).join('')}</div>` : ''}
           ${belege.length ? `<div class="beleg-block"><h3>${t('Quellen')}</h3>${ohneDoppelte(belege).map(quelle).join('')}</div>` : ''}</section>` : ''}
         ${laufHtml ? `<section class="karte s-lauf"><h2>${t('Lebenslauf')}</h2><ol class="lauf">${laufHtml}</ol></section>` : ''}
-        ${andereBilder.length || dokumente.length ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
+        ${andereBilder.length || dokumente.length ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
         ${verbunden || aufgaben ? `<section class="karte s-mehr">${verbunden ? `<h2>${t('Bei anderen Ereignissen genannt')}</h2><ul class="mehr">${verbunden}</ul>` : ''}${aufgaben ? `<h2>${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}</section>` : ''}
       </div>
       <div>

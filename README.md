@@ -18,7 +18,7 @@ shows them without signing in – the module reads through
 ## Requirements
 
 - webtrees 2.2 (tested with 2.2.6)
-- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.32.0 or later, enabled for the trees
+- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.33.0 or later, enabled for the trees
   you want to show
 
 ## Installation
