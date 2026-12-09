@@ -302,7 +302,7 @@ function zeige(d, baumTitel) {
       <p class="ober">${t('Ahnentafel')}</p>
       <h1>${t('Vorfahren von {0}', h(wurzel.name))}</h1>
       <p class="satz">${t(Number.isFinite(fruehest) ? '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt, zurück bis {3}.' : '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt.', bekannt, moeglich, GEN - 1, fruehest)}</p>
-      <div class="wahl"><span>${t('Ansicht:')}</span>${ansichten}</div>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${ansichten}${F4W && F4W.seiten.nachkommen === null ? '' : `<a href="${zu('nachkommen', {xref: XREF})}">${t('Nachkommen')}</a>`}</div>
       <div class="wahl"><span>${t('Generationen:')}</span>${wahl}</div>
     </section>
     ${ANSICHT === 'zeit' ? zeitHtml : `<div class="rahmen${GEN >= 5 ? ' weit' : ''}"><div class="tafel" id="tafel" style="grid-template-columns:${STIL === 'b' ? '210px' : '200px'} repeat(${GEN - 1},minmax(150px,1fr));--breite:${200 + (GEN - 1) * 192}px"><svg aria-hidden="true"></svg>${zellen}</div></div>

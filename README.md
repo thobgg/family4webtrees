@@ -6,9 +6,9 @@ browser. German: [README.de.md](README.de.md).
 
 **Demo:** <https://family.bgg-home.de/> (invented demo tree “Familie Falkenrath”, CC0)
 
-| Start page | Individual page | Ancestor chart |
-|---|---|---|
-| <img src="docs/img/start.png" alt="Start page" width="270"> | <img src="docs/img/person.png" alt="Individual page" width="270"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="270"> |
+| Start page | Individual page | Ancestor chart | Descendant chart |
+|---|---|---|---|
+| <img src="docs/img/start.png" alt="Start page" width="200"> | <img src="docs/img/person.png" alt="Individual page" width="200"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="200"> | <img src="docs/img/descendants.png" alt="Descendant chart" width="200"> |
 
 family4webtrees adds to webtrees and replaces nothing. Data, privacy rules, accounts and editing stay in webtrees;
 every page links to the same record in webtrees' own view (“Classic view”). Visitors see exactly what webtrees
@@ -18,7 +18,7 @@ shows them without signing in – the module reads through
 ## Requirements
 
 - webtrees 2.2 (tested with 2.2.6)
-- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.33.0 or later, enabled for the trees
+- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.34.0 or later, enabled for the trees
   you want to show
 
 ## Installation
@@ -48,12 +48,17 @@ Control panel → Modules → family4webtrees:
 - **Family:** both partners, events, children.
 - **Charts:** ancestors over three to five generations, coloured by grandparent line, or as a timeline. The chart
   adapts itself to the window: names are abbreviated and details reduced before anything is cut off.
-- **Places** and **Pictures.**
+- **Descendants:** descendant chart over three to five generations, with spouses in the same box.
+- **Places** and **Pictures;** each picture has its own page with the people it belongs to.
+- **Sources:** a list of all sources, and a page for each source with its details, text, pictures and the people and
+  families it supports.
+- **Search:** people by all visible data (name, place, year, occupation), sources by title, author and repository.
 
 The areas follow the settings of webtrees: People, Charts, Places and Pictures appear only if the corresponding
 webtrees module (individual list, pedigree chart, place hierarchy, media list) is enabled and released for the
-visitor. Note that webtrees releases the place hierarchy only to members by default; to show places to visitors,
-set its access level to “Show to visitors” (Control panel → Modules → Lists).
+visitor; the same applies to the descendant chart, the source list and the search. Note that webtrees releases the
+place hierarchy and the source list only to members by default; to show them to visitors, set their access level to
+“Show to visitors” (Control panel → Modules → Lists).
 
 Texts are in German and English, following the language webtrees chose for the visitor; a switch DE/EN is in the
 header. Dates and names of events come from webtrees in the same language.
@@ -72,4 +77,4 @@ webtrees page as its canonical address, so nothing changes for a site that is al
 
 ## Licence
 
-GPL-3.0, like api4webtrees. Includes [Leaflet](https://leafletjs.com/) 1.9.4 (BSD-2-Clause).
+GPL-3.0, like api4webtrees. Includes [Leaflet](https://leafletjs.com/) 1.9.4 (BSD-2-Clause) and [d3-hierarchy](https://github.com/d3/d3-hierarchy) 3.1.2 (ISC).

@@ -90,6 +90,7 @@
     'vor einem Jahr': 'one year ago',
     'vor {0} Jahren': '{0} years ago',
     'Name suchen': 'Search by name',
+    'Name, Ort oder Jahr suchen': 'Search by name, place or year',
     'Person suchen': 'Search for a person',
     'In diesen Tagen': 'Anniversaries',
     'Die Suche ist gerade nicht erreichbar.': 'The search is not available at the moment.',
@@ -248,6 +249,78 @@
     'Für Besucher sind keine Bilder freigegeben.': 'No pictures have been made available to visitors.',
     'Weitere Bilder zeigen': 'Show more pictures',
     'Die Bilder können nicht angezeigt werden ({0}).': 'The pictures cannot be shown ({0}).',
+
+    // Bild (Arten von Medien: Wortlaut wie in webtrees)
+    'Bild': 'Picture',
+    'Alle Bilder': 'All pictures',
+    'Auf dem Bild': 'In this picture',
+    'Familien': 'Families',
+    'Tonaufnahme': 'Audio', 'Buch': 'Book', 'Karte': 'Card', 'Urkunde': 'Certificate', 'Wappen': 'Coat of arms', 'Dokument': 'Document',
+    'Elektronisch': 'Electronic', 'Mikrofiche': 'Microfiche', 'Mikrofilm': 'Microfilm', 'Zeitschrift': 'Magazine', 'Manuskript': 'Manuscript',
+    'Landkarte': 'Map', 'Zeitung': 'Newspaper', 'Foto': 'Photo', 'Grabstein': 'Tombstone', 'Video': 'Video', 'Gemälde': 'Painting', 'Andere': 'Other',
+    'Dieses Bild kann nicht angezeigt werden ({0}).': 'This picture cannot be shown ({0}).',
+
+    // Quellen
+    'Alle Quellen': 'All sources',
+    'Woher die Angaben stammen': 'Where the information comes from',
+    'Eine Quelle, mit der Zahl der Einträge, die sie belegt.': 'One source, with the number of records it supports.',
+    '{0} Quellen, mit der Zahl der Einträge, die sie belegen.': '{0} sources, with the number of records they support.',
+    'Für Besucher sind keine Quellen freigegeben.': 'No sources have been made available to visitors.',
+    'Titel, Verfasser oder Archiv eingeben': 'Enter a title, author or repository',
+    'ein Eintrag': 'one record',
+    '{0} Einträge': '{0} records',
+    'Die Quellen können nicht angezeigt werden ({0}).': 'The sources cannot be shown ({0}).',
+    'Belegt einen Eintrag des Stammbaums.': 'Supports one record of the family tree.',
+    'Belegt {0} Einträge des Stammbaums.': 'Supports {0} records of the family tree.',
+    'Angaben zur Quelle': 'About this source',
+    'Verfasser': 'Author',
+    'Veröffentlichung': 'Publication',
+    'Abkürzung': 'Abbreviation',
+    'Archiv': 'Repository',
+    'Wortlaut': 'Text',
+    'Notizen': 'Notes',
+    'Personen, die diese Quelle belegt': 'People this source supports',
+    'Familien, die diese Quelle belegt': 'Families this source supports',
+    'Es gibt weitere Personen; gezeigt werden die ersten {0}.': 'There are more people; the first {0} are shown.',
+    'Es gibt weitere Familien; gezeigt werden die ersten {0}.': 'There are more families; the first {0} are shown.',
+    'Diese Quelle kann nicht angezeigt werden ({0}).': 'This source cannot be shown ({0}).',
+
+    // Suche
+    'Suche': 'Search',
+    'Suche nach „{0}“': 'Search for “{0}”',
+    'Im Stammbaum suchen': 'Search the family tree',
+    'Namen, Orte, Jahre, Berufe – alles, was an den Personen steht, und die Titel der Quellen.': 'Names, places, years, occupations – everything recorded for the people, and the titles of the sources.',
+    'Suchwort eingeben': 'Enter a search term',
+    'Suchwort': 'Search term',
+    'Suchen': 'Search',
+    'Bitte mindestens zwei Zeichen eingeben.': 'Please enter at least two characters.',
+    'Nichts gefunden.': 'Nothing found.',
+    'Personen ({0})': 'People ({0})',
+    'Personen (die ersten {0})': 'People (the first {0})',
+    'Quellen ({0})': 'Sources ({0})',
+    'Weitere Personen zeigen': 'Show more people',
+    'In allen Angaben suchen →': 'Search all data →',
+    'Die Suche kann nicht angezeigt werden ({0}).': 'The search cannot be shown ({0}).',
+
+    // Nachkommentafel
+    'Nachkommen ansehen →': 'View descendants →',
+    'Nachkommentafel': 'Descendant chart',
+    'Nachkommen von {0}': 'Descendants of {0}',
+    'Vorfahren': 'Ancestors',
+    'Nachkommen': 'Descendants',
+    'Enkel': 'Grandchildren',
+    'Urenkel': 'Great-grandchildren',
+    'Ururenkel': '2nd great-grandchildren',
+    'Ein Nachkomme in {1} Generationen ist bekannt.': 'One descendant in {1} generations is known.',
+    '{0} Nachkommen in {1} Generationen sind bekannt.': '{0} descendants in {1} generations are known.',
+    'Keine Nachkommen bekannt.': 'No descendants known.',
+    'Ein Klick auf eine Person öffnet den Steckbrief.': 'Click a person to open the profile.',
+    'Kind von': 'Child of',
+    'Verheiratet': 'Married',
+    'Nachkommen von {0} zeigen': 'Show descendants of {0}',
+    'Enkelkind': 'Grandchild', 'Urenkelkind': 'Great-grandchild', 'Ururenkelkind': '2nd great-grandchild',
+    'Ehefrau von {0}': 'Wife of {0}', 'Ehemann von {0}': 'Husband of {0}', 'Verbunden mit {0}': 'Partner of {0}',
+    'Die Nachkommentafel kann nicht angezeigt werden ({0}).': 'The descendant chart cannot be shown ({0}).',
   }};
 
   // f4wT('en') liefert t(schlüssel, werte …).
@@ -282,7 +355,9 @@ window.f4wJson = async antwort => JSON.parse(await antwort.text(), function (k, 
 });
 
 // Bausteine, die Personen- und Familienseite teilen: Notiz, Quellenangabe, Zusatzangaben und Beteiligte eines Ereignisses.
-window.f4wTeile = (t, h, seite) => {
+window.f4wTeile = (t, h, seite, zu) => {
+  // Bild- und Quellenseite, wenn die Seite ihre Adressen mitgibt; sonst die Datei selbst und der Titel ohne Verweis.
+  const zumBild = m => zu && m.xref ? zu('bild', {xref: m.xref}) : h(m.file);
   const text = n => typeof n === 'string' ? n : (n && n.text) || '';
   const notiz = n => text(n) ? `<p class="notiz">${h(text(n)).replace(/\n/g, '<br>')}</p>` : '';
   const QUAL = ['angenommen, geschätzt', 'fragwürdig, fraglich', 'abgeleitet, Sekundärquelle', 'sicher, Primärquelle'];   // Wortlaut wie in webtrees
@@ -291,15 +366,15 @@ window.f4wTeile = (t, h, seite) => {
   // Quellenangabe: Wortlaut als Zitat, Bilder des Eintrags, Fundstelle, Datum des Eintrags, Datenqualität, Notizen.
   const quelle = q => {
     const medien = q.media || [], bilder = medien.filter(m => m.isImage);
-    const bildHtml = bilder.map(m => `<a class="beleg" href="${h(m.file)}" title="${h(m.title)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a>`).join('');
+    const bildHtml = bilder.map(m => `<a class="beleg" href="${zumBild(m)}" title="${h(m.title)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a>`).join('');
     const wortlaut = q.text ? `<blockquote>${bildHtml}<p>${h(q.text).replace(/\n/g, '<br>')}</p></blockquote>` : bildHtml ? `<div class="belege">${bildHtml}</div>` : '';
     const zusatz = [
       q.event && q.event.label ? t('Ereignis: {0}', h(q.event.label)) + (q.event.role ? ' (' + h(q.event.role) + ')' : '') : '',
       q.date && q.date.text ? t('Datum des Eintrags: {0}', h(q.date.text)) : '',
       q.quality != null && QUAL[q.quality] ? t('Datenqualität: {0}', t(QUAL[q.quality])) : '',
-      medien.length ? t(medien.length === 1 ? 'Bild: {0}' : 'Bilder: {0}', medien.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')) : '',
+      medien.length ? t(medien.length === 1 ? 'Bild: {0}' : 'Bilder: {0}', medien.map(m => `<a href="${zumBild(m)}">${h(m.title)}</a>`).join(', ')) : '',
     ].filter(Boolean).join(' · ');
-    return `<div class="quelle">${wortlaut}<p class="fund">${t('Quelle:')} ${h(q.title)}${q.page ? ', ' + h(q.page) : ''}${zusatz ? '<br>' + zusatz : ''}</p>${(q.notes || []).map(notiz).join('')}</div>`;
+    return `<div class="quelle">${wortlaut}<p class="fund">${t('Quelle:')} ${zu && q.xref ? `<a href="${zu('quelle', {xref: q.xref})}">${h(q.title)}</a>` : h(q.title)}${q.page ? ', ' + h(q.page) : ''}${zusatz ? '<br>' + zusatz : ''}</p>${(q.notes || []).map(notiz).join('')}</div>`;
   };
   // Zusatzangaben eines Ereignisses: Todesursache, Alter, Behörde, Adresse …; Zeugen und Paten (verknüpft oder als Text).
   const zusatz = f => {

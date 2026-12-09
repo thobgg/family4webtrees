@@ -6,9 +6,9 @@ English: [README.md](README.md).
 
 **Demo:** <https://family.bgg-home.de/> (erfundener Demo-Stammbaum „Familie Falkenrath“, CC0)
 
-| Startseite | Personenseite | Ahnentafel |
-|---|---|---|
-| <img src="docs/img/start.png" alt="Startseite" width="270"> | <img src="docs/img/person.png" alt="Personenseite" width="270"> | <img src="docs/img/chart.png" alt="Ahnentafel" width="270"> |
+| Startseite | Personenseite | Ahnentafel | Nachkommentafel |
+|---|---|---|---|
+| <img src="docs/img/start.png" alt="Startseite" width="200"> | <img src="docs/img/person.png" alt="Personenseite" width="200"> | <img src="docs/img/chart.png" alt="Ahnentafel" width="200"> | <img src="docs/img/descendants.png" alt="Nachkommentafel" width="200"> |
 
 family4webtrees ergänzt webtrees und ersetzt nichts. Daten, Datenschutz, Konten und Bearbeitung bleiben in webtrees;
 jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees („Klassische Ansicht“). Besucher sehen genau
@@ -18,7 +18,7 @@ das, was webtrees ihnen ohne Anmeldung zeigt – das Modul liest über
 ## Voraussetzungen
 
 - webtrees 2.2 (geprüft mit 2.2.6)
-- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.33.0, freigegeben für die
+- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.34.0, freigegeben für die
   Stammbäume, die gezeigt werden sollen
 
 ## Installation
@@ -47,12 +47,17 @@ Verwaltung → Module → family4webtrees:
 - **Familie:** beide Ehepartner, Ereignisse, Kinder.
 - **Tafeln:** Vorfahren über drei bis fünf Generationen, farbig nach Großeltern-Linie, oder als Zeitachse. Die Tafel
   passt sich dem Fenster an: Namen werden abgekürzt und Angaben verringert, bevor etwas abgeschnitten wird.
-- **Orte** und **Bilder.**
+- **Nachkommen:** Nachkommentafel über drei bis fünf Generationen, Ehepartner im selben Kasten.
+- **Orte** und **Bilder;** jedes Bild hat eine eigene Seite mit den Personen, zu denen es gehört.
+- **Quellen:** Liste aller Quellen und je Quelle eine Seite mit Angaben, Wortlaut, Bildern und den Personen und
+  Familien, die sie belegt.
+- **Suche:** Personen über alle sichtbaren Angaben (Name, Ort, Jahr, Beruf), Quellen nach Titel, Verfasser und Archiv.
 
 Die Bereiche folgen den Einstellungen von webtrees: Personen, Tafeln, Orte und Bilder erscheinen nur, wenn das
 entsprechende Modul von webtrees (Personenliste, Ahnentafel, Ortshierarchie, Medienliste) eingeschaltet und für den
-Besucher freigegeben ist. Achtung: webtrees gibt die Ortshierarchie ab Werk nur für Mitglieder frei; sollen Besucher
-die Orte sehen, die Zugriffsstufe auf „sichtbar für Besucher“ stellen (Verwaltung → Module → Listen).
+Besucher freigegeben ist; dasselbe gilt für Nachkommentafel, Quellenliste und Suche. Achtung: webtrees gibt die
+Ortshierarchie und die Quellenliste ab Werk nur für Mitglieder frei; sollen Besucher sie sehen, die Zugriffsstufe auf
+„sichtbar für Besucher“ stellen (Verwaltung → Module → Listen).
 
 Die Texte sind deutsch und englisch und folgen der Sprache, die webtrees für den Besucher gewählt hat; in der
 Kopfleiste steht ein Umschalter DE/EN. Datumsangaben und Ereignisnamen kommen in derselben Sprache aus webtrees.
@@ -71,4 +76,4 @@ entsprechende Seite von webtrees als maßgebliche Adresse, für eine bereits erf
 
 ## Lizenz
 
-GPL-3.0, wie api4webtrees. Enthält [Leaflet](https://leafletjs.com/) 1.9.4 (BSD-2-Clause).
+GPL-3.0, wie api4webtrees. Enthält [Leaflet](https://leafletjs.com/) 1.9.4 (BSD-2-Clause) und [d3-hierarchy](https://github.com/d3/d3-hierarchy) 3.1.2 (ISC).

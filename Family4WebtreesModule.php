@@ -16,10 +16,14 @@ use Fisharebest\Webtrees\Module\ModuleConfigTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\Module\ModuleFooterInterface;
+use Fisharebest\Webtrees\Module\DescendancyChartModule;
 use Fisharebest\Webtrees\Module\IndividualListModule;
 use Fisharebest\Webtrees\Module\MediaListModule;
 use Fisharebest\Webtrees\Module\ModuleChartInterface;
 use Fisharebest\Webtrees\Module\ModuleListInterface;
+use Fisharebest\Webtrees\Module\ModuleMenuInterface;
+use Fisharebest\Webtrees\Module\SearchMenuModule;
+use Fisharebest\Webtrees\Module\SourceListModule;
 use Fisharebest\Webtrees\Module\PedigreeChartModule;
 use Fisharebest\Webtrees\Module\PlaceHierarchyListModule;
 use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
@@ -61,12 +65,15 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     use ModuleFooterTrait;
 
     private const string API_MODULE = '_api4webtrees_';
-    private const int    API_LEVEL  = 52;
+    private const int    API_LEVEL  = 53;
 
     // Texte des Servers: Schluessel ist der deutsche Text, %s ein Platzhalter. Die Texte der Seiten stehen in texte.js.
     private const array TEXTS = ['en' => [
         'Eine zusätzliche Ansicht des Stammbaums für Besucher.' => 'An additional view of the family tree for visitors.',
         'Ahnentafel von %s'      => 'Ancestor chart of %s',
+        'Nachkommen von %s'      => 'Descendants of %s',
+        'Quellen'                => 'Sources',
+        'Suche'                  => 'Search',
         'Familie %s'             => 'The family of %s',
         'Personen'               => 'People',
         'Orte'                   => 'Places',
@@ -96,6 +103,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Ort'      => 'hof',
         'Orte'     => 'orte',
         'Bilder'   => 'bilder',
+        'Bild'     => 'bild',
+        'Nachkommen' => 'nachkommen',
+        'Quellen'  => 'quellen',
+        'Quelle'   => 'quelle',
+        'Suche'    => 'suche',
     ];
 
     /** Jeder Bereich hat sein Gegenstueck in webtrees; dessen Freigabe durch den Verwalter gilt auch hier. */
@@ -105,11 +117,15 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Ort'      => [PlaceHierarchyListModule::class, ModuleListInterface::class],
         'Orte'     => [PlaceHierarchyListModule::class, ModuleListInterface::class],
         'Bilder'   => [MediaListModule::class, ModuleListInterface::class],
+        'Nachkommen' => [DescendancyChartModule::class, ModuleChartInterface::class],
+        'Quellen'  => [SourceListModule::class, ModuleListInterface::class],
+        'Suche'    => [SearchMenuModule::class, ModuleMenuInterface::class],
     ];
 
     private const array ASSETS = [
         'texte.js'                  => 'text/javascript; charset=utf-8',
         'leaflet.js'                => 'text/javascript; charset=utf-8',
+        'd3-hierarchy.min.js'       => 'text/javascript; charset=utf-8',
         'leaflet.css'               => 'text/css; charset=utf-8',
         'images/layers.png'         => 'image/png',
         'images/layers-2x.png'      => 'image/png',
@@ -143,7 +159,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     /**
      * Zeigt webtrees diesem Besucher den entsprechenden Bereich (Modul eingeschaltet und fuer seine Stufe freigegeben)?
-     * Start, Person und Familie gehoeren zum Kern von webtrees und sind immer da.
+     * Start, Person, Familie, Quelle und Bild gehoeren zum Kern von webtrees und sind immer da.
      */
     private function allowed(string $action, Tree $tree): bool
     {
@@ -230,7 +246,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.1.1';
+        return '0.2.0';
     }
 
     public function boot(): void
@@ -296,6 +312,31 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return $this->page('Bilder', $request);
     }
 
+    public function getBildAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Bild', $request);
+    }
+
+    public function getNachkommenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Nachkommen', $request);
+    }
+
+    public function getQuellenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Quellen', $request);
+    }
+
+    public function getQuelleAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Quelle', $request);
+    }
+
+    public function getSucheAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Suche', $request);
+    }
+
     public function getAssetAction(ServerRequestInterface $request): ResponseInterface
     {
         $file = Validator::queryParams($request)->string('datei', '');
@@ -355,7 +396,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         }
 
         // Ohne Angabe beginnt die Seite mit einer Person bzw. einem Ort aus diesem Stammbaum - nichts ist fest eingetragen.
-        if (($action === 'Person' || $action === 'Tafel') && $xref === '') {
+        if (($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen') && $xref === '') {
             $start = $this->startXref($tree);
 
             if ($start !== '') {
@@ -367,6 +408,13 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             return redirect($this->pageUrl('Start', $tree), 302);
         }
 
+        // Eine Quelle oder ein Bild ohne Angabe gibt es nicht: zur Liste, wenn webtrees sie diesem Besucher zeigt.
+        if (($action === 'Quelle' || $action === 'Bild') && $xref === '') {
+            $list = $action === 'Quelle' ? 'Quellen' : 'Bilder';
+
+            return redirect($this->pageUrl($this->allowed($list, $tree) ? $list : 'Start', $tree), 302);
+        }
+
         if ($action === 'Ort' && Validator::queryParams($request)->string('name', '') === '') {
             return redirect($this->pageUrl('Orte', $tree), 302);
         }
@@ -376,14 +424,18 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $image       = '';
         $classic     = route(TreePage::class, ['tree' => $tree->name()]);
 
-        if ($action === 'Person' || $action === 'Tafel') {
+        if ($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen') {
             $individual = $xref === '' ? null : Registry::individualFactory()->make($xref, $tree);
 
             if ($individual !== null && $individual->canShow()) {
                 $name        = $this->plain($individual->fullName());
                 $life        = $this->plain($individual->lifespan());
                 $named       = $name . ($life !== '' ? ' (' . $life . ')' : '');
-                $title       = ($action === 'Tafel' ? $this->text('Ahnentafel von %s', $named) : $named) . ' – ' . $tree->title();
+                $title       = match ($action) {
+                    'Tafel'      => $this->text('Ahnentafel von %s', $named),
+                    'Nachkommen' => $this->text('Nachkommen von %s', $named),
+                    default      => $named,
+                } . ' – ' . $tree->title();
                 $description = $name . ($life !== '' ? ', ' . $life : '') . '. ' . $tree->title() . '.';
                 $media       = $individual->findHighlightedMediaFile();
                 $image       = $media === null ? '' : $media->imageUrl(600, 600, 'contain');
@@ -398,7 +450,23 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 $description = $this->text('Familie %s', $name) . '. ' . $tree->title() . '.';
                 $classic     = $family->url();
             }
-        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder') {
+        } elseif ($action === 'Quelle') {
+            $source = Registry::sourceFactory()->make($xref, $tree);
+
+            if ($source !== null && $source->canShow()) {
+                $title   = $this->plain($source->fullName()) . ' – ' . $tree->title();
+                $classic = $source->url();
+            }
+        } elseif ($action === 'Bild') {
+            $media = Registry::mediaFactory()->make($xref, $tree);
+
+            if ($media !== null && $media->canShow()) {
+                $title   = $this->plain($media->fullName()) . ' – ' . $tree->title();
+                $file    = $media->firstImageFile();
+                $image   = $file === null ? '' : $file->imageUrl(600, 600, 'contain');
+                $classic = $media->url();
+            }
+        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Suche') {
             $title = $this->text($action) . ' – ' . $tree->title();
         }
 
@@ -458,8 +526,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
         $html = preg_replace('/<\/nav>/', '<span class="sprachwahl" style="display:inline-flex;gap:.5rem;margin-left:.6rem;padding-left:1rem;border-left:1px solid currentColor;font-size:.85rem;opacity:.8">' . $switch . '</span></nav>', $html, 1);
         $html = str_replace(
-            ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', '<script src="texte.js">'],
-            [e($this->assetUrl('leaflet.css')), e($this->assetUrl('leaflet.js')), '<script src="' . e($this->assetUrl('texte.js')) . '">'],
+            ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/d3-hierarchy@3.1.2/dist/d3-hierarchy.min.js', '<script src="texte.js">'],
+            [e($this->assetUrl('leaflet.css')), e($this->assetUrl('leaflet.js')), e($this->assetUrl('d3-hierarchy.min.js')), '<script src="' . e($this->assetUrl('texte.js')) . '">'],
             $html
         );
         $html = str_replace('<html lang="de">', '<html lang="' . $this->language() . '">', $html);

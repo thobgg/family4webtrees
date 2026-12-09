@@ -158,7 +158,7 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 .stil-b .quelle blockquote{background:none;font-size:1.08rem}
 .stil-b .hinweis{background:#FAF7F4;margin-left:auto;margin-right:auto;width:calc(100% - 2.5rem)}
 .stil-c .hinweis{grid-column:1/-1;max-width:none;border-radius:8px}
-.held .weiter{margin:1rem 0 0;font-weight:600}
+.held .weiter{margin:1rem 0 0;font-weight:600;display:flex;gap:1.6rem;flex-wrap:wrap}
 .stil-b .held .weiter a{color:#F0B9A8}
 .zur{font-family:var(--serif);font-size:1.2rem;line-height:1.55;margin:0 0 .8rem;max-width:40rem}
 .verborgen{color:var(--text2);font-size:.9rem;margin:1rem 0 0}
@@ -268,7 +268,7 @@ const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).j
 const NICHT_IM_LAUF = new Set(['NAME', 'SEX', 'OCCU', 'RELI', 'NATI', '_UID', 'CHAN', 'NOTE']);
 const HAUPT = new Set(['BIRT', 'DEAT', 'MARR']);
 
-const {text: notizText, notiz, quelle, zusatz, kenne} = f4wTeile(t, h, x => seite(x));
+const {text: notizText, notiz, quelle, zusatz, kenne} = f4wTeile(t, h, x => seite(x), zu);
 // Dieselbe Quellenangabe (Quelle, Fundstelle, Wortlaut) erscheint an einem Ereignis nur einmal.
 const ohneDoppelte = qq => { const da = new Set(); return qq.filter(q => { const k = [q.xref, q.page, q.text, (q.notes || []).map(notizText).join('|')].join('\u0001'); return da.has(k) ? false : da.add(k); }); };
 
@@ -400,7 +400,7 @@ function zeige(d, baumTitel) {
 
   // Kopf
   const kopfBild = d.media && d.media.find(m => m.primary && m.isImage) || (d.media || []).find(m => m.isImage);
-  const bild = kopfBild ? `<a class="bildlink" href="${h(kopfBild.file)}" title="${h(kopfBild.title || '')}"><img class="bild" src="${h(kopfBild.thumb)}" alt="${h(kopfBild.title || p.name)}"></a>` : `<div class="bild leer" aria-hidden="true">${h(kuerzel(p.name))}</div>`;
+  const bild = kopfBild ? `<a class="bildlink" href="${zu('bild', {xref: kopfBild.xref})}" title="${h(kopfBild.title || '')}"><img class="bild" src="${h(kopfBild.thumb)}" alt="${h(kopfBild.title || p.name)}"></a>` : `<div class="bild leer" aria-hidden="true">${h(kuerzel(p.name))}</div>`;
   const gOrt = ortKurz(p.birth && p.birth.place), tOrt = ortKurz(p.death && p.death.place);
   const lebensalter = alterBei(tod, p.lifespanGedcom && p.lifespanGedcom.death), todGenau = getauft ? null : alterGenau(gebGed, p.lifespanGedcom && p.lifespanGedcom.death);
   const altersSatz = todGenau && todGenau.j < 1 ? jungAlt(todGenau) : lebensalter !== null ? t('{0} Jahre alt', lebensalter) : '';
@@ -463,7 +463,7 @@ function zeige(d, baumTitel) {
       ${nameZeilen.length ? `<p class="namen">${nameZeilen.join(' · ')}</p>` : ''}
       ${teile.length ? `<p class="satz">${teile.join(', ')}.</p>` : ''}
       ${marken ? `<ul class="marken">${marken}</ul>` : ''}
-      <p class="weiter"><a href="${zu('tafel', {xref: p.xref})}">${t('Vorfahren ansehen →')}</a></p>
+      <p class="weiter"><a href="${zu('tafel', {xref: p.xref})}">${t('Vorfahren ansehen →')}</a>${(d.spouseFamilies || []).some(f => (f.children || []).length) && !(F4W && F4W.seiten.nachkommen === null) ? `<a href="${zu('nachkommen', {xref: p.xref})}">${t('Nachkommen ansehen →')}</a>` : ''}</p>
     </div></section>
     <div class="spalten">
       <div>
@@ -471,7 +471,7 @@ function zeige(d, baumTitel) {
           ${nameBelege.length || nameNotizen.length ? `<div class="beleg-block"><h3>${t('Zum Namen')}</h3>${nameNotizen.map(notiz).join('')}${ohneDoppelte(nameBelege).map(quelle).join('')}</div>` : ''}
           ${belege.length ? `<div class="beleg-block"><h3>${t('Quellen')}</h3>${ohneDoppelte(belege).map(quelle).join('')}</div>` : ''}</section>` : ''}
         ${laufHtml ? `<section class="karte s-lauf"><h2>${t('Lebenslauf')}</h2><ol class="lauf">${laufHtml}</ol></section>` : ''}
-        ${andereBilder.length || dokumente.length ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
+        ${andereBilder.length || dokumente.length ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}</section>` : ''}
         ${verbunden || aufgaben ? `<section class="karte s-mehr">${verbunden ? `<h2>${t('Bei anderen Ereignissen genannt')}</h2><ul class="mehr">${verbunden}</ul>` : ''}${aufgaben ? `<h2>${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}</section>` : ''}
       </div>
       <div>

@@ -156,7 +156,7 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
 const MON = {JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
 const ortKurz = o => { if (!o || !o.name) return ''; const t = o.name.split(',').map(s => s.trim()); return /^(Hof|Haus|Mühle)\b/.test(t[0]) && t[1] ? t[0] + ', ' + t[1] : t[0]; };
 const seite = x => zu('person', {xref: x});
-const {notiz, quelle, zusatz, kenne} = f4wTeile(t, h, x => seite(x));
+const {notiz, quelle, zusatz, kenne} = f4wTeile(t, h, x => seite(x), zu);
 const ohneDoppelte = qq => { const da = new Set(); return qq.filter(q => { const k = [q.xref, q.page, q.text].join('\u0001'); return da.has(k) ? false : da.add(k); }); };
 // „am“ nur vor einem vollen Tagesdatum; ungenaue Angaben („um 1750“, „vor 1790“) stehen für sich.
 const wann = d => !d ? '' : /^\d{1,2} [A-Z]{3} \d{3,4}$/.test(d.gedcom || '') ? t('am {0}', d.text) : /^[A-Z]{3} \d{3,4}$/.test(d.gedcom || '') && MON[(d.gedcom || '').slice(0, 3)] ? t('im {0}', d.text) : d.text;
@@ -200,7 +200,7 @@ function zeige(f, baum) {
         ${z.zeilen.length ? `<div class="dazu">${z.zeilen.join(' · ')}</div>` : ''}${[...(e.notes || []), ...z.notizen].map(notiz).join('')}${ohneDoppelte([...(e.sources || []), ...z.quellen]).map(quelle).join('')}</div></li>`; }).join('')}</ul>` : ''}
       ${notizen.length ? `<h2 class="abschn">${t('Zur Familie')}</h2>${notizen.map(n => `<p>${h(n.value).replace(/\n/g, '<br>')}</p>`).join('')}` : ''}
       ${belege.length ? `<h2 class="abschn">${t('Quellen')}</h2>${ohneDoppelte(belege).map(quelle).join('')}` : ''}
-      ${bilder.length || dateien.length ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${h(m.file)}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${h(m.file)}">${h(m.title)}</a>`).join(', ')}</p>` : ''}` : ''}
+      ${bilder.length || dateien.length ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}` : ''}
       ${kinder.length ? `<h2 class="abschn">${t('Kinder')}</h2><ol class="kinder">${offen.map((k, i) => `<li><a class="${k.sex === 'M' ? 'm' : k.sex === 'F' ? 'f' : ''}" href="${seite(k.xref)}"><span class="nr">${i + 1}</span><div><b>${h(glatt(k.name) || t('Name unbekannt'))}</b><span>${h([glatt(k.lifespan), ortKurz(k.birth && k.birth.place)].filter(Boolean).join(' · '))}</span></div></a></li>`).join('')}</ol>
         ${zu ? `<p class="verborgen">${zu === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', zu)}</p>` : ''}` : ''}
       ${aufgaben ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}

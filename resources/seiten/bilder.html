@@ -117,7 +117,7 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
   return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
 }).join(' · '));
 
-const bild = m => `<li><figure>${m.thumb && m.isImage ? `<img loading="lazy" src="${h(m.thumb)}" alt="">` : `<div class="leer">${h((m.format || t('Datei')).toUpperCase())}</div>`}
+const bild = m => `<li><figure><a href="${zu('bild', {xref: m.xref})}">${m.thumb && m.isImage ? `<img loading="lazy" src="${h(m.thumb)}" alt="${h(m.title || '')}">` : `<div class="leer">${h((m.format || t('Datei')).toUpperCase())}</div>`}</a>
   <figcaption>${h(m.title || '')}${(m.people || []).length ? `<small>${m.people.map(p => `<a href="${zu('person', {xref: p.xref})}">${h(p.name)}</a>`).join(', ')}</small>` : ''}</figcaption></figure></li>`;
 
 (async () => {

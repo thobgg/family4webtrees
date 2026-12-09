@@ -109,6 +109,7 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 /* Kennzahlen als Kacheln */
 .zahlen{list-style:none;display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin:0 0 1.6rem;padding:0}
 .zahlen li{background:var(--karte);border-radius:10px;box-shadow:var(--schatten);padding:.6rem 1.2rem;min-width:7.5rem;color:var(--text2);font-size:.95rem}
+.zahlen a{display:block;color:inherit}
 .zahlen b{display:block;font-family:var(--serif);font-size:1.7rem;color:var(--akzent);line-height:1.2}
 .stil-b .zahlen li{background:rgba(255,255,255,.08);color:#D5DCE1;border:1px solid rgba(255,255,255,.18)}
 .stil-b .zahlen b{color:#fff}
@@ -203,10 +204,10 @@ function zeige(baum, tage, medien, orte, quellen) {
       <ul class="zahlen">
         <li><b>${zahl(baum.individuals)}</b> ${t(baum.individuals === 1 ? 'Person' : 'Personen')}</li>
         <li><b>${zahl(orte.length)}</b> ${t(orte.length === 1 ? 'Ort' : 'Orte')}</li>
-        ${quellen ? `<li><b>${zahl(quellen)}</b> ${t(quellen === 1 ? 'Quelle' : 'Quellen')}</li>` : ''}
+        ${quellen ? `<li>${F4W && F4W.seiten.quellen === null ? '' : `<a href="${zu('quellen')}">`}<b>${zahl(quellen)}</b> ${t(quellen === 1 ? 'Quelle' : 'Quellen')}${F4W && F4W.seiten.quellen === null ? '' : '</a>'}</li>` : ''}
       </ul>
       <div class="suche" role="search">
-        <input id="suchfeld" type="search" placeholder="${t('Name suchen')}" aria-label="${t('Person suchen')}" autocomplete="off">
+        <input id="suchfeld" type="search" placeholder="${t(F4W && F4W.seiten.suche === null ? 'Name suchen' : 'Name, Ort oder Jahr suchen')}" aria-label="${t('Person suchen')}" autocomplete="off">
         <div class="treffer" id="treffer" aria-live="polite"></div>
       </div>
     </section>
@@ -244,6 +245,9 @@ function zeige(baum, tage, medien, orte, quellen) {
   // Suche: kurz warten, dann die ersten Treffer zeigen.
   const feld = document.getElementById('suchfeld'), treffer = document.getElementById('treffer');
   let uhr = 0, lauf = 0;
+  // Eingabetaste: zur Ergebnisseite, die in allen Angaben sucht (wenn webtrees diesem Besucher die Suche zeigt).
+  const sucheDa = !(F4W && F4W.seiten.suche === null);
+  feld.addEventListener('keydown', e => { if (e.key === 'Enter' && sucheDa && feld.value.trim().length >= 2) location.href = zu('suche', {q: feld.value.trim()}); });
   feld.addEventListener('input', () => {
     clearTimeout(uhr);
     const wort = feld.value.trim();
@@ -253,7 +257,9 @@ function zeige(baum, tage, medien, orte, quellen) {
       try {
         const d = await api('Individuals/' + encodeURIComponent(BAUM), {q: wort});
         if (meiner !== lauf) return;
-        treffer.innerHTML = d.data.length ? d.data.slice(0, 8).map(p => mensch(p, p.lifespan || '')).join('') : `<p class="leer">${t('Niemand gefunden.')}</p>`;
+        // Die Liste schlägt Namen vor. Passt kein Name (ein Ort, ein Jahr, ein Beruf), steht nur der Weg zur Suche in allen Angaben da.
+        treffer.innerHTML = d.data.slice(0, 8).map(p => mensch(p, p.lifespan || '')).join('')
+          + (sucheDa ? `<p class="leer"><a href="${zu('suche', {q: wort})}">${t('In allen Angaben suchen →')}</a></p>` : d.data.length ? '' : `<p class="leer">${t('Niemand gefunden.')}</p>`);
       } catch (e) { treffer.innerHTML = `<p class="leer">${t('Die Suche ist gerade nicht erreichbar.')}</p>`; }
     }, 250);
   });

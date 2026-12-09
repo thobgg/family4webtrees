@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suche – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.leute{list-style:none;margin:0 0 1rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem}
+.leute a{display:flex;gap:.9rem;align-items:center;border:1px solid var(--linie);border-left:4px solid var(--unbek);border-radius:8px;padding:.7rem .9rem;color:var(--text);height:100%}
+.leute a.m{border-left-color:var(--mann)}.leute a.f{border-left-color:var(--frau)}
+.leute a:hover{text-decoration:none;border-color:var(--akzent)}
+.leute img,.leute .leer{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:var(--akzent-hell)}
+.leute .leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);color:var(--akzent)}
+.leute b{display:block;font-family:var(--serif);font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+.leute span span{display:block;color:var(--text2);font-size:.95rem}
+.leute small{display:block;color:var(--text2);font-size:.85rem;overflow-wrap:anywhere}
+.verborgen{color:var(--text2);margin:0 0 2rem}
+.block{margin:0 0 2.4rem}
+.notiz{overflow-wrap:anywhere;font-family:var(--serif);font-size:1.08rem;max-width:46rem}
+/* Suche */
+.auftakt form{display:flex;gap:.6rem;flex-wrap:wrap;max-width:40rem}
+.auftakt form input{flex:1 1 16rem;max-width:none}
+.auftakt form button,.mehr{font:inherit;font-weight:600;color:#fff;background:var(--akzent);border:0;border-radius:999px;padding:.6rem 1.6rem;cursor:pointer}
+.auftakt form button:focus-visible,.mehr:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mehr{display:block;margin:1.2rem auto 0}
+.mehr:focus-visible{outline-color:var(--akzent)}
+.qliste{list-style:none;margin:0;padding:0}
+.qliste li{padding:.65rem 0;border-bottom:1px solid var(--linie)}
+.qliste a{font-family:var(--serif);font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
+.qliste .von{display:block;color:var(--text2);font-size:.92rem;overflow-wrap:anywhere}
+.hinweis{color:var(--text2);margin:0 0 2rem}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+const WORT = (q.get('q') || '').trim();
+const klasse = s => s === 'M' ? 'm' : s === 'F' ? 'f' : '';
+const ortKurz = o => o && (o.short || o.name) ? '* ' + String(o.short || o.name).split(',')[0].trim() : '';   // Geburtsort, als solcher gekennzeichnet
+const person = p => `<li><a class="${klasse(p.sex)}" href="${zu('person', {xref: p.xref})}">${p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="leer">${h(kuerzel(p.name))}</span>`}
+  <span><b>${h(p.name)}</b>${p.lifespan ? `<span>${h(p.lifespan)}</span>` : ''}${[ortKurz(p.birth && p.birth.place), p.occupation].filter(Boolean).length ? `<small>${[ortKurz(p.birth && p.birth.place), p.occupation].filter(Boolean).map(h).join(' · ')}</small>` : ''}</span></a></li>`;
+const quelle = s => `<li><a href="${zu('quelle', {xref: s.xref})}">${h(s.title || s.xref)}</a>${[s.author, s.publication, s.repository].filter(Boolean).length ? `<span class="von">${[s.author, s.publication, s.repository].filter(Boolean).map(h).join(' · ')}</span>` : ''}</li>`;
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Suche')}</p><h1 id="titel"></h1>
+        <p class="satz">${t('Namen, Orte, Jahre, Berufe – alles, was an den Personen steht, und die Titel der Quellen.')}</p>
+        <form id="form" role="search"><input id="feld" type="search" value="${h(WORT)}" placeholder="${t('Suchwort eingeben')}" aria-label="${t('Suchwort')}" autocomplete="off"><button type="submit">${t('Suchen')}</button></form></section>
+      <div class="inhalt" id="ergebnis" aria-live="polite"></div>`;
+    const feld = document.getElementById('feld'), ergebnis = document.getElementById('ergebnis'), b = encodeURIComponent(BAUM);
+    // Die Liste der Quellen wird einmal geholt und im Browser durchgesehen (die Schnittstelle sucht nur in Personen).
+    let alleQuellen = null;
+    const quellenListe = () => alleQuellen || (alleQuellen = api('Sources/' + b).then(d => d.sources || []).catch(() => []));
+    let lauf = 0, uhr = 0;
+    // Sucht schon beim Tippen: Die Treffer folgen der Eingabe, die Adresse der Seite auch (zum Weitergeben und für „Zurück“).
+    const suche = async wort => {
+      const meiner = ++lauf;
+      document.getElementById('titel').textContent = wort ? t('Suche nach „{0}“', wort) : t('Im Stammbaum suchen');
+      document.title = `${wort ? t('Suche nach „{0}“', wort) : t('Suche')} – ${baum.title}`;
+      if (wort !== (new URLSearchParams(location.search).get('q') || '').trim()) history.replaceState(null, '', zu('suche', wort ? {q: wort} : {}));
+      if (!wort) { ergebnis.innerHTML = ''; return; }
+      if (wort.length < 2) { ergebnis.innerHTML = `<p class="hinweis">${t('Bitte mindestens zwei Zeichen eingeben.')}</p>`; return; }
+      if (!ergebnis.firstElementChild) ergebnis.innerHTML = `<p class="melde">${t('Lädt …')}</p>`;
+      try {
+        const [leute, quellen] = await Promise.all([api('Individuals/' + b, {q: wort, scope: 'all'}), quellenListe()]);
+        if (meiner !== lauf) return;   // inzwischen wurde weitergetippt
+        if (leute.ok === false) throw new Error(leute.error);
+        const worte = schlicht(wort).split(/\s+/).filter(Boolean);
+        const passend = quellen.filter(s => { const text = schlicht([s.title, s.author, s.publication, s.abbreviation, s.repository, s.callNumber].join(' ')); return worte.every(w => text.includes(w)); });
+        let seite = leute, zahl = (leute.data || []).length;
+        const kopf = () => seite.nextPage ? t('Personen (die ersten {0})', zahl) : t('Personen ({0})', zahl);
+        ergebnis.innerHTML = !zahl && !passend.length ? `<p class="hinweis">${t('Nichts gefunden.')}</p>` : `
+          ${zahl ? `<section class="block"><h2 class="abschn" id="pkopf">${kopf()}</h2><ul class="leute" id="pliste">${leute.data.map(person).join('')}</ul>
+            ${leute.nextPage ? `<button class="mehr" id="mehr" type="button">${t('Weitere Personen zeigen')}</button>` : ''}</section>` : ''}
+          ${passend.length ? `<section class="block"><h2 class="abschn">${t('Quellen ({0})', passend.length)}</h2><ul class="qliste">${passend.map(quelle).join('')}</ul></section>` : ''}`;
+        const knopf = document.getElementById('mehr');
+        if (knopf) knopf.addEventListener('click', async () => {
+          knopf.disabled = true;
+          const weiter = await api('Individuals/' + b, {q: wort, scope: 'all', page: seite.nextPage});
+          if (meiner !== lauf) return;
+          seite = weiter; zahl += (seite.data || []).length;
+          document.getElementById('pliste').insertAdjacentHTML('beforeend', (seite.data || []).map(person).join(''));
+          document.getElementById('pkopf').textContent = kopf();
+          if (seite.nextPage) knopf.disabled = false; else knopf.remove();
+        });
+      } catch (e) {
+        if (meiner === lauf) ergebnis.innerHTML = `<p class="hinweis">${t('Die Suche ist gerade nicht erreichbar.')}</p>`;
+      }
+    };
+    feld.addEventListener('input', () => { clearTimeout(uhr); uhr = setTimeout(() => suche(feld.value.trim()), 300); });
+    document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(uhr); suche(feld.value.trim()); });
+    feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length);
+    suche(WORT);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Suche kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>
