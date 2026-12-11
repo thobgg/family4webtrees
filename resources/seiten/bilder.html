@@ -131,7 +131,7 @@ const bild = m => `<li><figure><a href="${zu('bild', {xref: m.xref})}">${m.thumb
     if (d.ok === false) throw new Error(d.error);
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Bilder')}</p><h1>${t('Aus dem Familienalbum')}</h1><p class="satz">${t('Bilder und Dokumente des Stammbaums, mit den Personen, zu denen sie gehören.')}</p></section>
-      <div class="inhalt"><ul class="album" id="album">${(d.data || []).map(bild).join('')}</ul>${(d.data || []).length ? '' : `<p>${t('Für Besucher sind keine Bilder freigegeben.')}</p>`}
+      <div class="inhalt"><ul class="album" id="album">${(d.data || []).map(bild).join('')}</ul>${(d.data || []).length ? '' : `<p>${t('Es sind keine Bilder freigegeben.')}</p>`}
         ${d.nextPage ? `<button class="mehr" id="mehr" type="button">${t('Weitere Bilder zeigen')}</button>` : ''}</div>`;
     const knopf = document.getElementById('mehr');
     if (knopf) knopf.addEventListener('click', async () => {

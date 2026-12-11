@@ -1,32 +1,33 @@
 # family4webtrees
 
-Eine zusätzliche Ansicht eines [webtrees](https://webtrees.net/)-Stammbaums für Besucher: Startseite, Namensregister,
-Personen- und Familienseiten, Ahnentafel mit Zeitachse, Orte und Bilder – gestaltet zum Lesen am PC-Browser.
+Eine moderne Oberfläche für [webtrees](https://webtrees.net/), derzeit nur zum Lesen: Startseite, Namensregister,
+Personen- und Familienseiten, Tafeln, Orte, Bilder, Quellen und Suche – gestaltet für den PC-Browser. Das Bearbeiten
+soll schrittweise folgen.
 English: [README.md](README.md).
 
 **Demo:** <https://family.bgg-home.de/> (erfundener Demo-Stammbaum „Familie Falkenrath“, CC0)
 
-| Startseite | Personenseite | Ahnentafel | Nachkommentafel |
-|---|---|---|---|
-| <img src="docs/img/start.png" alt="Startseite" width="200"> | <img src="docs/img/person.png" alt="Personenseite" width="200"> | <img src="docs/img/chart.png" alt="Ahnentafel" width="200"> | <img src="docs/img/descendants.png" alt="Nachkommentafel" width="200"> |
+| Startseite | Personenseite | Ahnentafel | Nachkommentafel | Fächer |
+|---|---|---|---|---|
+| <img src="docs/img/start.png" alt="Startseite" width="200"> | <img src="docs/img/person.png" alt="Personenseite" width="200"> | <img src="docs/img/chart.png" alt="Ahnentafel" width="200"> | <img src="docs/img/descendants.png" alt="Nachkommentafel" width="200"> | <img src="docs/img/fan.png" alt="Fächer" width="200"> |
 
 family4webtrees ergänzt webtrees und ersetzt nichts. Daten, Datenschutz, Konten und Bearbeitung bleiben in webtrees;
-jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees („Klassische Ansicht“). Besucher sehen genau
-das, was webtrees ihnen ohne Anmeldung zeigt – das Modul liest über
-[api4webtrees](https://github.com/thobgg/api4webtrees) mit den Rechten des Besuchers.
+jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees („Klassische Ansicht“). Jeder sieht genau
+das, was webtrees ihm zeigt – Besucher ohne Anmeldung, Mitglieder nach der Anmeldung in der Kopfleiste. Das Modul
+liest über [api4webtrees](https://github.com/thobgg/api4webtrees) mit den Rechten des jeweiligen Benutzers.
 
 ## Voraussetzungen
 
 - webtrees 2.2 (geprüft mit 2.2.6)
-- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.34.0, freigegeben für die
-  Stammbäume, die gezeigt werden sollen
+- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.41.0, freigegeben für die
+  Stammbäume, die gezeigt werden sollen (mindestens 1.34.0; die unten bezeichneten Bereiche bleiben dann verborgen)
 
 ## Installation
 
 1. Den Ordner `family4webtrees` nach `modules_v4` der webtrees-Installation kopieren (und `api4webtrees`, falls noch
    nicht vorhanden).
 2. In webtrees: Verwaltung → Module → Alle Module – beide einschalten.
-3. In der Fußzeile von webtrees steht jetzt der Link „Ansicht für Besucher“. Die Adresse hat die Form
+3. In der Fußzeile von webtrees steht jetzt der Link „Moderne Ansicht“. Die Adresse hat die Form
    `…/module/_family4webtrees_/Start/<Stammbaum>`.
 
 Es gibt nichts zu bauen und keinen eigenen Server, keine Datenbank, keine Konfigurationsdatei.
@@ -39,23 +40,44 @@ Verwaltung → Module → family4webtrees:
   auf diese Ansicht. Angemeldete und alle anderen Adressen von webtrees sind nicht betroffen; wer „Klassische
   Ansicht“ wählt, bleibt für die Sitzung in webtrees. Ist api4webtrees abgeschaltet, wird nichts umgeleitet.
 
-## Was Besucher sehen
+## Was es zeigt
 
 - **Start:** der Stammbaum im Überblick, Namenssuche, Bilder, Orte auf der Karte, Jahrestage.
 - **Personen:** Register nach Familiennamen mit Filter für Name oder Jahr.
 - **Person:** Lebenslauf als Zeitleiste, Familie, Orte auf der Karte, Quellen und Notizen.
 - **Familie:** beide Ehepartner, Ereignisse, Kinder.
-- **Tafeln:** Vorfahren über drei bis fünf Generationen, farbig nach Großeltern-Linie, oder als Zeitachse. Die Tafel
-  passt sich dem Fenster an: Namen werden abgekürzt und Angaben verringert, bevor etwas abgeschnitten wird.
+- **Tafeln:** Vorfahren über drei bis fünf Generationen, farbig nach Großeltern-Linie, als kompakte Tafel, als
+  Zeitachse oder als Liste mit Kekulé-Nummern (bis zehn Generationen). Die Tafel passt sich dem Fenster an: Namen
+  werden abgekürzt und Angaben verringert, bevor etwas abgeschnitten wird.
 - **Nachkommen:** Nachkommentafel über drei bis fünf Generationen, Ehepartner im selben Kasten.
+- **Sanduhr:** Nachkommen links, Vorfahren rechts, die Person in der Mitte; zwei bis vier Generationen je Richtung.
+- **Beziehungen:** wie zwei Personen miteinander verwandt oder verschwägert sind – die Bezeichnung und der Weg von
+  der einen zur anderen, auf Wunsch nur über gemeinsame Vorfahren. Mit api4webtrees ab 1.41.0 auch alle möglichen
+  Beziehungen statt nur der nächsten.
+- **Fächer:** Vorfahren als Halb-, Dreiviertel- oder Vollkreis über zwei bis neun Generationen, farbig nach
+  Großeltern-Linie; als Vektorgrafik in jeder Größe scharf.
+- **Lebensspannen** und **Zeitstrahl:** mehrere Personen wählen (Suche, „+ Familie“) und ihre Lebenszeiten als
+  Balken oder ihre Ereignisse in zeitlicher Folge sehen.
 - **Orte** und **Bilder;** jedes Bild hat eine eigene Seite mit den Personen, zu denen es gehört.
 - **Quellen:** Liste aller Quellen und je Quelle eine Seite mit Angaben, Wortlaut, Bildern und den Personen und
   Familien, die sie belegt.
+- **Familien:** Liste der Ehen und Familien mit Heirat, Alter bei der Heirat und Kinderzahl, mit Filter für Name,
+  Ort oder Jahr (braucht api4webtrees ab 1.41.0).
+- **Notizen:** Liste der gemeinsamen Notizen und je Notiz eine Seite mit Text und den Personen, Familien, Quellen und
+  Bildern, bei denen sie steht (braucht api4webtrees ab 1.41.0).
+- **Kalender:** die Jahrestage eines Tages oder eines Monats und die Ereignisse eines Jahres, mit Auswahl nach
+  Ereignis, lebenden Personen oder Geschlecht (braucht api4webtrees ab 1.41.0).
+- **Statistik:** der Stammbaum in Zahlen – Personen, Ereignisse mit Verteilung je Jahrhundert, Familien und
+  Datensätze (braucht api4webtrees ab 1.41.0).
+- **Archive:** Liste der Archive mit den Quellen, die dort liegen (in webtrees ab Werk nur für Mitglieder); mit
+  api4webtrees ab 1.41.0 je Archiv eine Seite mit Anschrift, Kontakt, Notizen und seinen Quellen.
+- **Anmelden:** Anmeldeseite im selben Aussehen; die Prüfung macht webtrees. Angemeldete sehen auf allen Seiten,
+  was webtrees ihnen zeigt (zum Beispiel lebende Personen). Konto und Passwort werden weiter in webtrees verwaltet.
 - **Suche:** Personen über alle sichtbaren Angaben (Name, Ort, Jahr, Beruf), Quellen nach Titel, Verfasser und Archiv.
 
 Die Bereiche folgen den Einstellungen von webtrees: Personen, Tafeln, Orte und Bilder erscheinen nur, wenn das
 entsprechende Modul von webtrees (Personenliste, Ahnentafel, Ortshierarchie, Medienliste) eingeschaltet und für den
-Besucher freigegeben ist; dasselbe gilt für Nachkommentafel, Quellenliste und Suche. Achtung: webtrees gibt die
+Besucher freigegeben ist; dasselbe gilt für Nachkommentafel, Sanduhr, Beziehungen, Fächer, Quellenliste und Suche. Achtung: webtrees gibt die
 Ortshierarchie und die Quellenliste ab Werk nur für Mitglieder frei; sollen Besucher sie sehen, die Zugriffsstufe auf
 „sichtbar für Besucher“ stellen (Verwaltung → Module → Listen).
 

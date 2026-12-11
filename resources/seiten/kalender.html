@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Kalender */
+.inhalt{padding:1.6rem max(1.25rem,calc(50vw - 590px)) 0}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.block{margin:0 0 2.4rem}
+.wahl{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;margin:0 0 .9rem}
+.wahl .gruppe{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.wahl a,.wahl b.an{display:inline-block;padding:.3rem .8rem;border:1px solid var(--linie);border-radius:999px;color:var(--text);background:var(--karte);font-weight:500}
+.wahl a:hover{text-decoration:none;border-color:var(--akzent)}
+.wahl b.an{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl select,.wahl input{font:inherit;padding:.3rem .6rem;border:1px solid var(--linie);border-radius:8px;background:#fff;color:#22262A;max-width:100%}
+.wahl input{width:5.5rem}
+.wahl label{color:var(--text2);font-size:.92rem}
+.wahl.monate a,.wahl.monate b.an{padding:.15rem .6rem;font-size:.92rem}
+.wahl:last-of-type{margin-bottom:1.6rem}
+.hinweis{color:var(--text2);margin:0 0 1.2rem}
+.eliste{list-style:none;margin:0;padding:0}
+.eliste li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,9rem);gap:.3rem 1.5rem;padding:.6rem 0 .6rem .8rem;border-bottom:1px solid var(--linie);border-left:4px solid var(--unbek);align-items:baseline}
+.eliste li.m{border-left-color:var(--mann)}.eliste li.f{border-left-color:var(--frau)}.eliste li.paar{border-left-color:var(--akzent)}
+.eliste .wer a{font-family:var(--serif);font-size:1.12rem;font-weight:600;overflow-wrap:anywhere}
+.eliste .wer small{display:block;color:var(--text2);font-size:.88rem}
+.eliste .was{overflow-wrap:anywhere}
+.eliste .alt{color:var(--text2);font-size:.92rem;text-align:right}
+.monat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--linie);border-left:1px solid var(--linie);margin:0 0 1.6rem}
+.monat .wt{padding:.4rem .6rem;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);font-weight:600;border-right:1px solid var(--linie);border-bottom:1px solid var(--linie)}
+.monat .tag{min-height:6.5rem;padding:.4rem .55rem .6rem;border-right:1px solid var(--linie);border-bottom:1px solid var(--linie);background:var(--karte);min-width:0}
+.monat .tag.leer{background:transparent}
+.monat .tag.heute{box-shadow:inset 0 0 0 2px var(--akzent)}
+.monat .nr{display:inline-block;font-family:var(--serif);font-size:1.15rem;font-weight:600;margin:0 0 .25rem;color:var(--text)}
+.monat .nr .wtk{display:none;font-family:var(--sans);font-size:.85rem;font-weight:500;color:var(--text2)}
+.monat .ein{margin:0 0 .45rem;font-size:.88rem;line-height:1.3;overflow-wrap:anywhere;padding-left:.45rem;border-left:3px solid var(--unbek)}
+.monat .ein.m{border-left-color:var(--mann)}.monat .ein.f{border-left-color:var(--frau)}.monat .ein.paar{border-left-color:var(--akzent)}
+.monat .ein a{font-weight:600}
+.monat .ein span{display:block;color:var(--text2)}
+.monat .mehr{display:inline-block;font-size:.88rem;font-weight:600}
+.ohnetag{columns:3 18rem;column-gap:2rem}
+.ohnetag .ein{break-inside:avoid;margin:0 0 .7rem;padding-left:.6rem;border-left:3px solid var(--unbek);overflow-wrap:anywhere}
+.ohnetag .ein.m{border-left-color:var(--mann)}.ohnetag .ein.f{border-left-color:var(--frau)}.ohnetag .ein.paar{border-left-color:var(--akzent)}
+.ohnetag .ein a{font-weight:600}.ohnetag .ein span{display:block;color:var(--text2);font-size:.92rem}
+@media (max-width:860px){
+  .eliste li{grid-template-columns:1fr}.eliste .alt{text-align:left}
+  .monat{grid-template-columns:1fr}.monat .wt,.monat .tag.leer{display:none}.monat .tag{min-height:0}.monat .nr .wtk{display:inline}
+}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+// Kalender (api4webtrees ab Stufe 58): Tag und Monat zeigen Jahrestage, das Jahr die Ereignisse dieses Jahres –
+// wie der Kalender von webtrees, mit denselben Auswahlen (Ereignisse, Personen, Geschlecht). Nur gregorianisch.
+const EREIGNISSE = [['lebensdaten', 'Geburt, Heirat, Tod', 'BIRT MARR DEAT'], ['alle', 'Alle Ereignisse', ''], ['geburt', 'Geburt', 'BIRT'], ['taufe', 'Taufe', 'BAPM CHR CHRA'],
+  ['heirat', 'Heirat', 'MARR _COML _NMR'], ['scheidung', 'Scheidung', 'DIV _SEPR'], ['tod', 'Tod', 'DEAT'], ['bestattung', 'Bestattung', 'BURI'], ['wanderung', 'Ein- und Auswanderung', 'IMMI EMIG'], ['ereignis', 'Eigenes Ereignis', 'EVEN']];
+const WER = [['alle', 'Alle Personen', ''], ['lebende', 'Lebende Personen', 'living'], ['neuere', 'Die letzten 100 Jahre', 'recent']];
+const GESCHLECHT = [['alle', 'Frauen und Männer', ''], ['m', 'Männer', 'M'], ['f', 'Frauen', 'F']];
+const aus = (liste, wert) => liste.find(e => e[0] === wert) || liste[0];
+const ganz = (name, von, bis, sonst) => { const n = Number(q.get(name)); return Number.isInteger(n) && n >= von && n <= bis ? n : sonst; };
+// Datum ohne Zeitzone und auch für Jahre unter 100 (Date.UTC deutet 0–99 als 1900–1999).
+const datum = (j, m, tg) => { const d = new Date(Date.UTC(2000, m - 1, tg)); d.setUTCFullYear(j); return d; };
+const tageIm = (j, m) => { const d = new Date(Date.UTC(2000, m, 0)); d.setUTCFullYear(j, m, 0); return d.getUTCDate(); };
+const fmt = (d, o) => new Intl.DateTimeFormat(LOKAL, {timeZone: 'UTC', ...o}).format(d);
+const JETZT = new Date(), HEUTE = {jahr: JETZT.getFullYear(), monat: JETZT.getMonth() + 1, tag: JETZT.getDate()};
+const ANSICHT = ['tag', 'monat', 'jahr'].includes(q.get('ansicht')) ? q.get('ansicht') : 'tag';
+const JAHR = ganz('jahr', 1, 9999, HEUTE.jahr), MONAT = ganz('monat', 1, 12, HEUTE.monat);
+const TAG = Math.min(ganz('tag', 1, 31, HEUTE.tag), tageIm(JAHR, MONAT));
+const EREIGNIS = aus(EREIGNISSE, q.get('ereignisse')), PERSONEN = aus(WER, q.get('wer')), SEX = aus(GESCHLECHT, q.get('geschlecht'));
+// Adresse einer Kalenderansicht; Vorgaben bleiben weg, damit die Adressen kurz bleiben.
+const hin = (a = {}) => {
+  const z = {ansicht: ANSICHT, jahr: JAHR, monat: MONAT, tag: TAG, ereignisse: EREIGNIS[0], wer: PERSONEN[0], geschlecht: SEX[0], ...a};
+  z.jahr = Math.min(9999, Math.max(1, z.jahr));
+  z.tag = Math.min(z.tag, tageIm(z.jahr, z.monat));
+  const p = {};
+  if (z.ansicht !== 'tag') p.ansicht = z.ansicht;
+  if (z.jahr !== HEUTE.jahr || z.monat !== HEUTE.monat || z.tag !== HEUTE.tag) { p.jahr = z.jahr; if (z.ansicht !== 'jahr') p.monat = z.monat; if (z.ansicht === 'tag') p.tag = z.tag; }
+  if (z.ereignisse !== EREIGNISSE[0][0]) p.ereignisse = z.ereignisse;
+  if (z.wer !== WER[0][0]) p.wer = z.wer;
+  if (z.geschlecht !== GESCHLECHT[0][0]) p.geschlecht = z.geschlecht;
+  return zu('kalender', p);
+};
+const um = tage => { const d = datum(JAHR, MONAT, TAG); d.setUTCDate(d.getUTCDate() + tage); return {jahr: d.getUTCFullYear(), monat: d.getUTCMonth() + 1, tag: d.getUTCDate()}; };
+const monatUm = n => { const m = (JAHR * 12 + MONAT - 1) + n; return {jahr: Math.floor(m / 12), monat: m % 12 + 1}; };
+
+// Ein Eintrag: Person oder Ehepaar (Familienereignis) mit Verweis, Art (für die Farbe) und Lebensdaten.
+const wer = e => {
+  if (e.person) return {art: e.person.sex === 'M' ? 'm' : e.person.sex === 'F' ? 'f' : '', name: e.person.name || e.name, ziel: zu('person', {xref: e.person.xref}), klein: e.person.lifespan || ''};
+  const paar = (e.couple || []).length === 2 ? t('{0} und {1}', e.couple[0].name, e.couple[1].name) : String(e.name || e.xref).replace(' + ', ' ∞ ');
+  return {art: 'paar', name: paar, ziel: zu('familie', {xref: e.xref}), klein: ''};
+};
+const vor = e => e.years > 0 ? (e.years === 1 ? t('vor einem Jahr') : t('vor {0} Jahren', new Intl.NumberFormat(LOKAL).format(e.years))) : '';
+const zeile = e => { const w = wer(e); return `<li class="${w.art}"><span class="wer"><a href="${w.ziel}">${h(w.name)}</a>${w.klein ? `<small>${h(w.klein)}</small>` : ''}</span><span class="was">${h(e.label)} · ${h(e.date.text)}</span><span class="alt">${vor(e)}</span></li>`; };
+// Zwei Listen wie in webtrees: Personen und Familien, gezählt werden die Datensätze, nicht die Ereignisse.
+const listen = daten => [[t('Personen'), daten.filter(e => e.person)], [t('Familien'), daten.filter(e => !e.person)]].filter(l => l[1].length)
+  .map(([titel, l]) => `<section class="block"><h2 class="abschn">${titel} · ${new Intl.NumberFormat(LOKAL).format(new Set(l.map(e => e.xref)).size)}</h2><ul class="eliste">${l.map(zeile).join('')}</ul></section>`).join('');
+// Im Monatsblatt je Datensatz ein Kasten mit allen seinen Ereignissen des Tages.
+const kaesten = l => {
+  const je = new Map();
+  for (const e of l) { if (!je.has(e.xref)) je.set(e.xref, []); je.get(e.xref).push(e); }
+  return [...je.values()].map(es => { const w = wer(es[0]); return `<p class="ein ${w.art}"><a href="${w.ziel}">${h(w.name)}</a>${es.map(e => `<span>${h(e.label)} · ${h(e.date.text)}${vor(e) ? ' · ' + vor(e) : ''}</span>`).join('')}</p>`; }).join('');
+};
+const ersterWochentag = () => { try { const l = new Intl.Locale(LOKAL), w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; return w && w.firstDay ? w.firstDay % 7 : 1; } catch (e) { return 1; } };   // 0 = Sonntag
+// Die Schnittstelle liefert im Monat je Tag höchstens 40 Einträge; perDay nennt die volle Zahl des Tags.
+const blatt = (daten, jeTag) => {
+  const voll = new Map((jeTag || []).map(e => [e.day, e.total]));
+  const rest = (d, l) => { const n = (voll.get(d) || 0) - l.length; return n > 0 ? n : 0; };
+  const mehr = (d, l) => { const n = rest(d, l); return !n ? '' : d ? `<a class="mehr" href="${hin({ansicht: 'tag', tag: d})}">${t(n === 1 ? '+ ein weiterer' : '+ {0} weitere', new Intl.NumberFormat(LOKAL).format(n))}</a>` : `<p class="hinweis">${t(n === 1 ? 'Ein weiterer Eintrag ist nicht gezeigt.' : '{0} weitere Einträge sind nicht gezeigt.', new Intl.NumberFormat(LOKAL).format(n))}</p>`; };
+  const erster = ersterWochentag(), n = tageIm(JAHR, MONAT), vorne = (datum(JAHR, MONAT, 1).getUTCDay() - erster + 7) % 7;
+  const kopf = Array.from({length: 7}, (_, i) => `<div class="wt">${h(fmt(datum(2023, 1, 1 + (erster + i) % 7), {weekday: 'short'}))}</div>`).join('');   // 1.1.2023 war ein Sonntag
+  let zellen = '<div class="tag leer"></div>'.repeat(vorne);
+  for (let d = 1; d <= n; d++) {
+    const heute = JAHR === HEUTE.jahr && MONAT === HEUTE.monat && d === HEUTE.tag;
+    zellen += `<div class="tag${heute ? ' heute' : ''}"><a class="nr" href="${hin({ansicht: 'tag', tag: d})}" aria-label="${h(fmt(datum(JAHR, MONAT, d), {day: 'numeric', month: 'long'}))}"><span class="wtk">${h(fmt(datum(JAHR, MONAT, d), {weekday: 'short'}))} </span>${d}</a>${kaesten(daten.filter(e => e.day === d))}${mehr(d, daten.filter(e => e.day === d))}</div>`;
+  }
+  zellen += '<div class="tag leer"></div>'.repeat((7 - (vorne + n) % 7) % 7);
+  const ohne = daten.filter(e => !e.day);
+  return `<div class="monat">${kopf}${zellen}</div>` + (ohne.length ? `<section class="block"><h2 class="abschn">${t('Tag nicht angegeben')}</h2><div class="ohnetag">${kaesten(ohne)}</div>${mehr(0, ohne)}</section>` : '');
+};
+
+const auswahl = (name, liste, jetzt, titel) => `<select id="w-${name}" aria-label="${t(titel)}">${liste.map(e => `<option value="${e[0]}"${e === jetzt ? ' selected' : ''}>${t(e[1])}</option>`).join('')}</select>`;
+const knopf = (text, ziel, an) => an ? `<b class="an">${text}</b>` : `<a href="${ziel}">${text}</a>`;
+const leiste = () => {
+  const zurueck = ANSICHT === 'tag' ? um(-1) : ANSICHT === 'monat' ? monatUm(-1) : {jahr: JAHR - 1}, weiter = ANSICHT === 'tag' ? um(1) : ANSICHT === 'monat' ? monatUm(1) : {jahr: JAHR + 1};
+  const istHeute = JAHR === HEUTE.jahr && (ANSICHT === 'jahr' || MONAT === HEUTE.monat && (ANSICHT === 'monat' || TAG === HEUTE.tag));
+  return `<div class="wahl">
+      <span class="gruppe">${knopf(t('Tag'), hin({ansicht: 'tag'}), ANSICHT === 'tag')}${knopf(t('Monat'), hin({ansicht: 'monat'}), ANSICHT === 'monat')}${knopf(t('Jahr'), hin({ansicht: 'jahr'}), ANSICHT === 'jahr')}</span>
+      <span class="gruppe">${zurueck.jahr >= 1 ? `<a href="${hin(zurueck)}" aria-label="${t('zurück')}">‹</a>` : ''}${weiter.jahr <= 9999 ? `<a href="${hin(weiter)}" aria-label="${t('weiter')}">›</a>` : ''}${istHeute ? '' : `<a href="${hin(HEUTE)}">${t(ANSICHT === 'tag' ? 'Heute' : ANSICHT === 'monat' ? 'Dieser Monat' : 'Dieses Jahr')}</a>`}</span>
+      <form class="gruppe" id="w-form"><label for="w-jahr">${t('Jahr')}</label><input id="w-jahr" type="number" min="1" max="9999" value="${JAHR}" inputmode="numeric"></form>
+      <span class="gruppe">${auswahl('ereignisse', EREIGNISSE, EREIGNIS, 'Ereignisse')}${auswahl('wer', WER, PERSONEN, 'Personen')}${auswahl('geschlecht', GESCHLECHT, SEX, 'Geschlecht')}</span>
+    </div>
+    ${ANSICHT === 'jahr' ? '' : `<div class="wahl monate"><span class="gruppe">${Array.from({length: 12}, (_, i) => knopf(h(fmt(datum(2023, i + 1, 1), {month: 'short'})), hin({monat: i + 1}), i + 1 === MONAT)).join('')}</span></div>`}`;
+};
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    if (!(info.api >= 58)) throw new Error(t('braucht api4webtrees ab Stufe {0}', 58));
+    const p = {view: {tag: 'day', monat: 'month', jahr: 'year'}[ANSICHT], year: JAHR};
+    if (ANSICHT !== 'jahr') p.month = MONAT;
+    if (ANSICHT === 'tag') p.day = TAG;
+    if (EREIGNIS[2]) p.events = EREIGNIS[2];
+    if (PERSONEN[2]) p.of = PERSONEN[2];
+    if (SEX[2]) p.sex = SEX[2];
+    const d = await api('Calendar/' + encodeURIComponent(BAUM), p);
+    if (d.ok === false || d.error) throw new Error(d.error);
+    const daten = d.data || [];
+    const kopf = ANSICHT === 'tag' ? fmt(datum(JAHR, MONAT, TAG), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : ANSICHT === 'monat' ? fmt(datum(JAHR, MONAT, 1), {month: 'long', year: 'numeric'}) : String(JAHR);
+    document.title = `${t('Kalender')}: ${kopf} – ${baum.title}`;
+    const satz = ANSICHT === 'tag' ? 'Jahrestage, die auf diesen Tag fallen.' : ANSICHT === 'monat' ? 'Jahrestage in diesem Monat.' : 'Was in diesem Jahr geschah.';
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Kalender')}</p><h1>${h(kopf)}</h1><p class="satz">${t(satz)}</p></section>
+      <div class="inhalt">${leiste()}
+        ${d.more && !(ANSICHT === 'monat' && (d.perDay || []).length) ? `<p class="hinweis">${t('Gezeigt werden die ersten {0} von {1} Einträgen.', new Intl.NumberFormat(LOKAL).format(daten.length), new Intl.NumberFormat(LOKAL).format(d.total))}</p>` : ''}
+        ${ANSICHT === 'monat' ? blatt(daten, d.perDay) : daten.length ? listen(daten) : `<p class="hinweis">${t(ANSICHT === 'tag' ? 'Für diesen Tag ist nichts verzeichnet.' : 'Für dieses Jahr ist nichts verzeichnet.')}</p>`}
+      </div>`;
+    for (const [name, schluessel] of [['ereignisse', 'ereignisse'], ['wer', 'wer'], ['geschlecht', 'geschlecht']]) document.getElementById('w-' + name).addEventListener('change', e => { location.href = hin({[schluessel]: e.target.value}); });
+    const jahrfeld = document.getElementById('w-jahr');
+    const zumJahr = () => { const j = Number(jahrfeld.value); if (Number.isInteger(j) && j >= 1 && j <= 9999 && j !== JAHR) location.href = hin({jahr: j}); };
+    document.getElementById('w-form').addEventListener('submit', e => { e.preventDefault(); zumJahr(); });
+    jahrfeld.addEventListener('change', zumJahr);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Der Kalender kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

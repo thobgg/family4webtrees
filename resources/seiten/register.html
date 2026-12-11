@@ -79,12 +79,25 @@ main{max-width:none;padding:0 0 3rem}
 .familie .jahre{color:var(--text2);font-size:.88rem;margin-left:auto;white-space:nowrap;padding-left:.5rem}
 .familie li.weg,.familie.weg,.buchstabe.weg{display:none}
 .nichts{padding:3rem 0;text-align:center;color:var(--text2)}
+.familie .auf{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;display:flex;align-items:baseline;gap:.5rem;overflow-wrap:anywhere}
+.familie .auf::before{content:'›';color:var(--akzent);font-family:var(--sans);font-weight:400;display:inline-block;transition:transform .15s}
+.familie .auf[aria-expanded="true"]::before{transform:rotate(90deg)}
+.familie .auf:hover{color:var(--akzent)}
+.familie .auf:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+.familie ul[hidden]{display:none}
+.familie .laedt{color:var(--text2);font-size:.92rem;padding:.2rem .3rem}
+.familie .mehr button{font:inherit;font-size:.92rem;margin:.3rem 0 0 .3rem;padding:.25rem .8rem;border:1px solid var(--linie);border-radius:999px;background:var(--karte);color:var(--akzent);cursor:pointer}
+.familie .mehr button:hover{border-color:var(--akzent)}
+.blatt[hidden],.leiste[hidden]{display:none}
 .fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
 .melde{padding:3rem 0;text-align:center;color:var(--text2)}
 @media (max-width:640px){.buchstabe{grid-template-columns:1fr}}
 
 /* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
 .stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+
+.auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
+.stil-b .auftakt .weiter a{color:#E3A08C}
 </style>
 </head>
 <body>
@@ -130,7 +143,10 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
   return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
 }).join(' · '));
 
-function zeige(leute, baum) {
+// Eine Person in der Liste eines Familiennamens (oder der Trefferliste des großen Registers, dann mit ganzem Namen).
+const person = (p, ganz = false) => `<li data-s="${h(schlicht(p.name + ' ' + (p.lifespan || '')))}"><a href="${zu('person', {xref: p.xref})}">${p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`}<span>${h(ganz ? p.name : p.given || p.name)}</span><span class="jahre">${h(p.lifespan || '')}</span></a></li>`;
+
+function zeige(leute, baum, mitFamilien) {
   document.title = `${t('Personen')} – ${baum.title}`;
   document.getElementById('marke').textContent = baum.title;
   // Nach Familienname gruppieren, Familiennamen nach Anfangsbuchstabe.
@@ -142,7 +158,7 @@ function zeige(leute, baum) {
 
   const teile = [...buchstaben.entries()].map(([b, fam]) => `<section class="buchstabe" id="b-${h(b)}"><h2>${h(b)}</h2><div class="namen">${fam.map(([name, liste]) =>
     `<div class="familie"><h3>${h(name)} <small>${liste.length}</small></h3><ul>${liste.sort((x, y) => (x.given || '').localeCompare(y.given || '', SPRACHE) || (x.lifespan || '').localeCompare(y.lifespan || '')).map(p =>
-      `<li data-s="${h(schlicht(p.name + ' ' + (p.lifespan || '')))}"><a href="${zu('person', {xref: p.xref})}">${p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`}<span>${h(p.given || p.name)}</span><span class="jahre">${h(p.lifespan || '')}</span></a></li>`).join('')}</ul></div>`).join('')}</div></section>`).join('');
+      person(p)).join('')}</ul></div>`).join('')}</div></section>`).join('');
 
   const verborgen = baum.individuals - leute.length;
   document.getElementById('inhalt').innerHTML = `
@@ -151,6 +167,7 @@ function zeige(leute, baum) {
       <h1>${t('Personen')}</h1>
       <p class="satz">${t('{0} Personen mit {1} Familiennamen.', leute.length, familien.size)}${verborgen > 0 ? ' ' + t('Weitere {0} sind aus Gründen des Datenschutzes nicht öffentlich.', verborgen) : ''}</p>
       <input id="filter" type="search" placeholder="${t('Name oder Jahr eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">
+      ${mitFamilien ? `<p class="weiter"><a href="${zu('familien')}">${t('Familien →')}</a></p>` : ''}
     </section>
     <nav class="leiste" aria-label="${t('Anfangsbuchstaben')}">${[...buchstaben.keys()].map(b => `<a href="#b-${h(b)}">${h(b)}</a>`).join('')}</nav>
     <div class="blatt" id="liste">${teile}<p class="nichts" id="nichts" hidden>${t('Niemand gefunden.')}</p></div>`;
@@ -169,15 +186,75 @@ function zeige(leute, baum) {
   if (q.get('q')) { feld.value = q.get('q'); filtern(); }
 }
 
+// Großes Register (ab GRENZE Personen): zuerst nur die Familiennamen mit Anzahl; die Personen eines Namens kommen erst
+// beim Aufklappen (50 je Abruf), die Suche fragt den Server. Alle Personen vorab zu laden dauert bei 10.000 rund 19 s.
+const GRENZE = 1500;
+function zeigeGross(namen, gesamt, baum, mitFamilien) {
+  document.title = `${t('Personen')} – ${baum.title}`;
+  document.getElementById('marke').textContent = baum.title;
+  const zahl = n => new Intl.NumberFormat(LOKAL).format(n);
+  const sortiert = namen.map(n => ({name: n.surname || '–', roh: n.surname || '', count: n.count})).sort((a, b) => a.name.localeCompare(b.name, SPRACHE));
+  const buchstaben = new Map();
+  for (const n of sortiert) { const b = schlicht(n.name)[0].toUpperCase(); if (!buchstaben.has(b)) buchstaben.set(b, []); buchstaben.get(b).push(n); }
+  const teile = [...buchstaben.entries()].map(([b, liste]) => `<section class="buchstabe" id="b-${h(b)}"><h2>${h(b)}</h2><div class="namen">${liste.map(n =>
+    `<div class="familie" data-name="${h(n.roh)}" data-zahl="${n.count}"><h3><button type="button" class="auf" aria-expanded="false">${h(n.name)} <small>${zahl(n.count)}</small></button></h3><ul hidden></ul></div>`).join('')}</div></section>`).join('');
+  const verborgen = baum.individuals - gesamt;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt">
+      <p class="ober">${t('Namensregister')}</p>
+      <h1>${t('Personen')}</h1>
+      <p class="satz">${t('{0} Personen mit {1} Familiennamen.', zahl(gesamt), zahl(namen.length))}${verborgen > 0 ? ' ' + t('Weitere {0} sind aus Gründen des Datenschutzes nicht öffentlich.', zahl(verborgen)) : ''} ${t('Ein Klick auf einen Namen zeigt die Personen.')}</p>
+      <input id="filter" type="search" placeholder="${t('Name eingeben')}" aria-label="${t('Person suchen')}" autocomplete="off">
+      ${mitFamilien ? `<p class="weiter"><a href="${zu('familien')}">${t('Familien →')}</a></p>` : ''}
+    </section>
+    <nav class="leiste" id="leiste" aria-label="${t('Anfangsbuchstaben')}">${[...buchstaben.keys()].map(b => `<a href="#b-${h(b)}">${h(b)}</a>`).join('')}</nav>
+    <div class="blatt" id="liste">${teile}</div>
+    <div class="blatt" id="fund" hidden></div>`;
+
+  // Personen seitenweise in eine Liste laden; darunter bei Bedarf „Weitere zeigen“.
+  const lade = async (ul, parameter, ganz, von) => {
+    ul.querySelectorAll('.mehr, .laedt').forEach(e => e.remove());
+    ul.insertAdjacentHTML('beforeend', `<li class="laedt">${t('Lädt …')}</li>`);
+    try {
+      const d = await api('Individuals/' + encodeURIComponent(BAUM), {...parameter, page: von});
+      if (d.ok === false) throw new Error(d.error);
+      ul.querySelector('.laedt').remove();
+      ul.insertAdjacentHTML('beforeend', (d.data || []).filter(p => !p.private).map(p => person(p, ganz)).join(''));
+      if (d.nextPage) { ul.insertAdjacentHTML('beforeend', `<li class="mehr"><button type="button">${t('Weitere zeigen')}</button></li>`);
+        ul.querySelector('.mehr button').addEventListener('click', () => lade(ul, parameter, ganz, d.nextPage)); }
+      else if (!ul.querySelector('li')) ul.insertAdjacentHTML('beforeend', `<li class="laedt">${t('Niemand gefunden.')}</li>`);
+    } catch (e) { ul.querySelector('.laedt').textContent = t('Das Register kann nicht angezeigt werden ({0}).', e.message); }
+  };
+  const oeffne = f => { const knopf = f.querySelector('.auf'), ul = f.querySelector('ul'), auf = knopf.getAttribute('aria-expanded') !== 'true';
+    knopf.setAttribute('aria-expanded', auf); ul.hidden = !auf;
+    if (auf && !ul.dataset.da) { ul.dataset.da = '1'; lade(ul, {surname: f.dataset.name}, false, 1); } };
+  document.querySelectorAll('.familie .auf').forEach(k => k.addEventListener('click', () => oeffne(k.closest('.familie'))));
+
+  // Suche nach Namen auf dem Server; solange etwas im Feld steht, ersetzt die Trefferliste das Register.
+  const feld = document.getElementById('filter'), fund = document.getElementById('fund'), liste = document.getElementById('liste'), leiste = document.getElementById('leiste');
+  let uhr = 0;
+  const suche = () => { const wort = feld.value.trim(), an = wort.length >= 2;
+    fund.hidden = !an; liste.hidden = leiste.hidden = an;
+    if (an) { fund.innerHTML = `<section class="buchstabe treffer"><h2 aria-hidden="true">…</h2><div class="namen"><div class="familie"><h3>${t('Treffer für „{0}“', h(wort))}</h3><ul></ul></div></div></section>`; lade(fund.querySelector('ul'), {q: wort}, true, 1); } };
+  feld.addEventListener('input', () => { clearTimeout(uhr); uhr = setTimeout(suche, 300); });
+  // Von der Startseite kommt der Familienname als q: genau dieser Name klappt auf, alles andere wird gesucht.
+  const start = q.get('q');
+  if (start) { const f = [...document.querySelectorAll('.familie')].find(e => e.dataset.name === start);
+    if (f) { oeffne(f); f.scrollIntoView({block: 'start'}); } else { feld.value = start; suche(); } }
+}
+
 (async () => {
   try {
     const info = await api('Info');
     const baum = (info.trees || []).find(t => t.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
     // Die Liste kommt in Seiten zu 50; verborgene Personen fehlen darin, die Seiten sind deshalb ungleich voll.
+    const mitFamilien = info.api >= 56 && F4W && F4W.seiten.familien;   // Familienliste: api4webtrees ab Stufe 56
+    const namen = await api('Individuals/' + encodeURIComponent(BAUM), {surnames: 1});
+    if (namen.total > GRENZE) { zeigeGross(namen.surnames || [], namen.total, baum, mitFamilien); return; }
     const leute = [];
     for (let seite = 1; seite; ) { const d = await api('Individuals/' + encodeURIComponent(BAUM), {page: seite}); leute.push(...(d.data || []).filter(p => !p.private)); seite = d.nextPage; }
-    zeige(leute, baum);
+    zeige(leute, baum, mitFamilien);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Das Register kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

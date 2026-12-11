@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistik – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Statistik */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.block{margin:0 0 2.6rem}
+.kacheln{list-style:none;margin:0 0 1.4rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:1rem}
+.kacheln li{border:1px solid var(--linie);border-radius:8px;background:var(--karte);padding:.8rem 1rem}
+.kacheln b{display:block;font-family:var(--serif);font-size:1.9rem;font-weight:600;line-height:1.15}
+.kacheln span{color:var(--text2);overflow-wrap:anywhere}
+.kacheln small{display:block;color:var(--text2);font-size:.85rem}
+.kacheln a{color:inherit}
+.anteil{display:flex;height:.9rem;border-radius:999px;overflow:hidden;margin:0 0 .5rem;background:var(--linie);max-width:46rem}
+.anteil i{display:block;min-width:2px}
+.legende{list-style:none;margin:0 0 1.6rem;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;color:var(--text2);font-size:.95rem}
+.legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.4rem}
+.f-m{background:var(--mann)}.f-f{background:var(--frau)}.f-u{background:var(--unbek)}.f-l{background:var(--akzent)}.f-t{background:#B9BEC3}
+.jh{width:100%;max-width:60rem;border-collapse:collapse}
+.jh th,.jh td{padding:.45rem .6rem .45rem 0;border-bottom:1px solid var(--linie);text-align:left;vertical-align:middle;font-weight:400}
+.jh thead th{color:var(--text2);font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.jh tbody th{white-space:nowrap;font-family:var(--serif);font-size:1.08rem;font-weight:600;width:1%;padding-right:1.6rem}
+.jh .balken{display:flex;align-items:center;gap:.6rem}
+.jh .balken i{display:block;height:.8rem;border-radius:3px;background:var(--akzent);min-width:2px}
+.jh .balken.tod i{background:#7C858C}.jh .balken.ehe i{background:#C28E2B}
+.jh .balken span{font-variant-numeric:tabular-nums}
+.hinweis{color:var(--text2);margin:0 0 1.2rem;max-width:46rem}
+@media (max-width:700px){.jh thead{display:none}.jh tr{display:block;padding:.5rem 0;border-bottom:1px solid var(--linie)}.jh tbody th,.jh td{display:block;border:0;padding:.15rem 0;width:auto;white-space:normal}.jh td::before{content:attr(data-t);display:block;color:var(--text2);font-size:.85rem}}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+// Statistik (api4webtrees ab Stufe 59, Schritt 1): Summen und Verteilung je Jahrhundert. Gezählt wird wie in webtrees
+// der ganze Stammbaum, auch Datensätze, die dieser Benutzer nicht sieht.
+const zahl = n => new Intl.NumberFormat(LOKAL).format(n || 0);
+const prozent = (n, von) => von ? new Intl.NumberFormat(LOKAL, {style: 'percent', maximumFractionDigits: 1}).format(n / von) : '';
+const frei = s => !(F4W && F4W.seiten[s] === null);
+const kachel = (n, text, klein = '', ziel = '') => `<li>${ziel ? `<a href="${ziel}">` : ''}<b>${typeof n === 'string' ? n : zahl(n)}</b><span>${t(Array.isArray(text) ? text[n === 1 ? 0 : 1] : text)}</span>${klein ? `<small>${klein}</small>` : ''}${ziel ? '</a>' : ''}</li>`;
+// Anteile als ein Streifen mit Legende; Teile mit 0 bleiben weg.
+const anteil = (teile, titel) => { const da = teile.filter(e => e[0] > 0), summe = da.reduce((s, e) => s + e[0], 0); return summe ? `
+  <div class="anteil" role="img" aria-label="${h(t(titel) + ': ' + da.map(e => `${t(e[1])} ${prozent(e[0], summe)}`).join(', '))}">${da.map(e => `<i class="${e[2]}" style="flex:${e[0]}"></i>`).join('')}</div>
+  <ul class="legende">${da.map(e => `<li><i class="${e[2]}"></i>${t(e[1])}: ${zahl(e[0])} (${prozent(e[0], summe)})</li>`).join('')}</ul>` : ''; };
+function jahrhunderte(e) {
+  const reihen = [['birthsByCentury', 'Geburten', ''], ['deathsByCentury', 'Todesfälle', 'tod'], ['marriagesByCentury', 'Heiraten', 'ehe']];
+  const je = new Map();
+  for (const [feld] of reihen) for (const j of e[feld] || []) { const k = j.century ?? 'x'; if (!je.has(k)) je.set(k, {century: j.century, label: j.label}); je.get(k)[feld] = j.count; }
+  const zeilen = [...je.values()].sort((a, b) => (a.century ?? 1e9) - (b.century ?? 1e9));
+  if (!zeilen.length) return '';
+  const max = Math.max(1, ...zeilen.flatMap(z => reihen.map(r => z[r[0]] || 0)));
+  return `<table class="jh"><thead><tr><th>${t('Jahrhundert')}</th>${reihen.map(r => `<th>${t(r[1])}</th>`).join('')}</tr></thead><tbody>${zeilen.map(z => `
+    <tr><th scope="row">${z.century == null ? t('ohne Zuordnung') : t('{0} Jahrhundert', h(z.label))}</th>${reihen.map(r => `<td data-t="${t(r[1])}"><div class="balken ${r[2]}"><i style="width:${(z[r[0]] || 0) / max * 70}%"></i><span>${zahl(z[r[0]])}</span></div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.title = `${t('Statistik')} – ${baum.title}`;
+    document.getElementById('marke').textContent = baum.title;
+    if (!(info.api >= 59)) throw new Error(t('braucht api4webtrees ab Stufe {0}', 59));
+    const d = await api('Statistics/' + encodeURIComponent(BAUM));
+    if (d.ok === false || d.error) throw new Error(d.error);
+    const p = d.individuals || {}, e = d.events || {}, f = d.families || {}, r = d.records || {};
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Statistik')}</p><h1>${t('Der Stammbaum in Zahlen')}</h1>
+        <p class="satz">${t('Gezählt ist der ganze Stammbaum, auch was nicht öffentlich gezeigt wird.')}</p></section>
+      <div class="inhalt">
+        <section class="block"><h2 class="abschn">${t('Personen')}</h2>
+          <ul class="kacheln">${kachel(p.total, ['Person', 'Personen'], '', frei('register') ? zu('register') : '')}${kachel(p.males, ['Mann', 'Männer'])}${kachel(p.females, ['Frau', 'Frauen'])}${p.unknown ? kachel(p.unknown, 'Geschlecht unbekannt') : ''}${kachel(p.living, 'lebend')}${kachel(p.deceased, 'verstorben')}</ul>
+          ${anteil([[p.males, 'Männer', 'f-m'], [p.females, 'Frauen', 'f-f'], [p.unknown, 'Geschlecht unbekannt', 'f-u']], 'Geschlecht')}
+          ${anteil([[p.living, 'lebend', 'f-l'], [p.deceased, 'verstorben', 'f-t']], 'Lebende und Verstorbene')}</section>
+        <section class="block"><h2 class="abschn">${t('Ereignisse')}</h2>
+          <ul class="kacheln">${kachel(e.births, ['Geburt', 'Geburten'])}${kachel(e.deaths, ['Todesfall', 'Todesfälle'])}${kachel(e.marriages, ['Heirat', 'Heiraten'])}${kachel(e.divorces, ['Scheidung', 'Scheidungen'])}</ul>
+          <p class="hinweis">${t('Gezählt sind Ereignisse mit Datum.')}</p>
+          ${jahrhunderte(e)}</section>
+        <section class="block"><h2 class="abschn">${t('Familien')}</h2>
+          <ul class="kacheln">${kachel(f.total, ['Familie', 'Familien'], '', info.api >= 56 && frei('familien') ? zu('familien') : '')}${kachel(f.withoutChildren, ['Familie ohne Kinder', 'Familien ohne Kinder'], prozent(f.withoutChildren, f.total))}${kachel(new Intl.NumberFormat(LOKAL, {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(f.averageChildren || 0), 'Kinder je Familie im Schnitt')}</ul></section>
+        <section class="block"><h2 class="abschn">${t('Datensätze')}</h2>
+          <ul class="kacheln">${kachel(r.total, ['Datensatz insgesamt', 'Datensätze insgesamt'])}${kachel(r.sources, ['Quelle', 'Quellen'], '', frei('quellen') ? zu('quellen') : '')}${kachel(r.notes, ['Gemeinsame Notiz', 'Gemeinsame Notizen'], '', info.api >= 57 && frei('notizen') ? zu('notizen') : '')}${kachel(r.repositories, ['Archiv', 'Archive'], '', frei('archive') ? zu('archive') : '')}${kachel(r.media, ['Medienobjekt', 'Medien'], '', frei('bilder') ? zu('bilder') : '')}${kachel(r.places, ['Ort', 'Orte'], '', frei('orte') ? zu('orte') : '')}</ul></section>
+      </div>`;
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Statistik kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

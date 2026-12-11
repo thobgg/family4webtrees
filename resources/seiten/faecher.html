@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fächer – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Fächer; Steckbrief wie in der Nachkommentafel */
+.auftakt p.satz{font-size:1.1rem;margin:0 0 1.2rem}
+.wahl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.95rem}
+.wahl a,.wahl b{border:1px solid currentColor;border-radius:999px;padding:.15rem .8rem;color:inherit;opacity:.75}
+.wahl b{opacity:1;background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl a:hover{opacity:1;text-decoration:none}
+.wahl+.wahl{margin-top:.6rem}
+.rahmen{overflow-x:auto;padding:1.2rem max(1.25rem,calc(50vw - 590px)) 1rem}
+.baum{position:relative}
+.baum svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.baum svg path{fill:none;stroke:#CFC9C0;stroke-width:1.5}
+.baum svg path.weg{stroke:var(--akzent);stroke-width:2.5}
+.gen{position:absolute;top:0;padding:0 0 .6rem;border-bottom:1px solid var(--linie)}
+.gen b{display:block;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--akzent)}
+.gen span{font-size:.88rem;color:var(--text2)}
+.nk{position:absolute;background:var(--karte);border:1px solid var(--linie);border-left:4px solid var(--unbek);border-radius:10px;z-index:1;overflow:hidden}
+.nk.M{border-left-color:var(--mann)}.nk.F{border-left-color:var(--frau)}
+.nk.weg{border-color:var(--akzent);box-shadow:0 0 0 2px var(--akzent-hell)}
+.nk.offen{background:var(--akzent-hell)}
+.nk.wurzel{border-width:2px 2px 2px 4px;border-color:var(--akzent)}
+.nk .wer{display:flex;align-items:center;gap:.6rem;padding:.4rem .6rem;color:var(--text);min-width:0}
+.nk a:hover{text-decoration:none;background:var(--akzent-hell)}
+.nk img,.nk .kreis{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.nk .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.88rem}
+.kreis.M{background:var(--mann)}.kreis.F{background:var(--frau)}.kreis.U{background:var(--unbek)}
+.nk .wer>span{min-width:0}
+.nk .name{font-family:var(--serif);font-weight:600;font-size:1rem;line-height:1.2;display:block;overflow-wrap:anywhere}
+.nk .info,.nk .daten{font-size:.82rem;color:var(--text2);display:block;overflow-wrap:anywhere}
+.nk .daten b{display:inline-block;width:.95rem;color:var(--akzent)}
+.nk .ehe{display:block;padding:.28rem .6rem .28rem .7rem;border-top:1px solid var(--linie);font-size:.85rem;color:var(--text);line-height:1.3;overflow-wrap:anywhere}
+.nk .ehe i{font-style:normal;color:var(--akzent);margin-right:.3rem}
+.nk .ehe span{color:var(--text2);white-space:nowrap}
+.nk .wo{white-space:nowrap}
+.nk .weiter{display:block;padding:.2rem .6rem;border-top:1px solid var(--linie);font-size:.8rem;text-align:right}
+.faecher{display:block;width:100%;margin:0 auto;font-family:var(--sans)}
+.faecher defs path{fill:none}
+.faecher .feld{cursor:pointer;outline:none}
+.faecher .feld.zu{cursor:default}
+.faecher .feld>path,.faecher .feld>circle{fill:color-mix(in srgb,var(--zweig,#8A8F94) 15%,#fff);stroke:#fff;stroke-width:2;transition:fill .12s}
+.faecher .feld:not(.zu):hover>path,.faecher .feld.weg>path{fill:color-mix(in srgb,var(--zweig,#8A8F94) 36%,#fff)}
+.faecher .feld.offen>path{fill:color-mix(in srgb,var(--zweig,#8A8F94) 52%,#fff)}
+.faecher .feld:focus-visible>path,.faecher .feld:focus-visible>circle{stroke:var(--akzent);stroke-width:3}
+.faecher .mitte>circle{fill:var(--tinte,#1B2630)}
+.faecher .mitte.weg>circle,.faecher .mitte:hover>circle,.faecher .mitte.offen>circle{fill:var(--akzent)}
+.faecher text{font-size:12.5px;fill:#22262A;text-anchor:middle;pointer-events:none}
+.faecher text.n{font-weight:600}
+.faecher text.j{font-size:11px;fill:#5B6268}
+.faecher text.eng{font-size:11px}
+.faecher .mitte text{fill:#fff;font-size:14px}
+.faecher .mitte text.j{fill:#D5DCE1;font-size:12px}
+.faecher .leer{fill:none;stroke:#D5CFC5;stroke-width:1;stroke-dasharray:4 4}
+.zweige{display:flex;gap:.4rem 1.4rem;flex-wrap:wrap;justify-content:center;padding:0 1.25rem;margin:.4rem 0 .8rem;font-size:.9rem;color:var(--text2)}
+.zweige i{display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.4rem;vertical-align:-.05rem}
+.lesehilfe{padding:0 max(1.25rem,calc(50vw - 590px));color:var(--text2);font-size:.92rem;margin:.6rem 0 0}
+/* Steckbrief: öffnet sich neben der Tafel, ohne sie zu verlassen */
+.steck{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:var(--karte);border-left:1px solid var(--linie);box-shadow:-12px 0 40px rgba(20,25,30,.18);z-index:20;overflow-y:auto;transform:translateX(105%);transition:transform .2s}
+.steck.auf{transform:none}
+.steck .oben{background:var(--tinte,var(--akzent));color:#fff;padding:1.6rem 1.5rem 1.4rem;position:relative}
+.steck .zu{position:absolute;top:.6rem;right:.7rem;background:none;border:0;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;padding:.3rem .5rem;border-radius:6px}
+.steck .zu:hover{background:rgba(255,255,255,.15)}
+.steck .oben img,.steck .oben .kreis{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:400 2.4rem var(--serif);background:var(--akzent-hell);color:var(--akzent);margin:0 0 1rem}
+.steck .rolle{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#E3A08C;font-weight:600;margin:0 0 .3rem}
+.steck h2{font-family:var(--serif);font-size:1.8rem;line-height:1.15;margin:0 0 .3rem}
+.steck .spanne{margin:0;color:#C9D2D8;letter-spacing:.1em}
+.steck .unten{padding:1.3rem 1.5rem 2rem}
+.steck dl{margin:0 0 1.4rem;display:grid;grid-template-columns:5.6rem 1fr;gap:.55rem .8rem;font-size:.98rem}
+.steck dt{color:var(--text2);font-size:.85rem;padding-top:.1rem}
+.steck dd{margin:0}
+.steck .knopf{display:block;text-align:center;padding:.6rem 1rem;border-radius:999px;font-weight:600;margin-top:.6rem;border:1px solid var(--akzent)}
+.steck .knopf.voll{background:var(--akzent);color:#fff}
+.steck .knopf:hover{text-decoration:none;filter:brightness(1.08)}
+.steck .linie{font-size:.9rem;color:var(--text2);margin:1.4rem 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a class="hier" href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const XREF = q.get('xref') || 'I130';
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+const GEN = Math.min(9, Math.max(2, +(q.get('gen') || 4)));    // Generationen einschließlich der Ausgangsperson, wie im Kern (2–9, Vorgabe 4)
+const FORM = [2, 3, 4].includes(+q.get('form')) ? +q.get('form') : 3;   // 2 Halbkreis, 3 Dreiviertelkreis (Vorgabe wie im Kern), 4 Vollkreis
+const mit = p => { const a = {xref: XREF, gen: GEN, form: FORM, ...p}; if (a.form === 3) delete a.form; return zu('faecher', a); };
+const ZWEIG = ['#A4452C', '#2F7570', '#9A7417', '#6A58A0'];    // Farbe je Großeltern-Linie, wie in der Ahnentafel
+const KLEINST = .72;   // kleinste Schrift als Anteil der gewöhnlichen
+const MITTE = 78, RING = 66, RING_LANG = 150, RAND = 14;       // Radius der Mitte; Ringdicke mit Schrift auf dem Bogen bzw. entlang des Radius; Luft um die Schrift (Pixel)
+// Geburtsjahr wie in der Lebensspanne: bei „zwischen 1700 und 1710“ steht dort 1700, im Feld year die Mitte.
+const jahr = p => p && (+(/^(\d{3,4})–/.exec(p.lifespan || '') || [])[1] || p.birth && p.birth.date && p.birth.date.year) || null;
+const ortK = o => o && o.name ? o.name.split(',')[0] : '';
+const spanne = p => (p.lifespan || '').replace(/^…–…?$/, '');   // ohne jedes Datum: nichts statt „…–…“
+const gen = n => Math.floor(Math.log2(n));
+// Verwandtschaft eines Vorfahren aus seiner Kekulé-Nummer (2 = Vater, 3 = Mutter …).
+const verwandt = n => { const g = gen(n); if (!g) return t('Ausgangsperson');
+  const mann = n % 2 === 0, vs = (n >> (g - 1)) === 2;
+  if (SPRACHE === 'en') return g === 1 ? (mann ? 'Father' : 'Mother') : (vs ? 'Paternal ' : 'Maternal ') + (g === 2 ? 'grand' : g === 3 ? 'great-grand' : `${g - 2}${g === 4 ? 'nd' : g === 5 ? 'rd' : 'th'} great-grand`) + (mann ? 'father' : 'mother');
+  const grund = g === 1 ? (mann ? 'Vater' : 'Mutter') : (g === 2 ? 'Groß' : g === 3 ? 'Urgroß' : g === 4 ? 'Ururgroß' : `${g - 2}×Urgroß`) + (mann ? 'vater' : 'mutter');
+  return grund + (g > 1 ? (vs ? ' väterlicherseits' : ' mütterlicherseits') : ''); };
+// Stufen eines Namens, von voll bis knapp: alle Vornamen – erster Vorname und Kürzel – nur Kürzel.
+const vornamen = p => { const v = (p.given || '').split(/\s+/).filter(Boolean); if (!v.length) return [];
+  return [...new Set([v.join(' '), [v[0], ...v.slice(1).map(w => w[0] + '.')].join(' '), v.map(w => w[0] + '.').join(' ')])]; };
+
+function zeige(d, baumTitel) {
+  const ahnen = new Map(d.ancestors.filter(a => a.n < 2 ** GEN).map(a => [a.n, a.person]));
+  const wurzel = ahnen.get(1), wurzelName = wurzel.given || wurzel.name;
+  document.title = `${t('Vorfahrenfächer von {0}', wurzel.name)} – ${baumTitel}`;
+  const bekannt = [...ahnen.keys()].filter(n => n > 1).length, moeglich = 2 ** GEN - 2;
+  const fruehest = Math.min(...[...ahnen.values()].map(jahr).filter(Boolean));
+  // Gezeichnet werden nur so viele Ringe, wie Vorfahren bekannt sind – leere äußere Ringe würden den Fächer nur verkleinern.
+  const TIEFE = Math.max(2, Math.min(GEN, Math.max(...[...ahnen.keys()].map(gen)) + 1));
+
+  // Geometrie: Winkel 0 zeigt nach oben, positiv im Uhrzeigersinn; der Fächer liegt symmetrisch um die Senkrechte.
+  const WEITE = FORM / 4 * 2 * Math.PI, pt = (r, a) => `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`;
+  // Ringe: Schrift auf dem Bogen, solange ein Feld dafür lang genug ist; danach entlang des Radius in breiteren Ringen.
+  const innen = [0, MITTE], quer = [false];
+  for (let g = 1; g < TIEFE; g++) { quer[g] = !!quer[g - 1] || WEITE * (innen[g] + RING / 2) / 2 ** g < 104; innen[g + 1] = innen[g] + (quer[g] ? RING_LANG : RING); }
+  const R = innen[TIEFE];
+  const winkel = n => { const g = gen(n), i = n - 2 ** g; return [-WEITE / 2 + WEITE * i / 2 ** g, -WEITE / 2 + WEITE * (i + 1) / 2 ** g]; };
+  const bogen = (r, a1, a2, rueck) => `M${pt(r, rueck ? a2 : a1)}A${r} ${r} 0 ${a2 - a1 > Math.PI ? 1 : 0} ${rueck ? 0 : 1} ${pt(r, rueck ? a1 : a2)}`;
+  const farbe = n => gen(n) >= 2 ? ZWEIG[(n >> (gen(n) - 2)) - 4] : '';
+
+  // Schrift: jede Zeile bringt ihre Stufen (von voll bis knapp) und den verfügbaren Platz mit; nach dem Einsetzen wird
+  // gemessen und die reichste Stufe gewählt, die passt. Reicht keine, wird die Schrift dieser Zeile kleiner und notfalls der Text gekürzt.
+  const zeilen = [];
+  const zeile = (stufen, platz, klasse, attribute, pfad) => { stufen = stufen.filter(Boolean); if (!stufen.length) return '';
+    zeilen.push({stufen, platz});
+    return `<text class="${klasse}" data-z="${zeilen.length - 1}" ${attribute}>${pfad ? `<textPath href="#${pfad}" startOffset="50%">${h(stufen[0])}</textPath>` : h(stufen[0])}</text>`; };
+  let felder = '', pfade = '';
+  // Ausdehnung des Gezeichneten: bei wenigen bekannten Linien wäre die volle Fläche des Fächers fast leer.
+  const grenze = [-MITTE, -MITTE, MITTE, MITTE];
+  const merke = (r, a1, a2) => { for (let i = 0; i <= 12; i++) { const a = a1 + (a2 - a1) * i / 12, x = r * Math.sin(a), y = -r * Math.cos(a);
+    grenze[0] = Math.min(grenze[0], x); grenze[1] = Math.min(grenze[1], y); grenze[2] = Math.max(grenze[2], x); grenze[3] = Math.max(grenze[3], y); } };
+  for (let n = 2; n < 2 ** TIEFE; n++) {
+    const g = gen(n), p = ahnen.get(n), [a1, a2] = winkel(n), r1 = innen[g], r2 = innen[g + 1], am = (a1 + a2) / 2;
+    const form = `M${pt(r1, a1)}A${r1} ${r1} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${pt(r1, a2)}L${pt(r2, a2)}A${r2} ${r2} 0 ${a2 - a1 > Math.PI ? 1 : 0} 0 ${pt(r2, a1)}Z`;
+    if (!p) { if (ahnen.has(n >> 1)) { felder += `<path class="leer" d="${form}"/>`; merke(r1, a1, a2); merke(r2, a1, a2); } continue; }   // Lücke: nur wo das Kind bekannt ist
+    merke(r1, a1, a2); merke(r2, a1, a2);
+    let schrift = '';
+    const namen = p.private ? [[t('nicht öffentlich')], []] : p.given && p.surname ? [vornamen(p), [p.surname]] : [[p.name], []];
+    if (!quer[g]) {
+      // Auf dem Bogen: Vornamen, Nachname, Lebensjahre. In der unteren Hälfte läuft der Bogen rückwärts, damit nichts kopfsteht.
+      const rueck = Math.abs(am) > Math.PI / 2 + .01;
+      [[namen[0], 'n'], [namen[1], 'n'], [[spanne(p)], 'j']].filter(([s]) => s.length && s[0]).forEach(([stufen, kl], i, alle) => {
+        const lage = 20 + 17 * (alle.length === 2 ? i + .5 : alle.length === 1 ? 1 : i), r = rueck ? r1 + lage : r2 - lage + 4;
+        pfade += `<path id="b${n}-${i}" d="${bogen(r, a1, a2, rueck)}"/>`;
+        schrift += zeile(stufen, (a2 - a1) * r - RAND, kl, '', `b${n}-${i}`);
+      });
+    } else {
+      // Entlang des Radius: rechts von innen nach außen zu lesen, links von außen nach innen.
+      const rm = (r1 + r2) / 2, breit = (a2 - a1) * rm, grad = am * 180 / Math.PI + (am >= 0 ? -90 : 90);
+      const lage = `transform="translate(${pt(rm, am)}) rotate(${grad.toFixed(2)})"`, voll = namen[1].length ? namen[0].map(v => v + ' ' + namen[1][0]) : namen[0];
+      if (breit >= 31) schrift += zeile(voll, RING_LANG - RAND, 'n', `${lage} y="-2"`) + zeile([spanne(p)], RING_LANG - RAND, 'j', `${lage} y="12"`);
+      else schrift += zeile([...voll.slice(0, 2).map(v => v + (spanne(p) ? '  ' + spanne(p) : '')), ...voll], RING_LANG - RAND, 'n eng', `${lage} y="4"`);
+    }
+    felder += `<g class="feld ${p.private ? 'zu' : ''}" data-n="${n}" style="${farbe(n) ? `--zweig:${farbe(n)}` : ''}"${p.private ? '' : ` tabindex="0" role="button" aria-label="${h(p.name)}"`}><path d="${form}"/>${schrift}</g>`;
+  }
+  const mitte = `<g class="feld mitte" data-n="1" tabindex="0" role="button" aria-label="${h(wurzel.name)}"><circle r="${MITTE}"/>`
+    + (wurzel.given && wurzel.surname ? zeile(vornamen(wurzel), 2 * MITTE - 26, 'n', 'y="-10"') + zeile([wurzel.surname], 2 * MITTE - 18, 'n', 'y="9"') : zeile([wurzel.name], 2 * MITTE - 18, 'n', 'y="0"'))
+    + zeile([spanne(wurzel)], 2 * MITTE - 30, 'j', 'y="27"') + '</g>';
+  // Zeichenfläche: das Gezeichnete samt Rand.
+  const vb = [grenze[0] - 6, grenze[1] - 6, grenze[2] - grenze[0] + 12, grenze[3] - grenze[1] + 12];
+
+  const breit = Math.round(vb[2] * (TIEFE <= 4 ? 1.5 : TIEFE === 5 ? 1.25 : 1));   // kleine Fächer größer zeichnen; große nutzen die Fensterbreite
+  const frei = s => !(F4W && F4W.seiten[s] === null);
+  const tafeln = [['tafel', 'Vorfahren'], ['nachkommen', 'Nachkommen'], ['sanduhr', 'Sanduhr'], ['beziehung', 'Beziehungen']].filter(([s]) => frei(s)).map(([s, n]) => `<a href="${zu(s, {xref: XREF})}">${t(n)}</a>`).join('');
+  const wahl = (liste, jetzt, ziel) => liste.map(([w, n]) => w === jetzt ? `<b>${n}</b>` : `<a href="${ziel(w)}">${n}</a>`).join('');
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Fächer')}</p><h1>${t('Vorfahren von {0}', h(wurzel.name))}</h1>
+      <p class="satz">${GEN === 2 ? t(bekannt === 2 ? 'Beide Eltern sind bekannt.' : bekannt === 1 ? 'Ein Elternteil ist bekannt.' : 'Die Eltern sind nicht bekannt.') : t(!bekannt ? 'Vorfahren sind nicht bekannt.' : Number.isFinite(fruehest) ? '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt, zurück bis {3}.' : '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt.', bekannt, moeglich, GEN - 1, fruehest)}</p>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${tafeln}<b>${t('Fächer')}</b>${!F4W || F4W.seiten.lebensspannen === null ? '' : `<a href="${zu('lebensspannen', {xrefs: XREF})}">${t('Lebensspannen')}</a>`}${!F4W || F4W.seiten.zeitstrahl === null ? '' : `<a href="${zu('zeitstrahl', {xrefs: XREF})}">${t('Zeitstrahl')}</a>`}</div>
+      <div class="wahl"><span>${t('Form:')}</span>${wahl([[2, t('Halbkreis')], [3, t('Dreiviertelkreis')], [4, t('Vollkreis')]], FORM, w => mit({form: w}))}</div>
+      <div class="wahl"><span>${t('Generationen:')}</span>${wahl([2, 3, 4, 5, 6, 7, 8, 9].map(g => [g, g]), GEN, g => mit({gen: g}))}</div></section>
+    <div class="rahmen" style="padding-inline:max(1.25rem,calc(50vw - ${Math.max(590, breit / 2)}px))"><svg id="faecher" class="faecher" viewBox="${vb.map(v => v.toFixed(1)).join(' ')}" style="max-width:${breit}px" role="group" aria-label="${t('Vorfahrenfächer von {0}', h(wurzel.name))}"><defs>${pfade}</defs>${felder}${mitte}</svg></div>
+    ${GEN > 2 ? `<p class="zweige">${[4, 5, 6, 7].map((n, i) => ahnen.get(n) && !ahnen.get(n).private ? `<span><i style="background:${ZWEIG[i]}"></i>${t('Linie {0}', h(ahnen.get(n).name))}</span>` : '').join('')}</p>` : ''}
+    <p class="lesehilfe">${t('Der Vater steht jeweils links, die Mutter rechts. Mit der Maus über eine Person fahren zeigt die Linie zur Ausgangsperson. Ein Klick öffnet den Steckbrief.')}</p>
+    <aside class="steck" id="steck" aria-live="polite"></aside>`;
+
+  // Selbstanpassung der Schrift (gemessen wird in den Einheiten der Zeichnung, unabhängig von der Größe am Bildschirm).
+  const svg = document.getElementById('faecher');
+  const anpassen = () => svg.querySelectorAll('text[data-z]').forEach(el => {
+    const {stufen, platz} = zeilen[+el.dataset.z], ziel = el.querySelector('textPath') || el;
+    el.style.fontSize = '';
+    for (const s of stufen) { ziel.textContent = s; if (el.getComputedTextLength() <= platz) return; }
+    // Keine Stufe passt: Schrift verkleinern, aber nur bis KLEINST – darunter wäre sie nicht mehr lesbar. Dann wird die
+    // knappste Stufe gekürzt („Hohenstein-Lang…“); der volle Name steht im Steckbrief und im Namen des Felds.
+    const gross = parseFloat(getComputedStyle(el).fontSize), lang = el.getComputedTextLength();
+    if (lang <= platz) return;
+    if (platz / lang >= KLEINST) { el.style.fontSize = (gross * platz / lang).toFixed(2) + 'px'; return; }
+    el.style.fontSize = (gross * KLEINST).toFixed(2) + 'px';
+    let text = stufen[stufen.length - 1];
+    while (text.length > 1 && el.getComputedTextLength() > platz) { text = text.slice(0, -1); ziel.textContent = text.trimEnd() + '…'; }
+  });
+  anpassen();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(anpassen);   // Schrift nachgeladen: neu messen
+
+  // Linie zur Ausgangsperson beim Überfahren
+  const feld = n => svg.querySelector(`.feld[data-n="${n}"]`);
+  const weg = (n, an) => { for (let k = n; k >= 1; k >>= 1) { const f = feld(k); if (f) f.classList.toggle('weg', an); } };
+  svg.querySelectorAll('.feld').forEach(f => { const n = +f.dataset.n; f.addEventListener('mouseenter', () => weg(n, true)); f.addEventListener('mouseleave', () => weg(n, false)); });
+
+  // Steckbrief neben dem Fächer, wie in der Ahnentafel
+  const steck = document.getElementById('steck');
+  const schliessen = () => { steck.classList.remove('auf'); svg.querySelectorAll('.offen').forEach(e => e.classList.remove('offen')); };
+  const steckbrief = n => {
+    const p = ahnen.get(n); if (!p || p.private) return;
+    const kind = n > 1 ? ahnen.get(n >> 1) : null, gj = p.birth && p.birth.date, tj = p.death && p.death.date;
+    const alterKind = kind && gj && kind.birth && kind.birth.date ? Math.floor((kind.birth.date.jd - gj.jd) / 365.2425) : null;
+    const alter = gj && tj ? Math.floor((tj.jd - gj.jd) / 365.2425) : null;
+    const kette = []; for (let k = n; k >= 1; k >>= 1) kette.push(ahnen.get(k));
+    const zl = (t, w) => w ? `<dt>${t}</dt><dd>${w}</dd>` : '';
+    steck.innerHTML = `<div class="oben"><button class="zu" type="button" aria-label="${t('Steckbrief schließen')}">×</button>
+        ${p.thumb ? `<img src="${h(p.thumb)}" alt="">` : `<span class="kreis" aria-hidden="true">${h(kuerzel(p.name))}</span>`}
+        <p class="rolle">${h(verwandt(n))}</p><h2>${h(p.name)}</h2><p class="spanne">${h(spanne(p))}</p></div>
+      <div class="unten"><dl>
+        ${zl(t(p.birth && p.birth.tag && p.birth.tag !== 'BIRT' ? 'getauft' : 'Geboren').replace(/^g/, 'G'), gj ? h(gj.text) + (ortK(p.birth.place) ? '<br>' + h(ortK(p.birth.place)) : '') : '')}
+        ${zl(t('Gestorben'), tj ? h(tj.text) + (ortK(p.death.place) ? '<br>' + h(ortK(p.death.place)) : '') + (alter !== null && alter > 0 ? '<br>' + t('mit {0} Jahren', alter) : '') : '')}
+        ${zl(t('Beruf'), h(p.occupation || ''))}
+        ${zl(t('Kind'), kind && !kind.private && alterKind !== null && alterKind > 10 ? t('{0} kam {1} zur Welt, {2} war {3} Jahre alt.', h(kind.given || kind.name), kind.birth.date.year, h(p.given || p.name), alterKind) : '')}
+      </dl>
+      <a class="knopf voll" href="${zu('person', {xref: p.xref})}">${t('Zur Personenseite')}</a>
+      ${n > 1 && frei('beziehung') ? `<a class="knopf" href="${zu('beziehung', {xref: XREF, xref2: p.xref})}">${t('Beziehung zu {0} zeigen', h(wurzelName))}</a>` : ''}
+      ${n > 1 ? `<a class="knopf" href="${mit({xref: p.xref})}">${t('Fächer von {0} zeigen', h(p.given || p.name))}</a>` : ''}
+      ${kette.length > 1 ? `<p class="linie"><b>${t('Linie:')}</b> ${kette.map(k => k.private ? t('nicht öffentlich') : h(k.name)).join(' → ')}</p>` : ''}</div>`;
+    schliessen(); steck.classList.add('auf'); feld(n).classList.add('offen');
+    steck.querySelector('.zu').addEventListener('click', schliessen);
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') schliessen(); });
+  svg.querySelectorAll('.feld:not(.zu)').forEach(f => {
+    f.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) { location.href = zu('person', {xref: ahnen.get(+f.dataset.n).xref}); return; } steckbrief(+f.dataset.n); });
+    f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); steckbrief(+f.dataset.n); } });
+  });
+  if (q.get('steck')) steckbrief(+q.get('steck'));   // nur für Bildschirmfotos
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    const d = await api('Pedigree/' + encodeURIComponent(BAUM), {xref: XREF, generations: GEN});
+    if (!d || d.ok === false || !d.ancestors || !d.ancestors.length) throw new Error(d && d.error === 'private' ? t('Diese Person ist nicht öffentlich.') : d && d.error || t('keine Daten'));
+    zeige(d, baum.title);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Der Fächer kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

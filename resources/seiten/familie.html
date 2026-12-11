@@ -108,6 +108,7 @@ main{max-width:none;padding:0 0 3rem}
 .mehr li{padding:.5rem 0;border-top:1px solid var(--linie);overflow-wrap:anywhere}
 .mehr .wo{color:var(--text2);font-size:.9rem}
 .mehr p{margin:.2rem 0 0;color:var(--text2);font-size:.92rem}
+.gnotiz{font-family:var(--sans);font-size:.92rem;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -172,6 +173,7 @@ function gatte(p, rolle) {
       ${p.occupation ? `<p class="beruf">${h(p.occupation)}</p>` : ''}</div></article>`;
 }
 
+let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 function zeige(f, baum) {
   document.getElementById('marke').textContent = baum.title;
   const a = f.husband || f.spouse, b = f.wife || (f.husband ? f.spouse : null);
@@ -179,7 +181,7 @@ function zeige(f, baum) {
   sichtbar.forEach(p => kenne(p.xref, p.name));
   const titel = sichtbar.map(p => glatt(p.name) || t('Name unbekannt')).join(' ∞ ') || t('Familie');
   document.title = `${titel} – ${baum.title}`;
-  const kinder = (f.children || []), offen = kinder.filter(k => !k.private), zu = kinder.length - offen.length;
+  const kinder = (f.children || []), offen = kinder.filter(k => !k.private), nichtOffen = kinder.length - offen.length;
   const m = f.marriage;
   const hWann = m && m.date ? wann({...m.date, gedcom: ((f.facts || []).find(x => x.tag === 'MARR' && x.date) || {date: {}}).date.gedcom}) : '', hOrt = m ? ortKurz(m.place) : '';
   const satz = [m && (m.date || m.place) ? (hWann && hOrt ? t('Verheiratet {0} in {1}.', hWann, hOrt) : hWann ? t('Verheiratet {0}.', hWann) : hOrt ? t('Verheiratet in {0}.', hOrt) : '') : '',
@@ -198,11 +200,11 @@ function zeige(f, baum) {
       ${ereignisse.length ? `<h2 class="abschn">${t('Ereignisse')}</h2><ul class="ereig">${ereignisse.map(e => { const z = zusatz(e); return `<li><span class="jahr">${e.date && e.date.year ? e.date.year : ''}</span><div><span class="was">${h(e.typeLabel || e.label)}</span>${e.value && !e.typeLabel && !/^(Y|ja|yes)$/i.test(e.value) ? ': ' + h(e.value) : ''}
         <div class="wo">${[h(e.date ? e.date.text : t('ohne Datum')), e.place && e.place.name ? `<span title="${h(e.place.name)}">${h(ortKurz(e.place))}</span>` : ''].filter(Boolean).join(' · ')}</div>
         ${z.zeilen.length ? `<div class="dazu">${z.zeilen.join(' · ')}</div>` : ''}${[...(e.notes || []), ...z.notizen].map(notiz).join('')}${ohneDoppelte([...(e.sources || []), ...z.quellen]).map(quelle).join('')}</div></li>`; }).join('')}</ul>` : ''}
-      ${notizen.length ? `<h2 class="abschn">${t('Zur Familie')}</h2>${notizen.map(n => `<p>${h(n.value).replace(/\n/g, '<br>')}</p>`).join('')}` : ''}
+      ${notizen.length ? `<h2 class="abschn">${t('Zur Familie')}</h2>${notizen.map(n => `<p>${h(n.value).replace(/\n/g, '<br>')}${n.noteXref && NOTIZSEITE ? ` <a class="gnotiz" href="${zu('notiz', {xref: n.noteXref})}">${t('Gemeinsame Notiz →')}</a>` : ''}</p>`).join('')}` : ''}
       ${belege.length ? `<h2 class="abschn">${t('Quellen')}</h2>${ohneDoppelte(belege).map(quelle).join('')}` : ''}
       ${bilder.length || dateien.length ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}` : ''}
       ${kinder.length ? `<h2 class="abschn">${t('Kinder')}</h2><ol class="kinder">${offen.map((k, i) => `<li><a class="${k.sex === 'M' ? 'm' : k.sex === 'F' ? 'f' : ''}" href="${seite(k.xref)}"><span class="nr">${i + 1}</span><div><b>${h(glatt(k.name) || t('Name unbekannt'))}</b><span>${h([glatt(k.lifespan), ortKurz(k.birth && k.birth.place)].filter(Boolean).join(' · '))}</span></div></a></li>`).join('')}</ol>
-        ${zu ? `<p class="verborgen">${zu === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', zu)}</p>` : ''}` : ''}
+        ${nichtOffen ? `<p class="verborgen">${nichtOffen === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', nichtOffen)}</p>` : ''}` : ''}
       ${aufgaben ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}
     </div>`;
 }
@@ -215,6 +217,7 @@ function zeige(f, baum) {
     const f = await api('Family/' + encodeURIComponent(BAUM), {xref: q.get('xref') || ''});
     if (f.ok === false && f.error === 'private') { document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Familie ist nicht öffentlich.')}</p>`; return; }
     if (f.ok === false) throw new Error(f.error);
+    NOTIZSEITE = info.api >= 57;
     zeige(f, baum);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Familie kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;

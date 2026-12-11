@@ -151,7 +151,7 @@ const verborgen = n => n ? `<p class="verborgen">${n === 1 ? t('Eine weitere Per
     const d = await api('Source/' + encodeURIComponent(BAUM), {xref: QUELLE});
     if (d.ok === false || !d.xref) throw new Error(d.error || t('keine Daten'));
     document.title = `${d.title} – ${baum.title}`;
-    const archive = (d.repositories || []).length ? d.repositories.map(r => h(r.name) + (r.callNumber ? ', ' + h(r.callNumber) : '')) : d.repository ? [h(d.repository) + (d.callNumber ? ', ' + h(d.callNumber) : '')] : [];
+    const archive = (d.repositories || []).length ? d.repositories.map(r => (info.api >= 55 && r.xref ? `<a href="${zu('archiv', {xref: r.xref})}">${h(r.name)}</a>` : h(r.name)) + (r.callNumber ? ', ' + h(r.callNumber) : '')) : d.repository ? [h(d.repository) + (d.callNumber ? ', ' + h(d.callNumber) : '')] : [];
     const angaben = [[t('Verfasser'), h(d.author)], [t('Veröffentlichung'), absatz(d.publication || '')], [t('Abkürzung'), h(d.abbreviation)], [t('Archiv'), archive.join('<br>')]].filter(a => a[1]);
     const leute = (d.individuals || []).filter(p => !p.private), gesperrt = (d.individuals || []).length - leute.length;
     const notizen = (d.notes || []).map(notizText).filter(Boolean);

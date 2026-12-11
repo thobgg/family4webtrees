@@ -8,6 +8,11 @@ use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\Http\RequestHandlers\HomePage;
+use Fisharebest\Webtrees\Http\RequestHandlers\LoginAction;
+use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\Logout;
+use Fisharebest\Webtrees\Http\RequestHandlers\PasswordRequestPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\RegisterPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\TreePage;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -17,14 +22,24 @@ use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\Module\ModuleFooterInterface;
 use Fisharebest\Webtrees\Module\DescendancyChartModule;
+use Fisharebest\Webtrees\Module\FamilyListModule;
+use Fisharebest\Webtrees\Module\FanChartModule;
+use Fisharebest\Webtrees\Module\HourglassChartModule;
 use Fisharebest\Webtrees\Module\IndividualListModule;
+use Fisharebest\Webtrees\Module\LifespansChartModule;
+use Fisharebest\Webtrees\Module\TimelineChartModule;
 use Fisharebest\Webtrees\Module\MediaListModule;
 use Fisharebest\Webtrees\Module\ModuleChartInterface;
 use Fisharebest\Webtrees\Module\ModuleListInterface;
 use Fisharebest\Webtrees\Module\ModuleMenuInterface;
+use Fisharebest\Webtrees\Module\RepositoryListModule;
+use Fisharebest\Webtrees\Module\CalendarMenuModule;
 use Fisharebest\Webtrees\Module\SearchMenuModule;
+use Fisharebest\Webtrees\Module\StatisticsChartModule;
 use Fisharebest\Webtrees\Module\SourceListModule;
+use Fisharebest\Webtrees\Module\NoteListModule;
 use Fisharebest\Webtrees\Module\PedigreeChartModule;
+use Fisharebest\Webtrees\Module\RelationshipsChartModule;
 use Fisharebest\Webtrees\Module\PlaceHierarchyListModule;
 use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
 use Fisharebest\Webtrees\Http\RequestHandlers\ContactPage;
@@ -48,14 +63,16 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function csrf_field;
+use function csrf_token;
 use function e;
 use function redirect;
 use function response;
 use function route;
 
 /**
- * Eine zusaetzliche Ansicht fuer Besucher. Das Modul liefert die Seiten aus (Kopf mit Titel, Beschreibung und
- * Vorschaubild vom Server); die Daten holt der Browser ueber das Modul api4webtrees, mit den Rechten des Besuchers.
+ * Eine moderne Oberflaeche fuer webtrees, derzeit nur Lesen. Das Modul liefert die Seiten aus (Kopf mit Titel, Beschreibung und
+ * Vorschaubild vom Server); die Daten holt der Browser ueber das Modul api4webtrees, mit den Rechten des Besuchers oder des angemeldeten Mitglieds.
  * webtrees selbst bleibt unveraendert und von jeder Seite aus erreichbar.
  */
 class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterface, ModuleConfigInterface, ModuleFooterInterface, MiddlewareInterface
@@ -69,10 +86,22 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     // Texte des Servers: Schluessel ist der deutsche Text, %s ein Platzhalter. Die Texte der Seiten stehen in texte.js.
     private const array TEXTS = ['en' => [
-        'Eine zusätzliche Ansicht des Stammbaums für Besucher.' => 'An additional view of the family tree for visitors.',
+        'Eine moderne Oberfläche für webtrees, derzeit nur Lesen.' => 'A modern interface for webtrees, currently read-only.',
         'Ahnentafel von %s'      => 'Ancestor chart of %s',
         'Nachkommen von %s'      => 'Descendants of %s',
+        'Vorfahren und Nachkommen von %s' => 'Ancestors and descendants of %s',
+        'Beziehungen von %s'     => 'Relationships of %s',
+        'Vorfahrenfächer von %s' => 'Ancestor fan chart of %s',
+        'Beziehung zwischen %s und %s' => 'Relationship between %s and %s',
         'Quellen'                => 'Sources',
+        'Archive'                => 'Repositories',
+        'Archiv'                 => 'Repository',
+        'Familien'               => 'Families',
+        'Notizen'                => 'Notes',
+        'Kalender'               => 'Calendar',
+        'Statistik'              => 'Statistics',
+        'Lebensspannen'          => 'Lifespans',
+        'Zeitstrahl'             => 'Timeline of events',
         'Suche'                  => 'Search',
         'Familie %s'             => 'The family of %s',
         'Personen'               => 'People',
@@ -81,12 +110,13 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Daten und Verwaltung:'  => 'Data and administration:',
         'Klassische Ansicht'     => 'Classic view',
         'Anmelden'               => 'Sign in',
+        'Abmelden'               => 'Sign out',
         'Lädt …'                 => 'Loading …',
         'Diese Ansicht braucht das Modul api4webtrees ab Stufe %s.' => 'This view needs the api4webtrees module, level %s or higher.',
         'Bitte installieren und einschalten.' => 'Please install and enable it.',
-        'Ansicht für Besucher'   => 'View for visitors',
-        'Die Ansicht für Besucher steht neben webtrees. webtrees selbst bleibt unverändert und von jeder Seite aus erreichbar.'
-            => 'The view for visitors sits alongside webtrees. webtrees itself remains unchanged and can be reached from every page.',
+        'Moderne Ansicht'        => 'Modern view',
+        'Diese Ansicht steht neben webtrees. webtrees selbst bleibt unverändert und von jeder Seite aus erreichbar.'
+            => 'This view sits alongside webtrees. webtrees itself remains unchanged and can be reached from every page.',
         'Startseite für Besucher: Wer nicht angemeldet ist und die Startseite von webtrees aufruft, kommt auf diese Ansicht. Angemeldete und alle anderen Adressen von webtrees sind nicht betroffen.'
             => 'Home page for visitors: anyone who is not signed in and opens the webtrees home page is taken to this view. Signed-in users and all other webtrees addresses are not affected.',
         'Speichern'              => 'Save',
@@ -105,9 +135,22 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Bilder'   => 'bilder',
         'Bild'     => 'bild',
         'Nachkommen' => 'nachkommen',
+        'Sanduhr'  => 'sanduhr',
+        'Beziehung' => 'beziehung',
+        'Faecher'  => 'faecher',
         'Quellen'  => 'quellen',
         'Quelle'   => 'quelle',
         'Suche'    => 'suche',
+        'Anmelden' => 'anmelden',
+        'Archive'  => 'archive',
+        'Archiv'   => 'archiv',
+        'Familien' => 'familien',
+        'Notizen'  => 'notizen',
+        'Kalender' => 'kalender',
+        'Statistik' => 'statistik',
+        'Notiz'    => 'notiz',
+        'Lebensspannen' => 'lebensspannen',
+        'Zeitstrahl' => 'zeitstrahl',
     ];
 
     /** Jeder Bereich hat sein Gegenstueck in webtrees; dessen Freigabe durch den Verwalter gilt auch hier. */
@@ -118,8 +161,18 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Orte'     => [PlaceHierarchyListModule::class, ModuleListInterface::class],
         'Bilder'   => [MediaListModule::class, ModuleListInterface::class],
         'Nachkommen' => [DescendancyChartModule::class, ModuleChartInterface::class],
+        'Sanduhr'  => [HourglassChartModule::class, ModuleChartInterface::class],
+        'Beziehung' => [RelationshipsChartModule::class, ModuleChartInterface::class],
+        'Faecher'  => [FanChartModule::class, ModuleChartInterface::class],
         'Quellen'  => [SourceListModule::class, ModuleListInterface::class],
         'Suche'    => [SearchMenuModule::class, ModuleMenuInterface::class],
+        'Archive'  => [RepositoryListModule::class, ModuleListInterface::class],
+        'Familien' => [FamilyListModule::class, ModuleListInterface::class],
+        'Notizen'  => [NoteListModule::class, ModuleListInterface::class],
+        'Kalender' => [CalendarMenuModule::class, ModuleMenuInterface::class],
+        'Statistik' => [StatisticsChartModule::class, ModuleChartInterface::class],
+        'Lebensspannen' => [LifespansChartModule::class, ModuleChartInterface::class],
+        'Zeitstrahl' => [TimelineChartModule::class, ModuleChartInterface::class],
     ];
 
     private const array ASSETS = [
@@ -141,7 +194,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function description(): string
     {
-        return $this->text('Eine zusätzliche Ansicht des Stammbaums für Besucher.');
+        return $this->text('Eine moderne Oberfläche für webtrees, derzeit nur Lesen.');
     }
 
     /** Sprache der Oberflaeche: Deutsch, wenn webtrees fuer diesen Aufruf Deutsch gewaehlt hat, sonst Englisch. */
@@ -229,6 +282,19 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return str_starts_with(strtolower(I18N::languageTag()), 'en') ? I18N::languageTag() : 'en-GB';
     }
 
+    /** Titel der Beziehungsseite: mit der zweiten Person, wenn der Besucher sie sehen darf. */
+    private function relationshipTitle(ServerRequestInterface $request, Tree $tree, string $name, string $named): string
+    {
+        $xref2  = Validator::queryParams($request)->string('xref2', '');
+        $second = preg_match('/^[A-Za-z0-9:_.-]{1,20}$/', $xref2) === 1 ? Registry::individualFactory()->make($xref2, $tree) : null;
+
+        if ($second !== null && $second->canShow()) {
+            return $this->text('Beziehung zwischen %s und %s', $name, $this->plain($second->fullName()));
+        }
+
+        return $this->text('Beziehungen von %s', $named);
+    }
+
     private function text(string $text, string ...$values): string
     {
         return sprintf(self::TEXTS[$this->language()][$text] ?? $text, ...$values);
@@ -246,7 +312,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.2.0';
+        return '0.4.0';
     }
 
     public function boot(): void
@@ -322,6 +388,21 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return $this->page('Nachkommen', $request);
     }
 
+    public function getSanduhrAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Sanduhr', $request);
+    }
+
+    public function getBeziehungAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Beziehung', $request);
+    }
+
+    public function getFaecherAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Faecher', $request);
+    }
+
     public function getQuellenAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Quellen', $request);
@@ -332,9 +413,101 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return $this->page('Quelle', $request);
     }
 
+    public function getArchiveAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Archive', $request);
+    }
+
+    public function getLebensspannenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Lebensspannen', $request);
+    }
+
+    public function getZeitstrahlAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Zeitstrahl', $request);
+    }
+
+    public function getArchivAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Archiv', $request);
+    }
+
+    public function getFamilienAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Familien', $request);
+    }
+
+    public function getNotizenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Notizen', $request);
+    }
+
+    public function getKalenderAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Kalender', $request);
+    }
+
+    public function getStatistikAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Statistik', $request);
+    }
+
+    public function getNotizAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Notiz', $request);
+    }
+
     public function getSucheAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Suche', $request);
+    }
+
+    /** Anmeldeseite. Wer schon angemeldet ist, kommt gleich dorthin, wo er hinwollte. */
+    public function getAnmeldenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        if (Auth::check()) {
+            return redirect($this->returnUrl($request, Validator::queryParams($request)));
+        }
+
+        return $this->page('Anmelden', $request);
+    }
+
+    /**
+     * Anmelden: Die Pruefung (Passwort, bestaetigte E-Mail, Freigabe durch den Verwalter, Protokoll) macht webtrees
+     * selbst. Nur wer danach nicht angemeldet ist, kommt statt auf die Anmeldeseite von webtrees zurueck auf diese;
+     * die Meldung von webtrees wartet in der Sitzung und wird dort gezeigt.
+     */
+    public function postAnmeldenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $tree     = Validator::attributes($request)->tree();
+        $response = Registry::container()->get(LoginAction::class)->handle($request);
+
+        if (Auth::check()) {
+            return $response;
+        }
+
+        return redirect($this->pageUrl('Anmelden', $tree, [
+            'username' => Validator::parsedBody($request)->string('username', ''),
+            'url'      => $this->returnUrl($request, Validator::parsedBody($request)),
+        ]), 302);
+    }
+
+    /** Abmelden wie in webtrees, danach aber auf die Startseite dieser Ansicht. */
+    public function postAbmeldenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $tree = Validator::attributes($request)->tree();
+        Registry::container()->get(Logout::class)->handle($request);
+        // Den Hinweis "Sie haben sich abgemeldet" zeigt nur webtrees an; er soll nicht bis zur naechsten Seite dort liegen bleiben.
+        FlashMessages::getMessages();
+
+        return redirect($this->pageUrl('Start', $tree), 302);
+    }
+
+    /** Wohin nach dem Anmelden: die mitgegebene Adresse, wenn sie zu dieser Website gehoert, sonst die Startseite. */
+    private function returnUrl(ServerRequestInterface $request, Validator $values): string
+    {
+        return $values->isLocalUrl()->string('url', $this->pageUrl('Start', Validator::attributes($request)->tree()));
     }
 
     public function getAssetAction(ServerRequestInterface $request): ResponseInterface
@@ -396,11 +569,20 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         }
 
         // Ohne Angabe beginnt die Seite mit einer Person bzw. einem Ort aus diesem Stammbaum - nichts ist fest eingetragen.
-        if (($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen') && $xref === '') {
+        if (($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Beziehung' || $action === 'Faecher') && $xref === '') {
             $start = $this->startXref($tree);
 
             if ($start !== '') {
                 return redirect($this->pageUrl($action, $tree, ['xref' => $start] + $request->getQueryParams()), 302);
+            }
+        }
+
+        // Lebensspannen und Zeitstrahl zeigen mehrere Personen (xrefs); ohne Angabe beginnen auch sie mit der Startperson.
+        if (($action === 'Lebensspannen' || $action === 'Zeitstrahl') && $xref === '' && Validator::queryParams($request)->string('xrefs', '') === '') {
+            $start = $this->startXref($tree);
+
+            if ($start !== '') {
+                return redirect($this->pageUrl($action, $tree, ['xrefs' => $start]), 302);
             }
         }
 
@@ -409,8 +591,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         }
 
         // Eine Quelle oder ein Bild ohne Angabe gibt es nicht: zur Liste, wenn webtrees sie diesem Besucher zeigt.
-        if (($action === 'Quelle' || $action === 'Bild') && $xref === '') {
-            $list = $action === 'Quelle' ? 'Quellen' : 'Bilder';
+        if (($action === 'Quelle' || $action === 'Bild' || $action === 'Archiv' || $action === 'Notiz') && $xref === '') {
+            $list = ['Quelle' => 'Quellen', 'Bild' => 'Bilder', 'Archiv' => 'Archive', 'Notiz' => 'Notizen'][$action];
 
             return redirect($this->pageUrl($this->allowed($list, $tree) ? $list : 'Start', $tree), 302);
         }
@@ -424,7 +606,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $image       = '';
         $classic     = route(TreePage::class, ['tree' => $tree->name()]);
 
-        if ($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen') {
+        if ($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Beziehung' || $action === 'Faecher') {
             $individual = $xref === '' ? null : Registry::individualFactory()->make($xref, $tree);
 
             if ($individual !== null && $individual->canShow()) {
@@ -434,6 +616,9 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 $title       = match ($action) {
                     'Tafel'      => $this->text('Ahnentafel von %s', $named),
                     'Nachkommen' => $this->text('Nachkommen von %s', $named),
+                    'Sanduhr'    => $this->text('Vorfahren und Nachkommen von %s', $named),
+                    'Beziehung'  => $this->relationshipTitle($request, $tree, $name, $named),
+                    'Faecher'    => $this->text('Vorfahrenfächer von %s', $named),
                     default      => $named,
                 } . ' – ' . $tree->title();
                 $description = $name . ($life !== '' ? ', ' . $life : '') . '. ' . $tree->title() . '.';
@@ -457,6 +642,20 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 $title   = $this->plain($source->fullName()) . ' – ' . $tree->title();
                 $classic = $source->url();
             }
+        } elseif ($action === 'Notiz') {
+            $note = Registry::noteFactory()->make($xref, $tree);
+
+            if ($note !== null && $note->canShow()) {
+                $title   = $this->plain($note->fullName()) . ' – ' . $tree->title();
+                $classic = $note->url();
+            }
+        } elseif ($action === 'Archiv') {
+            $repository = Registry::repositoryFactory()->make($xref, $tree);
+
+            if ($repository !== null && $repository->canShow()) {
+                $title   = $this->plain($repository->fullName()) . ' – ' . $tree->title();
+                $classic = $repository->url();
+            }
         } elseif ($action === 'Bild') {
             $media = Registry::mediaFactory()->make($xref, $tree);
 
@@ -466,7 +665,10 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 $image   = $file === null ? '' : $file->imageUrl(600, 600, 'contain');
                 $classic = $media->url();
             }
-        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Suche') {
+        } elseif ($action === 'Anmelden') {
+            $title   = $this->text('Anmelden') . ' – ' . $tree->title();
+            $classic = route(LoginPage::class, ['tree' => $tree->name()]);
+        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
             $title = $this->text($action) . ' – ' . $tree->title();
         }
 
@@ -491,10 +693,23 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             'apiOhne' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'lang' => $this->apiLanguage()]),
         ];
 
+        if ($action === 'Anmelden') {
+            $config['anmelden'] = [
+                'aktion'       => $this->pageUrl('Anmelden', $tree),
+                'csrf'         => csrf_token(),
+                'url'          => $this->returnUrl($request, Validator::queryParams($request)),
+                'name'         => Validator::queryParams($request)->string('username', ''),
+                'meldungen'    => array_map(fn (object $message): string => $this->plain($message->text), FlashMessages::getMessages()),
+                'passwort'     => route(PasswordRequestPage::class, ['tree' => $tree->name()]),
+                'registrieren' => Site::getPreference('USE_REGISTRATION_MODULE') === '1' ? route(RegisterPage::class, ['tree' => $tree->name()]) : null,
+            ];
+        }
+
         // Fuer Suchmaschinen bleibt die Seite von webtrees die massgebliche Adresse desselben Inhalts.
         $head = '<title>' . e($title) . '</title>' . "\n"
             . '<meta name="description" content="' . e($description) . '">' . "\n"
             . '<link rel="canonical" href="' . e($classic) . '">' . "\n"
+            . ($action === 'Anmelden' ? '<meta name="robots" content="noindex">' . "\n" : '')
             . '<meta property="og:title" content="' . e($title) . '">' . "\n"
             . '<meta property="og:description" content="' . e($description) . '">' . "\n"
             . ($image === '' ? '' : '<meta property="og:image" content="' . e($image) . '">' . "\n")
@@ -504,7 +719,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $separator = str_contains($classic, '?') ? '&' : '?';
         $footer    = '<p class="fuss">' . e($this->text('Daten und Verwaltung:')) . ' <a href="https://webtrees.net/">webtrees</a> · '
             . '<a href="' . e($classic . $separator . 'ansicht=kern') . '">' . e($this->text('Klassische Ansicht')) . '</a>'
-            . (Auth::check() ? '' : ' · <a href="' . e(route(\Fisharebest\Webtrees\Http\RequestHandlers\LoginPage::class, ['tree' => $tree->name()])) . '">' . e($this->text('Anmelden')) . '</a>') . '</p>';
+            . '</p>';
 
         $core = $this->apiReady()
             ? '<h1>' . e($title) . '</h1><p class="melde">' . e($this->text('Lädt …')) . '</p>'
@@ -524,7 +739,20 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 : '<a class="sprache" href="' . e($this->pageUrl($action, $tree, ['sprache' => $code] + $parameters)) . '" lang="' . $code . '" hreflang="' . $code . '">' . $label . '</a>';
         }
 
-        $html = preg_replace('/<\/nav>/', '<span class="sprachwahl" style="display:inline-flex;gap:.5rem;margin-left:.6rem;padding-left:1rem;border-left:1px solid currentColor;font-size:.85rem;opacity:.8">' . $switch . '</span></nav>', $html, 1);
+        // Anmelden bzw. Name und Abmelden, ebenfalls in der Kopfleiste. Nach dem Anmelden geht es zurueck auf diese Seite.
+        if (Auth::check()) {
+            $account = '<span>' . e(Auth::user()->realName()) . '</span>'
+                . '<form method="post" action="' . e($this->pageUrl('Abmelden', $tree)) . '" style="display:inline;margin:0">' . csrf_field()
+                . '<button type="submit" style="font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline">' . e($this->text('Abmelden')) . '</button></form>';
+        } elseif ($action === 'Anmelden') {
+            $account = '';
+        } else {
+            $account = '<a href="' . e($this->pageUrl('Anmelden', $tree, ['url' => (string) $request->getUri()])) . '">' . e($this->text('Anmelden')) . '</a>';
+        }
+
+        $extra = 'display:inline-flex;gap:.5rem;margin-left:.6rem;padding-left:1rem;border-left:1px solid currentColor;font-size:.85rem;opacity:.8';
+        $html  = preg_replace('/<\/nav>/', '<span class="sprachwahl" style="' . $extra . '">' . $switch . '</span>'
+            . ($account === '' ? '' : '<span class="konto" style="' . $extra . ';align-items:baseline">' . $account . '</span>') . '</nav>', $html, 1);
         $html = str_replace(
             ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/d3-hierarchy@3.1.2/dist/d3-hierarchy.min.js', '<script src="texte.js">'],
             [e($this->assetUrl('leaflet.css')), e($this->assetUrl('leaflet.js')), e($this->assetUrl('d3-hierarchy.min.js')), '<script src="' . e($this->assetUrl('texte.js')) . '">'],
@@ -568,7 +796,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
-    /** Link in der Fusszeile von webtrees zur Ansicht fuer Besucher. */
+    /** Link in der Fusszeile von webtrees zu dieser Ansicht. */
     public function getFooter(ServerRequestInterface $request): string
     {
         $tree = Validator::attributes($request)->treeOptional();
@@ -577,7 +805,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             return '';
         }
 
-        return '<div class="wt-footer text-center py-2"><a href="' . e($this->pageUrl('Start', $tree)) . '">' . e($this->text('Ansicht für Besucher')) . '</a></div>';
+        return '<div class="wt-footer text-center py-2"><a href="' . e($this->pageUrl('Start', $tree)) . '">' . e($this->text('Moderne Ansicht')) . '</a></div>';
     }
 
     /**

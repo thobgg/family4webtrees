@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beziehungen – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Beziehungen: Kästen wie in der Nachkommentafel */
+.auftakt p.satz{font-size:1.1rem;margin:0 0 1.2rem}
+.wahl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.95rem}
+.wahl a,.wahl b{border:1px solid currentColor;border-radius:999px;padding:.15rem .8rem;color:inherit;opacity:.75}
+.wahl b{opacity:1;background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl a:hover{opacity:1;text-decoration:none}
+.wahl+.wahl{margin-top:.6rem}
+.rahmen{overflow-x:auto;padding:1.2rem max(1.25rem,calc(50vw - 590px)) 1rem}
+.baum{position:relative}
+.baum svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.baum svg path{fill:none;stroke:#CFC9C0;stroke-width:1.5}
+.baum svg path.weg{stroke:var(--akzent);stroke-width:2.5}
+.gen{position:absolute;top:0;padding:0 0 .6rem;border-bottom:1px solid var(--linie)}
+.gen b{display:block;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--akzent)}
+.gen span{font-size:.88rem;color:var(--text2)}
+.nk{position:absolute;background:var(--karte);border:1px solid var(--linie);border-left:4px solid var(--unbek);border-radius:10px;z-index:1;overflow:hidden}
+.nk.M{border-left-color:var(--mann)}.nk.F{border-left-color:var(--frau)}
+.nk.weg{border-color:var(--akzent);box-shadow:0 0 0 2px var(--akzent-hell)}
+.nk.offen{background:var(--akzent-hell)}
+.nk.wurzel{border-width:2px 2px 2px 4px;border-color:var(--akzent)}
+.nk .wer{display:flex;align-items:center;gap:.6rem;padding:.4rem .6rem;color:var(--text);min-width:0}
+.nk a:hover{text-decoration:none;background:var(--akzent-hell)}
+.nk img,.nk .kreis{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.nk .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.88rem}
+.kreis.M{background:var(--mann)}.kreis.F{background:var(--frau)}.kreis.U{background:var(--unbek)}
+.nk .wer>span{min-width:0}
+.nk .name{font-family:var(--serif);font-weight:600;font-size:1rem;line-height:1.2;display:block;overflow-wrap:anywhere}
+.nk .info,.nk .daten{font-size:.82rem;color:var(--text2);display:block;overflow-wrap:anywhere}
+.nk .daten b{display:inline-block;width:.95rem;color:var(--akzent)}
+.nk .ehe{display:block;padding:.28rem .6rem .28rem .7rem;border-top:1px solid var(--linie);font-size:.85rem;color:var(--text);line-height:1.3;overflow-wrap:anywhere}
+.nk .ehe i{font-style:normal;color:var(--akzent);margin-right:.3rem}
+.nk .ehe span{color:var(--text2);white-space:nowrap}
+.nk .wo{white-space:nowrap}
+.nk .weiter{display:block;padding:.2rem .6rem;border-top:1px solid var(--linie);font-size:.8rem;text-align:right}
+/* Auswahl der beiden Personen im Kopf */
+.paar{display:flex;gap:.9rem;align-items:flex-start;flex-wrap:wrap;margin:0 0 1.2rem}
+.wp{background:#fff;color:#22262A;border-radius:12px;padding:.7rem .9rem .8rem;width:min(24rem,100%);position:relative}
+.wp .rolle{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:#5B6268;font-weight:600;margin:0 0 .4rem}
+.wp .wer{display:flex;align-items:center;gap:.7rem;min-width:0}
+.wp .wer>span:not(.kreis){min-width:0;flex:1}
+.wp img,.wp .kreis{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
+.wp .kreis{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.9rem}
+.wp .name{font-family:var(--serif);font-weight:600;font-size:1.08rem;line-height:1.2;display:block;color:#22262A;overflow-wrap:anywhere}
+.wp .info{font-size:.85rem;color:#5B6268;display:block}
+.wp .aendern{font:inherit;font-size:.85rem;background:none;border:1px solid #C9C3BA;border-radius:999px;padding:.15rem .7rem;color:#22262A;cursor:pointer;flex:none}
+.wp .aendern:hover{border-color:var(--akzent);color:var(--akzent)}
+.wp .such:not([hidden]){display:block;margin-top:.6rem}
+.wp .wer+.such:not([hidden]){border-top:1px solid #E4E1DC;padding-top:.6rem}
+.wp .such input{max-width:none;font-size:1rem;padding:.5rem 1rem}
+.wp .treffer a{display:flex;align-items:center;gap:.6rem;padding:.35rem .3rem;border-radius:8px;color:#22262A}
+.wp .treffer a:hover,.wp .treffer a:focus{background:var(--akzent-hell);text-decoration:none}
+.wp .treffer img,.wp .treffer .kreis{width:34px;height:34px;font-size:.75rem}
+.wp .treffer .name{font-size:.98rem}
+.wp .leer{margin:.5rem .3rem 0;font-size:.9rem;color:#5B6268}
+.tausch{align-self:center;font-size:1.5rem;line-height:1;padding:.3rem .5rem;border-radius:8px;color:inherit;opacity:.8}
+a.tausch:hover{opacity:1;text-decoration:none;background:rgba(255,255,255,.15)}
+span.tausch{opacity:.35}
+/* Ein Weg */
+.weg{padding:2rem 0 0}
+.weg>.ober,.weg>h2,.weg>.gv{padding:0 max(1.25rem,calc(50vw - 590px));margin:0}
+.weg>.ober{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--akzent);font-weight:600}
+.weg>h2{font-family:var(--serif);font-weight:600;font-size:1.9rem;line-height:1.2;margin-top:.2rem}
+.weg>.gv{color:var(--text2);margin-top:.3rem}
+.bz .art{position:absolute;transform:translate(-50%,-50%);background:var(--grund);color:var(--text2);font-size:.8rem;line-height:1;padding:.2rem .45rem;border-radius:999px;white-space:nowrap;z-index:1}
+.bz .nk .ehe{color:var(--akzent);font-size:.8rem}
+.lesehilfe{padding:0 max(1.25rem,calc(50vw - 590px));color:var(--text2);font-size:.92rem;margin:.6rem 0 0}
+/* Steckbrief: öffnet sich neben der Tafel, ohne sie zu verlassen */
+.steck{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:var(--karte);border-left:1px solid var(--linie);box-shadow:-12px 0 40px rgba(20,25,30,.18);z-index:20;overflow-y:auto;transform:translateX(105%);transition:transform .2s}
+.steck.auf{transform:none}
+.steck .oben{background:var(--tinte,var(--akzent));color:#fff;padding:1.6rem 1.5rem 1.4rem;position:relative}
+.steck .zu{position:absolute;top:.6rem;right:.7rem;background:none;border:0;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;padding:.3rem .5rem;border-radius:6px}
+.steck .zu:hover{background:rgba(255,255,255,.15)}
+.steck .oben img,.steck .oben .kreis{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:400 2.4rem var(--serif);background:var(--akzent-hell);color:var(--akzent);margin:0 0 1rem}
+.steck .rolle{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#E3A08C;font-weight:600;margin:0 0 .3rem}
+.steck h2{font-family:var(--serif);font-size:1.8rem;line-height:1.15;margin:0 0 .3rem}
+.steck .spanne{margin:0;color:#C9D2D8;letter-spacing:.1em}
+.steck .unten{padding:1.3rem 1.5rem 2rem}
+.steck dl{margin:0 0 1.4rem;display:grid;grid-template-columns:5.6rem 1fr;gap:.55rem .8rem;font-size:.98rem}
+.steck dt{color:var(--text2);font-size:.85rem;padding-top:.1rem}
+.steck dd{margin:0}
+.steck .knopf{display:block;text-align:center;padding:.6rem 1rem;border-radius:999px;font-weight:600;margin-top:.6rem;border:1px solid var(--akzent)}
+.steck .knopf.voll{background:var(--akzent);color:#fff}
+.steck .knopf:hover{text-decoration:none;filter:brightness(1.08)}
+.steck .linie{font-size:.9rem;color:var(--text2);margin:1.4rem 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a class="hier" href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const XREF = q.get('xref') || 'I130';
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+const XREF2 = q.get('xref2') || '';
+const NUR_VORFAHREN = q.get('vorfahren') === '1';   // nur Beziehungen über gemeinsame Vorfahren, wie die Wahl im Kern
+const ALLE = q.get('alle') === '1';                  // auch Umwege („alle möglichen Beziehungen“ im Kern); braucht api4webtrees ab Stufe 54
+const BREITE = 280, SPALTE = BREITE + 150, LUFT = 58;  // Kasten, Schritt von Spalte zu Spalte, Abstand der Zeilen (Pixel)
+// Adresse dieser Seite mit zwei Personen; leere Angaben fallen weg.
+const mit = (xref, xref2, vorfahren = NUR_VORFAHREN, alle = ALLE) => zu('beziehung', {xref, ...(xref2 ? {xref2} : {}), ...(vorfahren ? {vorfahren: 1} : {}), ...(alle ? {alle: 1} : {})});
+// Art eines Schritts, wie die Schnittstelle sie nennt: was die nächste Person für die vorige ist.
+// Geschwister: älter, jünger, Zwilling wie an der Linie im Kern – aus birthOrder (api4webtrees ab Stufe 54, erschienen in 1.41.0); fehlt das Feld
+// oder ist es leer (kein Datum), bleibt es bei „Bruder“.
+const ALTER = {
+  brother: {older: 'älterer Bruder', younger: 'jüngerer Bruder', twin: 'Zwillingsbruder'},
+  sister: {older: 'ältere Schwester', younger: 'jüngere Schwester', twin: 'Zwillingsschwester'},
+  sibling: {older: 'älteres Geschwister', younger: 'jüngeres Geschwister', twin: 'Zwillingsgeschwister'}};
+const schrittart = s => t((ALTER[s.relation] || {})[s.birthOrder] || ART[s.relation] || s.relation);
+const ART = {father: 'Vater', mother: 'Mutter', parent: 'Elternteil', son: 'Sohn', daughter: 'Tochter', child: 'Kind',
+  husband: 'Ehemann', wife: 'Ehefrau', spouse: 'Ehepartner', brother: 'Bruder', sister: 'Schwester', sibling: 'Geschwisterteil'};
+const HINAUF = new Set(['father', 'mother', 'parent']), HINAB = new Set(['son', 'daughter', 'child']);
+const ortK = o => o && o.name ? o.name.split(',')[0] : '';
+const MON = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
+const kurzDatum = d => { const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d.gedcom || ''); return !m || !MON[m[2]] ? d.text : SPRACHE === 'de' ? `${m[1]}.${MON[m[2]]}.${m[3]}` : new Date(Date.UTC(+m[3], MON[m[2]] - 1, +m[1])).toLocaleDateString(LOKAL, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };
+const spanne = p => (p.lifespan || '').replace(/^…–…?$/, '');   // ohne jedes Datum: nichts statt „…–…“
+const zeichen = p => p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
+const gross = s => s ? s[0].toLocaleUpperCase(LOKAL) + s.slice(1) : s;
+const daten = p => ['birth', 'death'].map(k => p[k] && p[k].date ? `<span class="daten"><b>${k === 'birth' ? (p.birth.tag && p.birth.tag !== 'BIRT' ? '~' : '*') : '†'}</b>${h(kurzDatum(p[k].date))}${ortK(p[k].place) ? ` <span class="wo">· ${h(ortK(p[k].place))}</span>` : ''}</span>` : '').join('') || `<span class="info">${h(spanne(p))}</span>`;
+
+// Ein Weg als Raster wie im Kern: Eltern eine Zeile hinauf, Kinder eine hinab, Ehepartner und Geschwister eine Spalte
+// weiter; wechselt der Weg zwischen hinauf und hinab, rückt er dabei auch eine Spalte weiter.
+const raster = schritte => {
+  let x = 0, y = 0;
+  return schritte.map((s, i) => {
+    const r = s.relation, vor = i > 1 ? schritte[i - 1].relation : null;
+    if (i) {
+      if (HINAUF.has(r)) { if (HINAB.has(vor)) x++; y++; }
+      else if (HINAB.has(r)) { if (HINAUF.has(vor)) x++; y--; }
+      else x++;
+    }
+    return {x, y, s};
+  });
+};
+
+function zeige(p1, p2, bez, baumTitel) {
+  const beide = p1 && p2;
+  document.title = `${beide ? t('Beziehung zwischen {0} und {1}', p1.name, p2.name) : t('Beziehungen von {0}', p1.name)} – ${baumTitel}`;
+  const wege = bez && bez.paths || [];
+  const erzwungen = bez && bez.ancestors && !NUR_VORFAHREN;   // der Verwalter lässt nur Beziehungen über Vorfahren zu
+
+  // Auswahl: jede der beiden Personen als Karte, änderbar über ein Suchfeld mit Treffern beim Tippen.
+  const karte = (nr, p) => `<div class="wp" data-nr="${nr}">
+      <p class="rolle">${t(nr === 1 ? 'Erste Person' : 'Zweite Person')}</p>
+      ${p ? `<div class="wer">${zeichen(p)}<span><a class="name" href="${zu('person', {xref: p.xref})}">${h(p.name)}</a><span class="info">${h(spanne(p))}</span></span><button type="button" class="aendern">${t('ändern')}</button></div>` : ''}
+      <div class="such" ${p ? 'hidden' : ''}><input type="search" autocomplete="off" aria-label="${t(nr === 1 ? 'Erste Person suchen' : 'Zweite Person suchen')}" placeholder="${t('Name der Person')}"><div class="treffer"></div></div></div>`;
+  const frei = s => !(F4W && F4W.seiten[s] === null);
+  const tafeln = [['tafel', 'Vorfahren'], ['nachkommen', 'Nachkommen'], ['sanduhr', 'Sanduhr'], ['faecher', 'Fächer']].filter(([s]) => frei(s)).map(([s, n]) => `<a href="${zu(s, {xref: XREF})}">${t(n)}</a>`).join('');
+  const art = !beide ? '' : `<div class="wahl"><span>${t('Suche:')}</span>${erzwungen ? '' : NUR_VORFAHREN ? `<a href="${mit(XREF, XREF2, false)}">${t('jede Art von Beziehung')}</a>` : `<b>${t('jede Art von Beziehung')}</b>`}${NUR_VORFAHREN || erzwungen ? `<b>${t('nur über gemeinsame Vorfahren')}</b>` : `<a href="${mit(XREF, XREF2, true)}">${t('nur über gemeinsame Vorfahren')}</a>`}</div>`
+    // Umwege bietet die Seite nur an, wenn die Schnittstelle sie kennt (Stufe 54) und der Verwalter sie für den Baum zulässt.
+    + (bez && bez.maxRecursion > 0 ? `<div class="wahl"><span>${t('Umfang:')}</span>${ALLE ? `<a href="${mit(XREF, XREF2, NUR_VORFAHREN, false)}">${t('die nächsten Beziehungen')}</a><b>${t('alle möglichen Beziehungen')}</b>` : `<b>${t('die nächsten Beziehungen')}</b><a href="${mit(XREF, XREF2, NUR_VORFAHREN, true)}">${t('alle möglichen Beziehungen')}</a>`}</div>` : '');
+
+  const weg = (w, nr) => {
+    const gemeinsam = new Set(w.commonAncestors || []);
+    const pos = raster(w.steps), oben = Math.max(...pos.map(k => k.y));
+    const kaesten = pos.map((k, i) => {
+      const p = k.s.person, ende = i === 0 || i === pos.length - 1;
+      const wer = p.private ? `<span class="wer"><span class="kreis U" aria-hidden="true">?</span><span><span class="name">${t('nicht öffentlich')}</span></span></span>`
+        : `<a class="wer" href="${zu('person', {xref: p.xref})}">${zeichen(p)}<span><span class="name">${h(p.name)}</span>${daten(p)}</span></a>`;
+      const marke = gemeinsam.has(p.xref) && !ende ? `<span class="ehe">${t(p.sex === 'F' ? 'gemeinsame Vorfahrin' : 'gemeinsamer Vorfahr')}</span>` : '';
+      return `<div class="nk ${h(p.private ? 'U' : p.sex || 'U')} ${ende ? 'wurzel' : ''}" data-i="${i}" data-x="${k.x}" data-z="${oben - k.y}" style="width:${BREITE}px">${wer}${marke}</div>`;
+    }).join('');
+    const ahnen = w.steps.filter((s, i) => gemeinsam.has(s.person.xref) && i && i < w.steps.length - 1 && !s.person.private).map(s => h(s.person.name));
+    return `<section class="weg">
+      <p class="ober">${t('Was {1} für {0} ist', h(p1.name), h(p2.name))}${wege.length > 1 ? ' · ' + t('Weg {0} von {1}', nr + 1, wege.length) : ''}</p>
+      <h2>${h(gross(w.name))}</h2>
+      ${ahnen.length ? `<p class="gv">${t(ahnen.length === 1 ? 'Gemeinsamer Vorfahr: {0}' : 'Gemeinsame Vorfahren: {0}', ahnen.join(', '))}</p>` : ''}
+      <div class="rahmen"><div class="baum bz" data-weg="${nr}"><svg aria-hidden="true"></svg>${kaesten}</div></div></section>`;
+  };
+  const ergebnis = !beide ? ''
+    : bez && bez.ok === false ? `<p class="melde">${bez.error === 'private' ? t('Eine der beiden Personen ist nicht öffentlich.') : t('Die Beziehung kann nicht angezeigt werden ({0}).', h(bez.error || ''))}</p>`
+    : !wege.length ? `<p class="melde">${t('Zwischen den beiden wurde keine Verbindung gefunden.')}${NUR_VORFAHREN ? ` <a href="${mit(XREF, XREF2, false)}">${t('Jede Art von Beziehung suchen')}</a>` : ''}</p>`
+    : wege.map(weg).join('') + (bez.more ? `<p class="lesehilfe">${ALLE ? t('Es gibt weitere Beziehungen zwischen den beiden; gezeigt werden die ersten {0}.', wege.length) : t('Es gibt weitere Beziehungen zwischen den beiden; gezeigt werden die kürzesten.')}</p>` : '')
+      + `<p class="lesehilfe">${t('Eltern stehen über ihren Kindern, Ehepartner und Geschwister nebeneinander. Ein Klick auf eine Person öffnet ihre Seite.')}</p>`;
+
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Beziehungen')}</p><h1>${beide ? t('{0} und {1}', h(p1.name), h(p2.name)) : t('Beziehungen von {0}', h(p1.name))}</h1>
+      <p class="satz">${beide ? t('Wie die beiden miteinander verwandt oder verschwägert sind.') : t('Bitte eine zweite Person wählen: Die Seite zeigt, wie die beiden miteinander verwandt oder verschwägert sind.')}</p>
+      <div class="paar">${karte(1, p1)}${beide ? `<a class="tausch" href="${mit(XREF2, XREF)}" title="${t('Personen tauschen')}" aria-label="${t('Personen tauschen')}">⇄</a>` : '<span class="tausch" aria-hidden="true">⇄</span>'}${karte(2, p2)}</div>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${tafeln}<b>${t('Beziehungen')}</b>${!F4W || F4W.seiten.lebensspannen === null ? '' : `<a href="${zu('lebensspannen', {xrefs: XREF})}">${t('Lebensspannen')}</a>`}${!F4W || F4W.seiten.zeitstrahl === null ? '' : `<a href="${zu('zeitstrahl', {xrefs: XREF})}">${t('Zeitstrahl')}</a>`}</div>${art}</section>
+    ${ergebnis}`;
+
+  // Suchfelder der beiden Karten
+  let lauf = 0;
+  document.querySelectorAll('.wp').forEach(wp => {
+    const nr = +wp.dataset.nr, such = wp.querySelector('.such'), feld = such.querySelector('input'), treffer = such.querySelector('.treffer');
+    const knopf = wp.querySelector('.aendern');
+    if (knopf) knopf.addEventListener('click', () => { such.hidden = !such.hidden; if (!such.hidden) feld.focus(); });
+    let uhr;
+    feld.addEventListener('input', () => {
+      clearTimeout(uhr);
+      const wort = feld.value.trim();
+      if (wort.length < 2) { treffer.innerHTML = ''; return; }
+      uhr = setTimeout(async () => {
+        const meiner = ++lauf;
+        try {
+          const d = await api('Individuals/' + encodeURIComponent(BAUM), {q: wort});
+          if (meiner !== lauf) return;
+          const leute = (d.data || []).filter(p => !p.private).slice(0, 8);
+          treffer.innerHTML = leute.map(p => `<a href="${nr === 1 ? mit(p.xref, XREF2) : mit(XREF, p.xref)}">${zeichen(p)}<span><span class="name">${h(p.name)}</span><span class="info">${h(spanne(p))}</span></span></a>`).join('') || `<p class="leer">${t('Niemand gefunden.')}</p>`;
+        } catch (e) { treffer.innerHTML = `<p class="leer">${t('Die Suche ist gerade nicht erreichbar.')}</p>`; }
+      }, 250);
+    });
+    // Eingabetaste: der erste Treffer
+    feld.addEventListener('keydown', e => { if (e.key === 'Enter') { const a = treffer.querySelector('a'); if (a) location.href = a.href; } });
+  });
+
+  // Anordnung und Linien je Weg. Die Kästen sind verschieden hoch; jede Zeile richtet sich nach ihrem höchsten Kasten.
+  const ordnen = () => document.querySelectorAll('.bz').forEach(bz => {
+    const k = [...bz.querySelectorAll('.nk')].map(el => ({el, x: +el.dataset.x, z: +el.dataset.z, h: el.offsetHeight}));
+    const zeilen = Math.max(...k.map(e => e.z)) + 1, hoch = [], von = [];
+    for (let z = 0, y = 0; z < zeilen; z++) { hoch[z] = Math.max(0, ...k.filter(e => e.z === z).map(e => e.h)); von[z] = y; y += hoch[z] + LUFT; }
+    k.forEach(e => { e.l = e.x * SPALTE; e.o = von[e.z] + (hoch[e.z] - e.h) / 2; e.el.style.left = e.l + 'px'; e.el.style.top = e.o + 'px'; e.m = e.o + e.h / 2; e.c = e.l + BREITE / 2; });
+    let pfade = '';
+    bz.querySelectorAll('.art').forEach(e => e.remove());
+    const steps = wege[+bz.dataset.weg].steps;
+    for (let i = 1; i < k.length; i++) {
+      const a = k[i - 1], b = k[i]; let d, lx, ly;
+      if (a.z === b.z) { d = `M${a.l + BREITE} ${a.m}L${b.l} ${b.m}`; lx = (a.l + BREITE + b.l) / 2; ly = a.m; }
+      else if (a.x === b.x) { const y1 = b.z > a.z ? a.o + a.h : a.o, y2 = b.z > a.z ? b.o : b.o + b.h; d = `M${a.c} ${y1}L${b.c} ${y2}`; lx = a.c; ly = (y1 + y2) / 2; }
+      else if (b.z > a.z) { d = `M${a.l + BREITE} ${a.m}Q${b.c} ${a.m} ${b.c} ${b.o}`; lx = b.c; ly = b.o - LUFT / 2; }   // vom Elternteil hinüber und hinab zum Kind
+      else { d = `M${a.c} ${a.o}Q${a.c} ${b.m} ${b.l} ${b.m}`; lx = a.c; ly = a.o - LUFT / 2; }                            // vom Kind hinauf und hinüber zum anderen Elternteil
+      pfade += `<path d="${d}"/>`;
+      bz.insertAdjacentHTML('beforeend', `<span class="art" style="left:${lx}px;top:${ly}px">${h(schrittart(steps[i]))}</span>`);
+    }
+    const breit = Math.max(...k.map(e => e.l)) + BREITE;
+    bz.style.width = breit + 'px'; bz.style.height = (von[zeilen - 1] + hoch[zeilen - 1]) + 'px';
+    bz.parentNode.style.paddingInline = `max(1.25rem, calc(50vw - ${Math.max(590, breit / 2)}px))`;
+    bz.querySelector('svg').innerHTML = pfade;
+  });
+  ordnen();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ordnen);   // Schrift nachgeladen: Höhen neu messen
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    const b = encodeURIComponent(BAUM);
+    const [d1, d2, bez] = await Promise.all([
+      api('Individual/' + b, {xref: XREF}),
+      XREF2 ? api('Individual/' + b, {xref: XREF2}) : null,
+      XREF2 ? api('Relationship/' + b, {xref1: XREF, xref2: XREF2, ...(NUR_VORFAHREN ? {ancestors: 1} : {}), ...(ALLE ? {recursion: 99} : {})}) : null]);
+    if (!d1 || d1.ok === false || !d1.person || d1.person.private) throw new Error(d1 && d1.error === 'private' || d1 && d1.person ? t('Diese Person ist nicht öffentlich.') : d1 && d1.error || t('keine Daten'));
+    // Eine zweite Person, die es nicht gibt oder die nicht öffentlich ist, wird wie „noch nicht gewählt“ behandelt.
+    const p2 = d2 && d2.ok !== false && d2.person && !d2.person.private ? d2.person : null;
+    zeige(d1.person, p2, p2 ? bez : null, baum.title);
+    if (XREF2 && !p2) document.querySelector('.auftakt .satz').insertAdjacentHTML('beforebegin', `<p class="satz"><b>${t('Die zweite Person ist nicht öffentlich oder nicht vorhanden.')}</b></p>`);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Beziehung kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

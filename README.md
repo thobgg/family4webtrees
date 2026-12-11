@@ -1,32 +1,32 @@
 # family4webtrees
 
-An additional view of a [webtrees](https://webtrees.net/) family tree for visitors: start page, index of names,
-individual and family pages, ancestor chart with timeline, places and pictures – laid out for reading on a desktop
-browser. German: [README.de.md](README.de.md).
+A modern interface for [webtrees](https://webtrees.net/), currently read-only: start page, index of names,
+individual and family pages, charts, places, pictures, sources and search – laid out for a desktop browser. Editing
+is to follow step by step. German: [README.de.md](README.de.md).
 
 **Demo:** <https://family.bgg-home.de/> (invented demo tree “Familie Falkenrath”, CC0)
 
-| Start page | Individual page | Ancestor chart | Descendant chart |
-|---|---|---|---|
-| <img src="docs/img/start.png" alt="Start page" width="200"> | <img src="docs/img/person.png" alt="Individual page" width="200"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="200"> | <img src="docs/img/descendants.png" alt="Descendant chart" width="200"> |
+| Start page | Individual page | Ancestor chart | Descendant chart | Fan chart |
+|---|---|---|---|---|
+| <img src="docs/img/start.png" alt="Start page" width="200"> | <img src="docs/img/person.png" alt="Individual page" width="200"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="200"> | <img src="docs/img/descendants.png" alt="Descendant chart" width="200"> | <img src="docs/img/fan.png" alt="Fan chart" width="200"> |
 
 family4webtrees adds to webtrees and replaces nothing. Data, privacy rules, accounts and editing stay in webtrees;
-every page links to the same record in webtrees' own view (“Classic view”). Visitors see exactly what webtrees
-shows them without signing in – the module reads through
-[api4webtrees](https://github.com/thobgg/api4webtrees) with the visitor's rights.
+every page links to the same record in webtrees' own view (“Classic view”). Everyone sees exactly what webtrees
+shows them – visitors without signing in, members after signing in from the header. The module reads through
+[api4webtrees](https://github.com/thobgg/api4webtrees) with the rights of the current user.
 
 ## Requirements
 
 - webtrees 2.2 (tested with 2.2.6)
-- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.34.0 or later, enabled for the trees
-  you want to show
+- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.41.0 or later, enabled for the trees
+  you want to show (1.34.0 is the minimum; the areas marked below then stay hidden)
 
 ## Installation
 
 1. Copy the folder `family4webtrees` into `modules_v4` of your webtrees installation (and `api4webtrees`, if it is
    not there yet).
 2. In webtrees: Control panel → Modules → All modules – enable both.
-3. The footer of webtrees now has a link “View for visitors”. The address has the form
+3. The footer of webtrees now has a link “Modern view”. The address has the form
    `…/module/_family4webtrees_/Start/<tree>`.
 
 There is nothing to build and no separate server, database or configuration file.
@@ -40,23 +40,47 @@ Control panel → Modules → family4webtrees:
   visitor who chooses “Classic view” stays in webtrees for that session. If api4webtrees is switched off, nothing is
   redirected.
 
-## What visitors see
+## What it shows
 
 - **Start:** the tree at a glance, name search, pictures, places on a map, anniversaries.
 - **People:** index by surname with a filter for name or year.
 - **Individual:** life as a timeline, family, places on a map, sources and notes.
 - **Family:** both partners, events, children.
-- **Charts:** ancestors over three to five generations, coloured by grandparent line, or as a timeline. The chart
+- **Charts:** ancestors over three to five generations, coloured by grandparent line, as a compact chart, as a timeline
+  or as a list with ahnentafel numbers (up to ten generations). The chart
   adapts itself to the window: names are abbreviated and details reduced before anything is cut off.
 - **Descendants:** descendant chart over three to five generations, with spouses in the same box.
+- **Hourglass:** descendants on the left, ancestors on the right, the individual in the middle; two to four
+  generations in each direction.
+- **Relationships:** how two individuals are related by blood or by marriage – the name of the relationship and the
+  path from one to the other, optionally only via common ancestors. With api4webtrees 1.41.0 or later also all
+  possible relationships instead of only the closest.
+- **Fan chart:** ancestors as a half, three-quarter or full circle over two to nine generations, coloured by
+  grandparent line; a vector graphic, sharp at any size.
 - **Places** and **Pictures;** each picture has its own page with the people it belongs to.
 - **Sources:** a list of all sources, and a page for each source with its details, text, pictures and the people and
   families it supports.
+- **Lifespans** and **timeline of events:** choose several individuals (search, “+ Family”) and see their lifetimes
+  as bars or their events in chronological order.
+- **Families:** a list of marriages and families with marriage, age at marriage and number of children, with a filter
+  for name, place or year (needs api4webtrees 1.41.0 or later).
+- **Notes:** a list of shared notes and a page for each note with its text and the individuals, families, sources and
+  pictures it belongs to (needs api4webtrees 1.41.0 or later).
+- **Calendar:** the anniversaries of a day or of a month and the events of a year, filtered by event, living
+  individuals or sex (needs api4webtrees 1.41.0 or later).
+- **Statistics:** the family tree in numbers – individuals, events with their distribution by century, families and
+  records (needs api4webtrees 1.41.0 or later).
+- **Repositories:** a list of the repositories with the sources kept there (members only by default in webtrees);
+  with api4webtrees 1.41.0 or later a page for each repository with address, contact details, notes and its sources.
+- **Sign in:** a sign-in page in the same design; webtrees itself checks the credentials. Signed-in users see on
+  every page what webtrees shows them (living individuals, for example). Account and password are still managed in
+  webtrees.
 - **Search:** people by all visible data (name, place, year, occupation), sources by title, author and repository.
 
 The areas follow the settings of webtrees: People, Charts, Places and Pictures appear only if the corresponding
 webtrees module (individual list, pedigree chart, place hierarchy, media list) is enabled and released for the
-visitor; the same applies to the descendant chart, the source list and the search. Note that webtrees releases the
+visitor; the same applies to the descendant chart, the hourglass chart, the relationship chart, the fan chart, the source list
+and the search. Note that webtrees releases the
 place hierarchy and the source list only to members by default; to show them to visitors, set their access level to
 “Show to visitors” (Control panel → Modules → Lists).
 

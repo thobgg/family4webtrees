@@ -92,6 +92,21 @@ a.ahn:hover{text-decoration:none}
 .fuss{max-width:1240px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
 .melde{padding:3rem 0;text-align:center;color:var(--text2)}
 .wahl+.wahl{margin-top:.6rem}
+/* Kompakte Tafel: sechs Kastenspalten, dazwischen schmale Spalten und Zeilen für die Linien */
+.tafel.kompakt,.tv .tafel.kompakt{grid-template-columns:repeat(5,minmax(150px,1fr) 1.3rem) minmax(150px,1fr);grid-template-rows:repeat(6,auto 1.1rem) auto;gap:0;min-width:1040px;padding:1.6rem 0 1rem}
+.tafel.kompakt .ahn{margin:0;align-self:center}
+.tafel.kompakt .ahn.mitte{justify-self:center;width:min(100%,15rem);border-color:var(--akzent);border-width:2px;border-left-width:5px;box-shadow:0 4px 18px rgba(30,25,20,.12)}
+.tafel.kompakt .ahn.mitte .name{font-size:1.15rem}
+/* Vorfahrenliste */
+.vrahmen{padding:1rem max(1.25rem,calc(50vw - 590px)) 0}
+.vliste{list-style:none;margin:0;padding:0}
+.vliste li{display:grid;grid-template-columns:3.2rem minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr);gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--linie);align-items:baseline;font-size:.95rem;color:var(--text2);overflow-wrap:anywhere}
+.vliste .nr{text-align:right;font-variant-numeric:tabular-nums}
+.vliste .name{font-family:var(--serif);font-size:1.1rem;font-weight:600;border-left:3px solid var(--unbek);padding-left:.6rem}
+.vliste .name.M{border-left-color:var(--mann)}.vliste .name.F{border-left-color:var(--frau)}
+.vliste b{color:var(--text);font-weight:600}
+.vhilfe{color:var(--text2);font-size:.92rem;margin:1.2rem 0 0}
+@media (max-width:860px){.vliste li{grid-template-columns:3.2rem minmax(0,1fr)}.vliste li span:not(.nr):not(.name){grid-column:2}.vliste li span:empty{display:none}}
 .ahn.offen{border-color:var(--akzent);background:var(--akzent-hell)}
 
 /* Steckbrief: öffnet sich neben der Tafel, ohne sie zu verlassen */
@@ -205,10 +220,12 @@ const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   //
 const t = f4wT(SPRACHE);
 f4wT.seite(t, SPRACHE);
 const XREF = q.get('xref') || 'I25';
-const GEN = Math.min(5, Math.max(3, +(q.get('gen') || 5)));   // Generationen einschließlich der Ausgangsperson
+const LISTE = q.get('ansicht') === 'liste';   // Vorfahrenliste: bis zehn Generationen, Tafel und Zeitachse bis fünf
+const KOMPAKT = q.get('ansicht') === 'kompakt';   // kompakte Tafel: immer fünf Generationen, wie in webtrees
+const GEN = KOMPAKT ? 5 : Math.min(LISTE ? 10 : 5, Math.max(3, +(q.get('gen') || 5)));   // Generationen einschließlich der Ausgangsperson
 const STIL = (q.get('stil') || 'b').toLowerCase();
 const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
-const ANSICHT = q.get('ansicht') === 'zeit' ? 'zeit' : 'tafel';
+const ANSICHT = KOMPAKT ? 'kompakt' : LISTE ? 'liste' : q.get('ansicht') === 'zeit' ? 'zeit' : 'tafel';
 const TV = STIL === 'b' ? Math.min(2, +(q.get('tv') ?? 1)) : 0;
 if (TV) document.body.classList.add('tv', 'tv' + TV);
 const ZWEIG = ['#A4452C', '#2F7570', '#9A7417', '#6A58A0'], ZWEIG_HELL = ['#D9785F', '#58B0A8', '#D3A93D', '#A08FD6'];
@@ -241,7 +258,7 @@ const jahr = p => p && p.birth && p.birth.date && p.birth.date.year || null;
 
 function zeige(d, baumTitel) {
   const ahnen = new Map(d.ancestors.map(a => [a.n, a.person]));
-  const wurzel = ahnen.get(1);
+  const wurzel = ahnen.get(1), wurzelName = wurzel.given || wurzel.name;
   document.title = `${t('Vorfahren von {0}', wurzel.name)} – ${baumTitel}`;
   document.getElementById('marke').textContent = baumTitel;
   const zeilen = 2 ** (GEN - 1);
@@ -254,7 +271,7 @@ function zeige(d, baumTitel) {
   const MON = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
   const kurzDatum = d => { const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d.gedcom || ''); return !m || !MON[m[2]] ? d.text : SPRACHE === 'de' ? `${m[1]}.${MON[m[2]]}.${m[3]}` : new Date(Date.UTC(+m[3], MON[m[2]] - 1, +m[1])).toLocaleDateString(LOKAL, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };   // 19.11.1866 statt „19. November 1866“
   // Stufen: 0 Datum und Ort, 1 nur Datum, 2 nur Lebensjahre. Namen: 0 voll, 1 weitere Vornamen abgekürzt, 2 alle Vornamen abgekürzt.
-  const daten = (p, stufe) => stufe >= 2 ? `<span class="jahre">${h(p.lifespan || '')}</span>` : (['birth', 'death'].map(k => p[k] && p[k].date ? `<span class="daten"><b>${k === 'birth' ? '*' : '†'}</b>${h(kurzDatum(p[k].date))}${stufe === 0 && ortK(p[k].place) ? ' · ' + h(ortK(p[k].place)) : ''}</span>` : '').join('') || `<span class="jahre">${h(p.lifespan || '')}</span>`);
+  const daten = (p, stufe) => stufe >= 2 ? `<span class="jahre">${h((p.lifespan || '').replace(/^…–…?$/, ''))}</span>` : (['birth', 'death'].map(k => p[k] && p[k].date ? `<span class="daten"><b>${k === 'birth' ? '*' : '†'}</b>${h(kurzDatum(p[k].date))}${stufe === 0 && ortK(p[k].place) ? ' · ' + h(ortK(p[k].place)) : ''}</span>` : '').join('') || `<span class="jahre">${h((p.lifespan || '').replace(/^…–…?$/, ''))}</span>`);
   const nameIn = (p, stufe) => { const v = (p.given || '').split(/\s+/).filter(Boolean); if (!stufe || !v.length || !p.surname) return p.name;
     return [...v.map((t, i) => i >= (stufe === 1 ? 1 : 0) ? t[0] + '.' : t), p.surname].join(' '); };
   if (TV) for (let g = 1; g < GEN; g++) zellen += `<div class="band ${g % 2 ? 'g' : ''}" style="grid-column:${g + 1}"></div>`;
@@ -272,8 +289,31 @@ function zeige(d, baumTitel) {
     });
   }
 
-  const wahl = [3, 4, 5].map(g => g === GEN ? `<b>${g}</b>` : `<a href="${mit({xref: XREF, gen: g, ansicht: ANSICHT})}">${g}</a>`).join('');
-  const ansichten = [['tafel', t('Tafel')], ['zeit', t('Zeitachse')]].map(([k, n]) => k === ANSICHT ? `<b>${n}</b>` : `<a href="${mit({xref: XREF, gen: GEN, ansicht: k})}">${n}</a>`).join('');
+  const wahl = (LISTE ? [3, 4, 5, 6, 8, 10] : [3, 4, 5]).map(g => g === GEN ? `<b>${g}</b>` : `<a href="${mit({xref: XREF, gen: g, ansicht: ANSICHT})}">${g}</a>`).join('');
+  const ansichten = [['tafel', t('Tafel')], ['kompakt', t('Kompakt')], ['zeit', t('Zeitachse')], ['liste', t('Liste')]].map(([k, n]) => k === ANSICHT ? `<b>${n}</b>` : `<a href="${mit({xref: XREF, gen: Math.min(GEN, 5), ansicht: k})}">${n}</a>`).join('');
+
+  // Kompakte Tafel: Anordnung wie in webtrees – die Person in der Mitte, der Vater links, die Mutter rechts, deren Eltern
+  // darüber und darunter, die weiteren Generationen jeweils daneben bzw. darüber und darunter. [Spalte, Zeile] je Nummer.
+  const PLATZ = {1: [6, 7], 2: [3, 7], 3: [9, 7], 4: [3, 3], 5: [3, 11], 6: [9, 3], 7: [9, 11], 8: [1, 3], 9: [5, 3], 10: [1, 11], 11: [5, 11], 12: [7, 3], 13: [11, 3], 14: [7, 11], 15: [11, 11],
+    16: [1, 1], 17: [1, 5], 18: [5, 1], 19: [5, 5], 20: [1, 9], 21: [1, 13], 22: [5, 9], 23: [5, 13], 24: [7, 1], 25: [7, 5], 26: [11, 1], 27: [11, 5], 28: [7, 9], 29: [7, 13], 30: [11, 9], 31: [11, 13]};
+  let kompaktHtml = '';
+  if (KOMPAKT) for (let n = 1; n < 32; n++) {
+    const p = ahnen.get(n), g = Math.floor(Math.log2(n)), [sp, ze] = PLATZ[n];
+    const ort = `${zweig(n)}grid-column:${n === 1 ? '5/8' : sp};grid-row:${ze}`, klasse = n === 1 ? 'mitte' : g >= 3 ? 'klein' : '';
+    if (!p) { if (ahnen.has(n >> 1)) kompaktHtml += `<div class="ahn fehlt ${klasse}" data-n="${n}" style="${ort}">${t(n % 2 ? 'Mutter nicht bekannt' : 'Vater nicht bekannt')}</div>`; continue; }
+    const bild = p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
+    kompaktHtml += `<a class="ahn ${klasse}" data-n="${n}" data-g="${g}" style="${ort}" href="${var3({xref: p.xref})}" title="${h(p.name)}">${bild}<span><span class="name">${h(p.name)}</span><span class="info">${daten(p, 2)}</span></span></a>`;
+  }
+
+  // Vorfahrenliste: je Generation die bekannten Vorfahren mit ihrer Nummer nach Kekulé (Vater 2n, Mutter 2n+1).
+  let listeHtml = '';
+  if (LISTE) for (let g = 0; g < GEN; g++) {
+    const leute = [...ahnen.entries()].filter(([n]) => n >= 2 ** g && n < 2 ** (g + 1)).sort((a, b) => a[0] - b[0]); if (!leute.length) continue;
+    const ereignis = (e, zeichen) => e && (e.date || ortK(e.place)) ? `<b>${zeichen}</b> ${[e.date ? h(e.date.text) : '', h(ortK(e.place))].filter(Boolean).join(' · ')}` : '';
+    listeHtml += `<h2 class="zgen">${g === 0 ? t('Ausgangsperson') : GEN_NAME[g] || t('{0}. Generation', g + 1)}${g ? `<small>${t(leute.length < 2 ** g ? '{0} von {1} bekannt' : '{0} von {1}', leute.length, 2 ** g)}</small>` : ''}</h2>
+      <ol class="vliste">${leute.map(([n, p]) => `<li><span class="nr">${n}</span>${p.private ? `<span class="name">${t('nicht öffentlich')}</span><span></span><span></span><span></span>` : `<a class="name ${h(p.sex || 'U')}" href="${var3({xref: p.xref})}">${h(p.name)}</a>
+        <span>${ereignis(p.birth, p.birth && p.birth.tag && p.birth.tag !== 'BIRT' ? '~' : '*')}</span><span>${ereignis(p.death, p.death && p.death.tag && p.death.tag !== 'DEAT' ? '▭' : '†')}</span><span>${h(p.occupation || '')}</span>`}</li>`).join('')}</ol>`;
+  }
 
   // Zeitachse: Balken von Geburt bis Tod, je Generation ein Block; der Punkt auf dem Balken ist die Geburt des Kindes in der Linie.
   const tJahr = p => p && p.death && p.death.date && p.death.date.year || null;
@@ -302,10 +342,11 @@ function zeige(d, baumTitel) {
       <p class="ober">${t('Ahnentafel')}</p>
       <h1>${t('Vorfahren von {0}', h(wurzel.name))}</h1>
       <p class="satz">${t(Number.isFinite(fruehest) ? '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt, zurück bis {3}.' : '{0} von {1} möglichen Vorfahren in {2} Generationen sind bekannt.', bekannt, moeglich, GEN - 1, fruehest)}</p>
-      <div class="wahl"><span>${t('Ansicht:')}</span>${ansichten}${F4W && F4W.seiten.nachkommen === null ? '' : `<a href="${zu('nachkommen', {xref: XREF})}">${t('Nachkommen')}</a>`}</div>
-      <div class="wahl"><span>${t('Generationen:')}</span>${wahl}</div>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${ansichten}${F4W && F4W.seiten.nachkommen === null ? '' : `<a href="${zu('nachkommen', {xref: XREF})}">${t('Nachkommen')}</a>`}${F4W && F4W.seiten.sanduhr === null ? '' : `<a href="${zu('sanduhr', {xref: XREF})}">${t('Sanduhr')}</a>`}${F4W && F4W.seiten.beziehung === null ? '' : `<a href="${zu('beziehung', {xref: XREF})}">${t('Beziehungen')}</a>`}${F4W && F4W.seiten.faecher === null ? '' : `<a href="${zu('faecher', {xref: XREF})}">${t('Fächer')}</a>`}${!F4W || F4W.seiten.lebensspannen === null ? '' : `<a href="${zu('lebensspannen', {xrefs: XREF})}">${t('Lebensspannen')}</a>`}${!F4W || F4W.seiten.zeitstrahl === null ? '' : `<a href="${zu('zeitstrahl', {xrefs: XREF})}">${t('Zeitstrahl')}</a>`}</div>
+      ${KOMPAKT ? '' : `<div class="wahl"><span>${t('Generationen:')}</span>${wahl}</div>`}
     </section>
-    ${ANSICHT === 'zeit' ? zeitHtml : `<div class="rahmen${GEN >= 5 ? ' weit' : ''}"><div class="tafel" id="tafel" style="grid-template-columns:${STIL === 'b' ? '210px' : '200px'} repeat(${GEN - 1},minmax(150px,1fr));--breite:${200 + (GEN - 1) * 192}px"><svg aria-hidden="true"></svg>${zellen}</div></div>
+    ${KOMPAKT ? `<div class="rahmen"><div class="tafel kompakt" id="tafel"><svg aria-hidden="true"></svg>${kompaktHtml}</div></div>
+    <p class="lesehilfe">${t('Der Vater steht links, die Mutter rechts; deren Eltern stehen darüber und darunter. Ein Klick öffnet den Steckbrief.')}</p>` : LISTE ? `<div class="vrahmen">${listeHtml}<p class="vhilfe">${t('Die Nummer zählt nach Kekulé: Der Vater einer Person hat die doppelte Nummer, die Mutter eine mehr. * Geburt, ~ Taufe, † Tod, ▭ Begräbnis.')}</p></div>` : ANSICHT === 'zeit' ? zeitHtml : `<div class="rahmen${GEN >= 5 ? ' weit' : ''}"><div class="tafel" id="tafel" style="grid-template-columns:${STIL === 'b' ? '210px' : '200px'} repeat(${GEN - 1},minmax(150px,1fr));--breite:${200 + (GEN - 1) * 192}px"><svg aria-hidden="true"></svg>${zellen}</div></div>
     ${TV && GEN > 2 ? `<p class="zweige">${[4, 5, 6, 7].map((n, i) => ahnen.get(n) ? `<span><i style="background:${ZWEIG[i]}"></i>${t('Linie {0}', h(ahnen.get(n).name))}</span>` : '').join('')}</p>` : ''}
     <p class="lesehilfe">${t('Mit der Maus über eine Person fahren zeigt die Linie zur Ausgangsperson. Ein Klick öffnet den Steckbrief.')}</p>`}
     <aside class="steck" id="steck" aria-live="polite"></aside>`;
@@ -327,7 +368,7 @@ function zeige(d, baumTitel) {
     const zeile = (t, w) => w ? `<dt>${t}</dt><dd>${w}</dd>` : '';
     steck.innerHTML = `<div class="oben"><button class="zu" type="button" aria-label="${t('Steckbrief schließen')}">×</button>
         ${p.thumb ? `<img src="${h(p.thumb)}" alt="">` : `<span class="kreis" aria-hidden="true">${h(kuerzel(p.name))}</span>`}
-        <p class="rolle">${h(verwandt(n))}</p><h2>${h(p.name)}</h2><p class="spanne">${h(p.lifespan || '')}</p></div>
+        <p class="rolle">${h(verwandt(n))}</p><h2>${h(p.name)}</h2><p class="spanne">${h((p.lifespan || '').replace(/^…–…?$/, ''))}</p></div>
       <div class="unten"><dl>
         ${zeile(t('Geboren'), gj ? h(gj.text) + (ortK(p.birth.place) ? '<br>' + h(ortK(p.birth.place)) : '') : '')}
         ${zeile(t('Gestorben'), tj ? h(tj.text) + (ortK(p.death.place) ? '<br>' + h(ortK(p.death.place)) : '') + (alter !== null && alter > 0 ? '<br>' + t('mit {0} Jahren', alter) : '') : '')}
@@ -335,6 +376,7 @@ function zeige(d, baumTitel) {
         ${zeile(t('Kind'), kind && alterKind !== null && alterKind > 10 ? t('{0} kam {1} zur Welt, {2} war {3} Jahre alt.', h(kind.given || kind.name), kind.birth.date.year, h(p.given || p.name), alterKind) : '')}
       </dl>
       <a class="knopf voll" href="${var3({xref: p.xref})}">${t('Zur Personenseite')}</a>
+      ${p.xref !== XREF && !(F4W && F4W.seiten.beziehung === null) ? `<a class="knopf" href="${zu('beziehung', {xref: XREF, xref2: p.xref})}">${t('Beziehung zu {0} zeigen', h(wurzelName))}</a>` : ''}
       ${n > 1 ? `<a class="knopf" href="${mit({xref: p.xref, gen: GEN, ansicht: ANSICHT})}">${t('Vorfahren von {0} zeigen', h(p.given || p.name))}</a>` : ''}
       ${kette.length > 1 ? `<p class="linie"><b>${t('Linie:')}</b> ${kette.map(k => h(k.name)).join(' → ')}</p>` : ''}</div>`;
     steck.classList.add('auf');
@@ -348,6 +390,7 @@ function zeige(d, baumTitel) {
     e.preventDefault(); steckbrief(+(el.dataset.n || el.parentElement.dataset.n)); }));
   if (q.get('steck')) steckbrief(+q.get('steck'));   // nur für Bildschirmfotos der Probe
 
+  if (LISTE) return;
   if (ANSICHT === 'zeit') {
     const feld = document.getElementById('zeit'), linie = feld.querySelector('.zlinie');
     const fuehre = j => { feld.classList.add('fuehrt'); linie.style.left = x(j); linie.classList.toggle('links', j > (von + bis) / 2);
@@ -369,6 +412,8 @@ function zeige(d, baumTitel) {
       const n = +el.dataset.n; if (n < 2) return;
       const kind = tafel.querySelector(`.ahn[data-n="${n >> 1}"]`); if (!kind) return;
       const a = kind.getBoundingClientRect(), b = el.getBoundingClientRect();
+      // Kompakt: gerade Linie von Mitte zu Mitte (die Kästen stehen neben- oder übereinander und verdecken die Enden).
+      if (KOMPAKT) { pfade += `<path data-n="${n}" style="${zweig(n)}" d="M${a.left + a.width / 2 - r0.left},${a.top + a.height / 2 - r0.top} L${b.left + b.width / 2 - r0.left},${b.top + b.height / 2 - r0.top}"/>`; return; }
       const x1 = a.right - r0.left, y1 = a.top + a.height / 2 - r0.top, x2 = b.left - r0.left, y2 = b.top + b.height / 2 - r0.top, xm = (x1 + x2) / 2;
       pfade += `<path data-n="${n}" style="${zweig(n)}" d="M${x1},${y1} C${xm},${y1} ${xm},${y2} ${x2},${y2}"/>`;
     });
@@ -423,7 +468,7 @@ function zeige(d, baumTitel) {
     const baum = (info.trees || []).find(t => t.name === BAUM);
     zeige(d, baum ? baum.title : BAUM);
   } catch (e) {
-    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Ahnentafel kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Ahnentafel kann nicht angezeigt werden ({0}).', e.message === 'private' ? t('Diese Person ist nicht öffentlich.') : h(e.message))}</p>`;
   }
 })();
 </script>

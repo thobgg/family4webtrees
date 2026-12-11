@@ -206,6 +206,7 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 
 /* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
 .stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+.gnotiz{font-family:var(--sans);font-size:.92rem;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -330,6 +331,7 @@ function glaetten(x) {
   Object.values(x).forEach(glaetten);
 }
 
+let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 function zeige(d, baumTitel) {
   glaetten(d);
   const p = d.person;
@@ -340,7 +342,7 @@ function zeige(d, baumTitel) {
   const alterBei = (jd, ged) => (geb && jd && jd > geb + 200 && !getauft && ohneZusatz(gebGed) && ohneZusatz(ged)) ? Math.floor((jd - geb) / 365.2425) : null;
 
   // Lebenslauf: eigene Ereignisse, Heiraten, Geburten der Kinder, Tod des Partners
-  const lauf = [], belege = [], zurPerson = d.facts.filter(f => f.tag === 'NOTE' && f.value).map(f => f.value);
+  const lauf = [], belege = [], zurPerson = d.facts.filter(f => f.tag === 'NOTE' && f.value).map(f => ({text: f.value, xref: f.noteXref}));
   for (const f of d.facts) {
     if (NICHT_IM_LAUF.has(f.tag)) continue;
     if (f.tag === 'SOUR') { belege.push(...(f.sources || [])); continue; }
@@ -353,7 +355,7 @@ function zeige(d, baumTitel) {
     if (fam.spouse && !fam.spouse.private) kenne(fam.spouse.xref, fam.spouse.name);
     const partner = fam.spouse && !fam.spouse.private ? fam.spouse : null;
     for (const f of fam.facts || []) {
-      if (f.tag === 'NOTE') { if (f.value) zurPerson.push((partner ? t('Ehe mit {0}:', partner.name) + ' ' : '') + f.value); continue; }
+      if (f.tag === 'NOTE') { if (f.value) zurPerson.push({text: (partner ? t('Ehe mit {0}:', partner.name) + ' ' : '') + f.value, xref: f.noteXref}); continue; }
       if (f.tag === 'SOUR') { belege.push(...(f.sources || [])); continue; }
       const z = zusatz(f);
       lauf.push({tag: f.tag, fam: fam.xref, ged: f.date && f.date.gedcom, jd: jdVon(f.date), jahr: jahrVon(f.date), was: f.typeLabel || f.label, wert: f.typeLabel || /^(Y|ja|yes)$/i.test(f.value || '') ? '' : f.value, datum: f.date && f.date.text, ort: f.place,
@@ -463,11 +465,11 @@ function zeige(d, baumTitel) {
       ${nameZeilen.length ? `<p class="namen">${nameZeilen.join(' · ')}</p>` : ''}
       ${teile.length ? `<p class="satz">${teile.join(', ')}.</p>` : ''}
       ${marken ? `<ul class="marken">${marken}</ul>` : ''}
-      <p class="weiter"><a href="${zu('tafel', {xref: p.xref})}">${t('Vorfahren ansehen →')}</a>${(d.spouseFamilies || []).some(f => (f.children || []).length) && !(F4W && F4W.seiten.nachkommen === null) ? `<a href="${zu('nachkommen', {xref: p.xref})}">${t('Nachkommen ansehen →')}</a>` : ''}</p>
+      <p class="weiter"><a href="${zu('tafel', {xref: p.xref})}">${t('Vorfahren ansehen →')}</a>${(d.spouseFamilies || []).some(f => (f.children || []).length) && !(F4W && F4W.seiten.nachkommen === null) ? `<a href="${zu('nachkommen', {xref: p.xref})}">${t('Nachkommen ansehen →')}</a>` : ''}${F4W && F4W.seiten.beziehung === null ? '' : `<a href="${zu('beziehung', {xref: p.xref})}">${t('Beziehungen ansehen →')}</a>`}${!F4W || F4W.seiten.lebensspannen === null ? '' : `<a href="${zu('lebensspannen', {xrefs: p.xref})}">${t('Lebensspannen →')}</a>`}${!F4W || F4W.seiten.zeitstrahl === null ? '' : `<a href="${zu('zeitstrahl', {xrefs: p.xref})}">${t('Zeitstrahl →')}</a>`}</p>
     </div></section>
     <div class="spalten">
       <div>
-        ${zurPerson.length || nameBelege.length || nameNotizen.length || belege.length ? `<section class="karte s-zur"><h2>${t('Zur Person')}</h2>${zurPerson.map(t => `<p class="zur">${h(t).replace(/\n/g, '<br>')}</p>`).join('')}
+        ${zurPerson.length || nameBelege.length || nameNotizen.length || belege.length ? `<section class="karte s-zur"><h2>${t('Zur Person')}</h2>${zurPerson.map(n => `<p class="zur">${h(n.text).replace(/\n/g, '<br>')}${n.xref && NOTIZSEITE ? ` <a class="gnotiz" href="${zu('notiz', {xref: n.xref})}">${t('Gemeinsame Notiz →')}</a>` : ''}</p>`).join('')}
           ${nameBelege.length || nameNotizen.length ? `<div class="beleg-block"><h3>${t('Zum Namen')}</h3>${nameNotizen.map(notiz).join('')}${ohneDoppelte(nameBelege).map(quelle).join('')}</div>` : ''}
           ${belege.length ? `<div class="beleg-block"><h3>${t('Quellen')}</h3>${ohneDoppelte(belege).map(quelle).join('')}</div>` : ''}</section>` : ''}
         ${laufHtml ? `<section class="karte s-lauf"><h2>${t('Lebenslauf')}</h2><ol class="lauf">${laufHtml}</ol></section>` : ''}
@@ -508,6 +510,7 @@ api('Info').then(info => api('Individual/' + encodeURIComponent(BAUM), {xref: XR
   .then(([info, d]) => {
     if (!d || d.ok === false || !d.person) throw new Error(d && d.error || t('keine Daten'));
     const baum = (info.trees || []).find(t => t.name === BAUM);
+    NOTIZSEITE = info.api >= 57;
     zeige(d, baum ? baum.title : BAUM);
   })
   .catch(e => { document.getElementById('inhalt').innerHTML = `<p class="melde">${e.message === 'private' ? t('Diese Person ist nicht öffentlich.') : t('Diese Person kann nicht angezeigt werden ({0}).', h(e.message))}</p>`; });

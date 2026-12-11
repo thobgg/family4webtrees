@@ -171,11 +171,11 @@ const jahr = p => p && p.birth && p.birth.date && p.birth.date.year || null;
 const ortK = o => o && o.name ? o.name.split(',')[0] : '';
 const MON = {JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
 const kurzDatum = d => { const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d.gedcom || ''); return !m || !MON[m[2]] ? d.text : SPRACHE === 'de' ? `${m[1]}.${MON[m[2]]}.${m[3]}` : new Date(Date.UTC(+m[3], MON[m[2]] - 1, +m[1])).toLocaleDateString(LOKAL, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}); };
-const spanne = p => (p.lifespan || '').replace(/^…–$/, '');
+const spanne = p => (p.lifespan || '').replace(/^…–…?$/, '');   // ohne jedes Datum: nichts statt „…–…“
 const zeichen = p => p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="kreis ${h(p.sex || 'U')}" aria-hidden="true">${h(kuerzel(p.name))}</span>`;
 
 function zeige(d, baumTitel) {
-  const erster = d.tree.person;
+  const erster = d.tree.person, wurzelName = erster.given || erster.name;
   document.title = `${t('Nachkommen von {0}', erster.name)} – ${baumTitel}`;
   // Der Baum bis zur gewählten Generation; „mehr“ merkt, wo es darunter weitergeht (die Abfrage holt eine Generation mehr).
   // Gesperrte Personen ohne öffentliche Nachkommen stehen nicht als leere Kästen in der Tafel, sondern nur als Zahl darunter
@@ -213,7 +213,7 @@ function zeige(d, baumTitel) {
   document.getElementById('inhalt').innerHTML = `
     <section class="auftakt"><p class="ober">${t('Nachkommentafel')}</p><h1>${t('Nachkommen von {0}', h(erster.name))}</h1>
       <p class="satz">${zahl ? t(zahl === 1 ? 'Ein Nachkomme in {1} Generationen ist bekannt.' : '{0} Nachkommen in {1} Generationen sind bekannt.', zahl, tiefen + 1) : t('Keine Nachkommen bekannt.')}</p>
-      <div class="wahl"><span>${t('Ansicht:')}</span>${F4W && F4W.seiten.tafel === null ? '' : `<a href="${zu('tafel', {xref: XREF})}">${t('Vorfahren')}</a>`}<b>${t('Nachkommen')}</b></div>
+      <div class="wahl"><span>${t('Ansicht:')}</span>${F4W && F4W.seiten.tafel === null ? '' : `<a href="${zu('tafel', {xref: XREF})}">${t('Vorfahren')}</a>`}<b>${t('Nachkommen')}</b>${F4W && F4W.seiten.sanduhr === null ? '' : `<a href="${zu('sanduhr', {xref: XREF})}">${t('Sanduhr')}</a>`}${F4W && F4W.seiten.beziehung === null ? '' : `<a href="${zu('beziehung', {xref: XREF})}">${t('Beziehungen')}</a>`}${F4W && F4W.seiten.faecher === null ? '' : `<a href="${zu('faecher', {xref: XREF})}">${t('Fächer')}</a>`}${!F4W || F4W.seiten.lebensspannen === null ? '' : `<a href="${zu('lebensspannen', {xrefs: XREF})}">${t('Lebensspannen')}</a>`}${!F4W || F4W.seiten.zeitstrahl === null ? '' : `<a href="${zu('zeitstrahl', {xrefs: XREF})}">${t('Zeitstrahl')}</a>`}</div>
       <div class="wahl"><span>${t('Generationen:')}</span>${wahl}</div></section>
     <div class="rahmen"><div class="baum" id="baum"><svg id="linien" aria-hidden="true"></svg>${koepfe()}${knoten.map(kasten).join('')}</div></div>
     ${gesperrt ? `<p class="lesehilfe">${gesperrt === 1 ? t('Eine weitere Person ist aus Gründen des Datenschutzes nicht öffentlich.') : t('{0} weitere Personen sind aus Gründen des Datenschutzes nicht öffentlich.', gesperrt)}</p>` : ''}
@@ -278,6 +278,7 @@ function zeige(d, baumTitel) {
         ${zeile(t('Kind von'), eltern)}
       </dl>
       <a class="knopf voll" href="${zu('person', {xref: p.xref})}">${t('Zur Personenseite')}</a>
+      ${p.xref !== XREF && !(F4W && F4W.seiten.beziehung === null) ? `<a class="knopf" href="${zu('beziehung', {xref: XREF, xref2: p.xref})}">${t('Beziehung zu {0} zeigen', h(wurzelName))}</a>` : ''}
       ${!f && k.depth ? `<a class="knopf" href="${mit({xref: p.xref, gen: GEN})}">${t('Nachkommen von {0} zeigen', h(p.given || p.name))}</a>` : ''}
       ${!f && kette.length > 1 ? `<p class="linie"><b>${t('Linie:')}</b> ${kette.reverse().map(e => e.private ? t('nicht öffentlich') : h(e.name)).join(' → ')}</p>` : ''}</div>`;
     schliessen(); steck.classList.add('auf'); k.el.classList.add('offen');
