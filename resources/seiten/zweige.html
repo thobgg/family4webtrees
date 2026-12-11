@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zweige – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Zweige */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.auftakt form{display:flex;gap:.6rem 1.2rem;flex-wrap:wrap;align-items:center;max-width:46rem}
+.auftakt form input[type=search]{flex:1 1 14rem;font:inherit;padding:.55rem .9rem;border:0;border-radius:999px;min-width:0}
+.auftakt form label{display:inline-flex;gap:.4rem;align-items:center;font-size:.95rem}
+.auftakt form input[type=checkbox]{width:auto;max-width:none;flex:none;padding:0;margin:0}
+.auftakt form input[type=search]{max-width:none;font-size:1.05rem}
+.auftakt form button{font:inherit;font-weight:600;color:#fff;background:var(--akzent);border:0;border-radius:999px;padding:.6rem 1.6rem;cursor:pointer}
+.auftakt form button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.zweig{border:1px solid var(--linie);border-radius:8px;background:var(--karte);padding:1rem 1.2rem;margin:0 0 1rem}
+.zweig ul{list-style:none;margin:0;padding:0}
+.zweig ul ul{margin:.15rem 0 .15rem .55rem;padding-left:1.1rem;border-left:2px solid var(--linie)}
+.zweig li{padding:.18rem 0;overflow-wrap:anywhere}
+.zweig a.p{font-weight:600}
+.zweig .m{color:var(--mann)}.zweig .f{color:var(--frau)}
+.zweig .sex{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:var(--unbek);margin-right:.45rem;vertical-align:.05em}
+.zweig .sex.m{background:var(--mann)}.zweig .sex.f{background:var(--frau)}
+.zweig small{color:var(--text2);font-size:.9rem;margin-left:.3rem}
+.zweig .ehe{display:block;color:var(--text2);font-size:.95rem;padding-left:1.05rem}
+.zweig .ende{color:var(--text2)}
+.hinweis{color:var(--text2);margin:0 0 2rem}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+// Statistik (api4webtrees ab Stufe 59, Schritt 1): Summen und Verteilung je Jahrhundert. Gezählt wird wie in webtrees
+// der ganze Stammbaum, auch Datensätze, die dieser Benutzer nicht sieht.
+const zahl = n => new Intl.NumberFormat(LOKAL).format(n || 0);
+const prozent = (n, von) => von ? new Intl.NumberFormat(LOKAL, {style: 'percent', maximumFractionDigits: 1}).format(n / von) : '';
+const frei = s => !(F4W && F4W.seiten[s] === null);
+
+const NAME = (q.get('name') || '').trim(), SDX = (q.get('sdx') || '').split(',').filter(x => x === 'std' || x === 'dm');
+// Zweige wie in webtrees: alle Träger eines Familiennamens, geordnet nach Stammvätern und -müttern (Personen, deren Eltern den
+// Namen nicht tragen), darunter ihre Nachkommen. Kinder, die den Namen nicht tragen, beenden den Zweig („…“).
+// Daten: Individuals?surname=…&parents=1 (api4webtrees ab Stufe 61) für das Gerüst, je Zweig Descendants für Ehepartner und Heirat.
+const klasse = s => s === 'M' ? 'm' : s === 'F' ? 'f' : '';
+const jd = p => p && p.birth && p.birth.date && p.birth.date.jd || Infinity;
+const spanne = p => p.lifespan && !/^…?–…?$/.test(p.lifespan) ? `<small>${h(p.lifespan)}</small>` : '';
+const mensch = p => `<span class="sex ${klasse(p.sex)}" aria-hidden="true"></span><a class="p" href="${zu('person', {xref: p.xref})}">${h(p.name)}</a>${spanne(p)}`;
+
+async function traeger(b, name) {   // alle Seiten der Namensträger, mit Eltern
+  const alle = []; let seite = 1;
+  while (seite) { const d = await api('Individuals/' + b, {surname: name, parents: 1, page: seite}); if (d.ok === false) throw new Error(d.error); alle.push(...(d.data || [])); seite = d.nextPage || 0; }
+  return alle;
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    if (!(info.api >= 61)) throw new Error(t('dafür ist eine neuere Fassung von api4webtrees nötig'));
+    const b = encodeURIComponent(BAUM);
+    const namen = await api('Individuals/' + b, {surnames: 1}).then(d => (d.surnames || []).map(n => n.surname).filter(Boolean), () => []);
+    document.title = `${NAME ? t('Zweige der Familie {0}', NAME) : t('Zweige')} – ${baum.title}`;
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Zweige')}</p><h1>${NAME ? t('Zweige der Familie {0}', h(NAME)) : t('Zweige einer Familie')}</h1>
+        <p class="satz">${t('Alle Träger eines Familiennamens, geordnet nach ihren Stammeltern und deren Nachkommen.')}</p>
+        <form id="form"><input type="search" id="feld" name="name" value="${h(NAME)}" list="namen" placeholder="${t('Familienname')}" aria-label="${t('Familienname')}" autocomplete="off" required><datalist id="namen">${namen.map(n => `<option value="${h(n)}">`).join('')}</datalist>
+          <label><input type="checkbox" id="std" ${SDX.includes('std') ? 'checked' : ''}> ${t('ähnlich klingende (Russell)')}</label><label><input type="checkbox" id="dm" ${SDX.includes('dm') ? 'checked' : ''}> ${t('ähnlich klingende (Daitch-Mokotoff)')}</label>
+          <button type="submit">${t('Anzeigen')}</button></form></section>
+      <div class="inhalt" id="ergebnis" aria-live="polite">${NAME ? `<p class="melde">${t('Lädt …')}</p>` : ''}</div>`;
+    document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); const n = document.getElementById('feld').value.trim(); if (!n) return;
+      const s = ['std', 'dm'].filter(x => document.getElementById(x).checked).join(','); location.href = zu('zweige', {name: n, ...(s ? {sdx: s} : {})}); });
+    const ergebnis = document.getElementById('ergebnis');
+    if (!NAME) { document.getElementById('feld').focus(); return; }
+
+    // Namen: der gesuchte und – auf Wunsch – die ähnlich klingenden (über die phonetische Suche ermittelt)
+    const gesucht = new Set([NAME]);
+    for (const s of SDX) { const d = await api('Search/' + b, {mode: 'phonetic', lastname: NAME, soundex: s === 'std' ? 'Russell' : 'DaitchM'}).catch(() => null);
+      for (const p of d && d.individuals || []) if (p.surname) gesucht.add(p.surname); }
+    const S = new Map();
+    for (const n of gesucht) for (const p of await traeger(b, n)) S.set(p.xref, p);
+    if (!S.size) { ergebnis.innerHTML = `<p class="hinweis">${t('Niemand im Stammbaum trägt diesen Namen.')}</p>`; return; }
+    const kinder = new Map();
+    for (const p of S.values()) for (const e of new Set([p.fatherXref, p.motherXref])) if (e && S.has(e)) { if (!kinder.has(e)) kinder.set(e, []); kinder.get(e).push(p); }
+    const wurzeln = [...S.values()].filter(p => !S.has(p.fatherXref) && !S.has(p.motherXref)).sort((x, y) => jd(x) - jd(y));
+    const tiefe = (p, weg = new Set()) => weg.has(p.xref) ? 0 : 1 + Math.max(0, ...(kinder.get(p.xref) || []).map(k => tiefe(k, new Set(weg).add(p.xref))));
+    // Gerüst aus den Elternbezügen: steht sofort
+    const geruest = (p, weg = new Set()) => `<li>${mensch(p)}${(kinder.get(p.xref) || []).length && !weg.has(p.xref) ? `<ul>${kinder.get(p.xref).sort((x, y) => jd(x) - jd(y)).map(k => geruest(k, new Set(weg).add(p.xref))).join('')}</ul>` : ''}</li>`;
+    // Ausführlich aus Descendants: Ehen mit Heiratsjahr und Partner; fremde Namen beenden den Zweig
+    const voll = k => { const p = k.person; if (!p || p.private) return '';
+      if (!S.has(p.xref)) return `<li class="ende" title="${h(p.name)}"><span class="sex ${klasse(p.sex)}" aria-hidden="true"></span>… <small>${t('anderer Name')}</small></li>`;
+      const fams = k.families || [], kids = fams.flatMap(f => f.children || []);
+      return `<li>${mensch(p)}${fams.map(f => { const sp = f.spouse && !f.spouse.private ? f.spouse : null, jahr = f.marriage && f.marriage.date && f.marriage.date.year;
+        return sp || jahr ? `<span class="ehe">⚭ ${jahr ? `<a href="${zu('familie', {xref: f.xref})}">${h(jahr)}</a> ` : ''}${sp ? `<a class="${klasse(sp.sex)}" href="${zu('person', {xref: sp.xref})}">${h(sp.name)}</a>${spanne(sp)}` : ''}</span>` : ''; }).join('')}${kids.length ? `<ul>${kids.map(voll).join('')}</ul>` : ''}</li>`; };
+    ergebnis.innerHTML = `<p class="hinweis">${t(S.size === 1 ? 'Eine Person' : '{0} Personen', S.size)}${gesucht.size > 1 ? ' · ' + t('Namen: {0}', h([...gesucht].sort((x, y) => x.localeCompare(y, SPRACHE)).join(', '))) : ''} · ${t(wurzeln.length === 1 ? 'ein Zweig' : '{0} Zweige', wurzeln.length)}</p>
+      ${wurzeln.map(w => `<section class="zweig" data-x="${h(w.xref)}" data-t="${Math.min(10, tiefe(w) + 1)}"><ul>${geruest(w)}</ul></section>`).join('')}`;
+    const seher = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; seher.unobserve(e.target);
+      try { const d = await api('Descendants/' + b, {xref: e.target.dataset.x, generations: e.target.dataset.t}); const html = d && d.tree ? voll(d.tree) : '';
+        if (html) { e.target.innerHTML = `<ul>${html}</ul>`; e.target.dataset.voll = '1'; } } catch (_) { /* dann bleibt das Gerüst */ } }), {rootMargin: '600px'});
+    document.querySelectorAll('.zweig').forEach(z => seher.observe(z));
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Zweige können nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

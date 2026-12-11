@@ -83,9 +83,25 @@ main{max-width:none;padding:0 0 3rem}
 .jh tbody th{white-space:nowrap;font-family:var(--serif);font-size:1.08rem;font-weight:600;width:1%;padding-right:1.6rem}
 .jh .balken{display:flex;align-items:center;gap:.6rem}
 .jh .balken i{display:block;height:.8rem;border-radius:3px;background:var(--akzent);min-width:2px}
-.jh .balken.tod i{background:#7C858C}.jh .balken.ehe i{background:#C28E2B}
+.jh .balken.m i{background:var(--mann)}.jh .balken.f i{background:var(--frau)}.jh .balken.tod i{background:#7C858C}.jh .balken.ehe i{background:#C28E2B}
 .jh .balken span{font-variant-numeric:tabular-nums}
 .hinweis{color:var(--text2);margin:0 0 1.2rem;max-width:46rem}
+.unter{font-family:var(--serif);font-size:1.25rem;font-weight:600;margin:2rem 0 .8rem}
+.paare{display:grid;grid-template-columns:max-content 1fr;gap:.45rem 1.4rem;margin:0 0 1.4rem;max-width:60rem}
+.paare dt{color:var(--text2)}
+.paare dd{margin:0;overflow-wrap:anywhere}
+.paare dd b{font-family:var(--serif);font-size:1.08rem;font-weight:600;margin-right:.5rem}
+.jh+.reihen{margin-top:1.6rem}
+.reihen{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1.2rem 2.4rem;margin:0 0 1.4rem}
+.reihen h4{font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);font-weight:600;margin:0 0 .5rem}
+.rang{list-style:none;margin:0;padding:0}
+.rang li{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;padding:.35rem 0;border-bottom:1px solid var(--linie);align-items:baseline}
+.rang li>span:first-child{overflow-wrap:anywhere;min-width:0}
+.rang li small{color:var(--text2)}
+.rang .wert{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rang i{grid-column:1/-1;display:block;height:.3rem;border-radius:3px;background:var(--akzent);min-width:2px}
+.rang.m i{background:var(--mann)}.rang.f i{background:var(--frau)}.rang.g i{background:#7C858C}
+@media (max-width:700px){.paare{grid-template-columns:1fr;gap:.1rem}.paare dd{margin-bottom:.5rem}}
 @media (max-width:700px){.jh thead{display:none}.jh tr{display:block;padding:.5rem 0;border-bottom:1px solid var(--linie)}.jh tbody th,.jh td{display:block;border:0;padding:.15rem 0;width:auto;white-space:normal}.jh td::before{content:attr(data-t);display:block;color:var(--text2);font-size:.85rem}}
 </style>
 </head>
@@ -154,6 +170,65 @@ function jahrhunderte(e) {
     <tr><th scope="row">${z.century == null ? t('ohne Zuordnung') : t('{0} Jahrhundert', h(z.label))}</th>${reihen.map(r => `<td data-t="${t(r[1])}"><div class="balken ${r[2]}"><i style="width:${(z[r[0]] || 0) / max * 70}%"></i><span>${zahl(z[r[0]])}</span></div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
+// Schritt 2 (api4webtrees ab Stufe 61): die übrigen Zahlen des Kern-Diagramms „Statistik“ in drei Teilen.
+const dez = (n, st = 1) => new Intl.NumberFormat(LOKAL, {minimumFractionDigits: st, maximumFractionDigits: st}).format(n || 0);
+const pers = q => q && q.xref ? `<a href="${zu('person', {xref: q.xref})}">${h(q.name)}</a>${q.lifespan && !/^…–…?$/.test(q.lifespan) ? ` <small>${h(q.lifespan)}</small>` : ''}` : '';
+const fam = q => q && q.xref ? `<a href="${zu('familie', {xref: q.xref})}">${h(q.name)}</a>` : '';
+const unter = titel => `<h3 class="unter">${t(titel)}</h3>`;
+// Zeilen „Bezeichnung – Wert“; leere Werte bleiben weg.
+const paare = zeilen => { const da = zeilen.filter(z => z && z[1]); return da.length ? `<dl class="paare">${da.map(z => `<dt>${t(z[0])}</dt><dd>${z[1]}</dd>`).join('')}</dl>` : ''; };
+// Ein Ereignis (frühestes, spätestes): Datum und, soweit sichtbar, wen es betrifft.
+const ereignis = e => e ? `<b>${h(e.date || e.year || '')}</b>${[pers(e.person), fam(e.family)].filter(Boolean).join(' · ') || `<small>${t('nicht öffentlich')}</small>`}` : '';
+// Ein Altersrekord: Alter als Text des Kerns und die Person.
+const rekord = e => e ? `<b>${h(e.age)}</b>${[pers(e.person), e.family ? fam(e.family) : ''].filter(Boolean).join(' · ') || `<small>${t('nicht öffentlich')}</small>`}` : '';
+// Rangliste mit Balken: eintraege = [{html, wert (Text), zahl (für den Balken)}]
+const rang = (titel, eintraege, art = '') => { if (!eintraege || !eintraege.length) return ''; const max = Math.max(1, ...eintraege.map(e => e.zahl || 0));
+  return `<div><h4>${t(titel)}</h4><ol class="rang ${art}">${eintraege.map(e => `<li><span>${e.html}</span><span class="wert">${e.wert}</span><i style="width:${(e.zahl || 0) / max * 100}%"></i></li>`).join('')}</ol></div>`; };
+// Tabelle je Jahrhundert mit Balken: spalten = [[Feld, Überschrift, Balkenart]], Werte mit einer Nachkommastelle
+const jeJh = (zeilen, spalten, st = 1) => { if (!zeilen || !zeilen.length) return ''; const max = Math.max(1, ...zeilen.flatMap(z => spalten.map(c => z[c[0]] || 0)));
+  return `<table class="jh"><thead><tr><th>${t('Jahrhundert')}</th>${spalten.map(c => `<th>${t(c[1])}</th>`).join('')}</tr></thead><tbody>${zeilen.map(z => `
+    <tr><th scope="row">${z.century == null ? t('ohne Zuordnung') : t('{0} Jahrhundert', h(z.label))}</th>${spalten.map(c => `<td data-t="${t(c[1])}"><div class="balken ${c[2]}"><i style="width:${(z[c[0]] || 0) / max * 70}%"></i><span>${z[c[0]] ? dez(z[c[0]], st) : '–'}</span></div></td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+const namenR = liste => (liste || []).map(e => ({html: h(e.name), wert: zahl(e.count), zahl: e.count}));
+const orteR = liste => (liste || []).map(e => ({html: h(e.short || e.name), wert: zahl(e.count), zahl: e.count}));
+const alteR = liste => (liste || []).map(e => ({html: pers(e.person) || t('nicht öffentlich'), wert: h(e.age), zahl: e.days}));
+
+function personenMehr(d) {
+  const e = d.events || {}, l = d.lifespan || {}, a = l.average || {}, o = d.oldest || {}, ol = d.oldestLiving, n = d.names || {}, c = n.commonGiven || {};
+  return `${unter('Erste und letzte Ereignisse')}
+    ${paare([['Früheste Geburt', ereignis(e.firstBirth)], ['Späteste Geburt', ereignis(e.lastBirth)], ['Frühester Todesfall', ereignis(e.firstDeath)], ['Spätester Todesfall', ereignis(e.lastDeath)]])}
+    ${unter('Lebensalter')}
+    <ul class="kacheln">${a.all ? kachel(h(a.all.age), 'Lebensalter im Schnitt') : ''}${a.males ? kachel(h(a.males.age), 'Männer im Schnitt') : ''}${a.females ? kachel(h(a.females.age), 'Frauen im Schnitt') : ''}</ul>
+    ${jeJh(l.byCentury, [['males', 'Männer (Jahre)', 'm'], ['females', 'Frauen (Jahre)', 'f'], ['average', 'Alle (Jahre)', 'tod']])}
+    ${o.males || o.females ? `${unter('Die Ältesten')}<div class="reihen">${rang('Männer', alteR(o.males), 'm')}${rang('Frauen', alteR(o.females), 'f')}</div>` : ''}
+    ${ol && ((ol.males || []).length || (ol.females || []).length) ? `${unter('Die ältesten Lebenden')}<div class="reihen">${rang('Männer', alteR(ol.males), 'm')}${rang('Frauen', alteR(ol.females), 'f')}</div>` : ''}
+    ${unter('Namen')}
+    <ul class="kacheln">${kachel(n.surnames, ['Familienname', 'Familiennamen'])}${kachel(n.givenNames, ['Vorname', 'Vornamen'])}</ul>
+    <div class="reihen">${rang('Häufigste Vornamen', namenR(c.all))}${rang('Häufigste Vornamen der Männer', namenR(c.males), 'm')}${rang('Häufigste Vornamen der Frauen', namenR(c.females), 'f')}</div>`;
+}
+function familienMehr(d) {
+  const e = d.events || {}, m = d.marriageAge || {}, pa = d.parentAge || {}, k = d.children || {};
+  return `${unter('Erste und letzte Ereignisse')}
+    ${paare([['Früheste Heirat', ereignis(e.firstMarriage)], ['Späteste Heirat', ereignis(e.lastMarriage)], ['Früheste Scheidung', ereignis(e.firstDivorce)], ['Späteste Scheidung', ereignis(e.lastDivorce)]])}
+    ${unter('Alter bei der Heirat')}
+    ${paare([['Jüngster Ehemann', rekord(m.youngestMale)], ['Jüngste Ehefrau', rekord(m.youngestFemale)], ['Ältester Ehemann', rekord(m.oldestMale)], ['Älteste Ehefrau', rekord(m.oldestFemale)]])}
+    ${jeJh(m.byCentury, [['males', 'Männer (Jahre)', 'm'], ['females', 'Frauen (Jahre)', 'f'], ['average', 'Alle (Jahre)', 'tod']])}
+    ${(x => x ? unter('Alter der Eltern bei der Geburt eines Kindes') + x : '')(paare([['Jüngster Vater', rekord(pa.youngestFather)], ['Jüngste Mutter', rekord(pa.youngestMother)], ['Ältester Vater', rekord(pa.oldestFather)], ['Älteste Mutter', rekord(pa.oldestMother)]]))}
+    ${unter('Kinder')}
+    ${jeJh(k.byCentury, [['average', 'Kinder je Familie im Schnitt', '']], 2)}
+    <div class="reihen">${rang('Familien nach Zahl der Kinder', (k.distribution || []).map(x => ({html: t(!x.children ? 'keine Kinder' : x.children === 1 ? 'ein Kind' : '{0} Kinder', x.children), wert: zahl(x.families), zahl: x.families})), 'g')}
+      ${rang('Die größten Familien', (k.largestFamilies || []).map(x => ({html: fam(x.family) || t('nicht öffentlich'), wert: t(x.children === 1 ? 'ein Kind' : '{0} Kinder', x.children), zahl: x.children})))}
+      ${rang('Größter Altersabstand zwischen Geschwistern', (k.siblingGaps || []).map(x => ({html: [pers(x.older), pers(x.younger)].filter(Boolean).join(' – ') || fam(x.family) || t('nicht öffentlich'), wert: h(x.age), zahl: 0})), 'g')}</div>`;
+}
+function sonstigesMehr(d, summen) {
+  const e = d.events || {}, w = d.withSources || {}, o = d.places || {}, p = summen.individuals || {}, f = summen.families || {};
+  return `<section class="block"><h2 class="abschn">${t('Weitere Zahlen')}</h2>
+    <ul class="kacheln">${kachel(e.total, ['Ereignis insgesamt', 'Ereignisse insgesamt'])}${kachel(w.individuals, ['Person mit Quelle', 'Personen mit Quellen'], prozent(w.individuals, p.total))}${kachel(w.families, ['Familie mit Quelle', 'Familien mit Quellen'], prozent(w.families, f.total))}</ul>
+    ${paare([['Frühestes Ereignis', e.first ? `<small>${h(e.first.label || '')}</small> ${ereignis(e.first)}` : ''], ['Spätestes Ereignis', e.last ? `<small>${h(e.last.label || '')}</small> ${ereignis(e.last)}` : '']])}
+    <div class="reihen">${rang('Medien nach Art', (d.mediaByType || []).map(x => ({html: h(x.label), wert: zahl(x.count), zahl: x.count})), 'g')}${rang('Länder', orteR(o.countries), 'g')}</div>
+    ${unter('Häufigste Orte')}
+    <div class="reihen">${rang('Geburtsorte', orteR(o.births))}${rang('Sterbeorte', orteR(o.deaths), 'g')}${rang('Heiratsorte', orteR(o.marriages), 'f')}</div></section>`;
+}
+
 (async () => {
   try {
     const info = await api('Info');
@@ -165,6 +240,9 @@ function jahrhunderte(e) {
     const d = await api('Statistics/' + encodeURIComponent(BAUM));
     if (d.ok === false || d.error) throw new Error(d.error);
     const p = d.individuals || {}, e = d.events || {}, f = d.families || {}, r = d.records || {};
+    // Die drei Teile von Schritt 2; fehlt einer (ältere Schnittstelle, Fehler), bleibt sein Abschnitt bei den Summen.
+    // Die Seite wartet nicht auf sie: Die Summen stehen sofort, jeder Teil wird eingesetzt, sobald er da ist (auf großen Bäumen kann einer lange brauchen).
+    const teil = async name => { if (!(info.api >= 61)) return null; try { const x = await api('Statistics/' + encodeURIComponent(BAUM), {part: name}); return x && x.ok !== false && !x.error && x.part === name ? x : null; } catch (_) { return null; } };
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Statistik')}</p><h1>${t('Der Stammbaum in Zahlen')}</h1>
         <p class="satz">${t('Gezählt ist der ganze Stammbaum, auch was nicht öffentlich gezeigt wird.')}</p></section>
@@ -172,16 +250,21 @@ function jahrhunderte(e) {
         <section class="block"><h2 class="abschn">${t('Personen')}</h2>
           <ul class="kacheln">${kachel(p.total, ['Person', 'Personen'], '', frei('register') ? zu('register') : '')}${kachel(p.males, ['Mann', 'Männer'])}${kachel(p.females, ['Frau', 'Frauen'])}${p.unknown ? kachel(p.unknown, 'Geschlecht unbekannt') : ''}${kachel(p.living, 'lebend')}${kachel(p.deceased, 'verstorben')}</ul>
           ${anteil([[p.males, 'Männer', 'f-m'], [p.females, 'Frauen', 'f-f'], [p.unknown, 'Geschlecht unbekannt', 'f-u']], 'Geschlecht')}
-          ${anteil([[p.living, 'lebend', 'f-l'], [p.deceased, 'verstorben', 'f-t']], 'Lebende und Verstorbene')}</section>
+          ${anteil([[p.living, 'lebend', 'f-l'], [p.deceased, 'verstorben', 'f-t']], 'Lebende und Verstorbene')}
+          <div id="mehr-p"></div></section>
         <section class="block"><h2 class="abschn">${t('Ereignisse')}</h2>
           <ul class="kacheln">${kachel(e.births, ['Geburt', 'Geburten'])}${kachel(e.deaths, ['Todesfall', 'Todesfälle'])}${kachel(e.marriages, ['Heirat', 'Heiraten'])}${kachel(e.divorces, ['Scheidung', 'Scheidungen'])}</ul>
           <p class="hinweis">${t('Gezählt sind Ereignisse mit Datum.')}</p>
           ${jahrhunderte(e)}</section>
         <section class="block"><h2 class="abschn">${t('Familien')}</h2>
-          <ul class="kacheln">${kachel(f.total, ['Familie', 'Familien'], '', info.api >= 56 && frei('familien') ? zu('familien') : '')}${kachel(f.withoutChildren, ['Familie ohne Kinder', 'Familien ohne Kinder'], prozent(f.withoutChildren, f.total))}${kachel(new Intl.NumberFormat(LOKAL, {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(f.averageChildren || 0), 'Kinder je Familie im Schnitt')}</ul></section>
+          <ul class="kacheln">${kachel(f.total, ['Familie', 'Familien'], '', info.api >= 56 && frei('familien') ? zu('familien') : '')}${kachel(f.withoutChildren, ['Familie ohne Kinder', 'Familien ohne Kinder'], prozent(f.withoutChildren, f.total))}${kachel(new Intl.NumberFormat(LOKAL, {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(f.averageChildren || 0), 'Kinder je Familie im Schnitt')}</ul>
+          <div id="mehr-f"></div></section>
         <section class="block"><h2 class="abschn">${t('Datensätze')}</h2>
           <ul class="kacheln">${kachel(r.total, ['Datensatz insgesamt', 'Datensätze insgesamt'])}${kachel(r.sources, ['Quelle', 'Quellen'], '', frei('quellen') ? zu('quellen') : '')}${kachel(r.notes, ['Gemeinsame Notiz', 'Gemeinsame Notizen'], '', info.api >= 57 && frei('notizen') ? zu('notizen') : '')}${kachel(r.repositories, ['Archiv', 'Archive'], '', frei('archive') ? zu('archive') : '')}${kachel(r.media, ['Medienobjekt', 'Medien'], '', frei('bilder') ? zu('bilder') : '')}${kachel(r.places, ['Ort', 'Orte'], '', frei('orte') ? zu('orte') : '')}</ul></section>
+        <div id="mehr-s"></div>
       </div>`;
+    const setze = (id, name, male) => teil(name).then(x => { const el = document.getElementById(id); if (!el) return; try { el.outerHTML = x ? male(x) : ''; } catch (_) { el.remove(); } });
+    setze('mehr-p', 'individuals', personenMehr); setze('mehr-f', 'families', familienMehr); setze('mehr-s', 'other', x => sonstigesMehr(x, d));
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Statistik kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

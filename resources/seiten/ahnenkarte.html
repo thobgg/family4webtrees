@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karte der Vorfahren – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Karte der Vorfahren */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.wahl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.95rem;margin-top:1.1rem}
+.wahl a,.wahl b{border:1px solid currentColor;border-radius:999px;padding:.15rem .8rem;color:inherit;opacity:.75}
+.wahl b{opacity:1;background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl a:hover{opacity:1;text-decoration:none}
+.akarte{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:1.5rem;align-items:start}
+@media (max-width:900px){.akarte{grid-template-columns:1fr}}
+#karte{height:min(70vh,640px);min-height:320px;border-radius:8px;border:1px solid var(--linie);z-index:0}
+.aliste{list-style:none;margin:0;padding:0;max-height:min(70vh,640px);overflow:auto}
+@media (max-width:900px){.aliste{max-height:none}}
+.aliste li{display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:.1rem .6rem;padding:.5rem .3rem;border-bottom:1px solid var(--linie)}
+.aliste .nr{grid-row:1/3;align-self:start;width:2rem;height:2rem;border-radius:50%;color:#fff;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;font-family:inherit}
+.aliste .nr[disabled]{background:none!important;color:var(--text2);border:1px dashed var(--linie);cursor:default}
+.aliste a{font-weight:600;overflow-wrap:anywhere}
+.aliste .wo{grid-column:2;color:var(--text2);font-size:.9rem;overflow-wrap:anywhere}
+.aliste li.an{background:color-mix(in srgb,var(--akzent) 10%,transparent)}
+.legende{display:flex;gap:.4rem 1.1rem;flex-wrap:wrap;color:var(--text2);font-size:.9rem;margin:.8rem 0 0}
+.legende i{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;margin-right:.35rem;vertical-align:-.05em}
+.hinweis{color:var(--text2);margin:0 0 1.2rem}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+// Statistik (api4webtrees ab Stufe 59, Schritt 1): Summen und Verteilung je Jahrhundert. Gezählt wird wie in webtrees
+// der ganze Stammbaum, auch Datensätze, die dieser Benutzer nicht sieht.
+const zahl = n => new Intl.NumberFormat(LOKAL).format(n || 0);
+const prozent = (n, von) => von ? new Intl.NumberFormat(LOKAL, {style: 'percent', maximumFractionDigits: 1}).format(n / von) : '';
+const frei = s => !(F4W && F4W.seiten[s] === null);
+
+var XREF = q.get('xref') || '';
+const GEN = Math.min(10, Math.max(2, +(q.get('gen') || 4)));   // Generationen einschließlich der Ausgangsperson; Vorgabe 4 wie im Kern
+// Karte der Vorfahren wie in webtrees: Geburtsorte der Vorfahren, je Generation eine Farbe, Linien vom Kind zu den Eltern.
+// Koordinaten liefert Pedigree an birth.place (api4webtrees ab Stufe 61).
+const FARBEN = ['#A8442B', '#2F6F8F', '#5B8C3A', '#B07A1E', '#7A4E9B', '#2E8B7A', '#B24A76', '#4F5D75', '#8A6A3A', '#3D7A3D'];
+const gen = n => Math.floor(Math.log2(n));
+const rolle = n => n === 1 ? '' : gen(n) === 1 ? t(n % 2 ? 'Mutter' : 'Vater') : gen(n) === 2 ? t(n % 2 ? 'Großmutter' : 'Großvater') : t('{0}. Generation', gen(n) + 1);
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    if (!XREF) throw new Error(t('keine Person angegeben'));
+    const d = await api('Pedigree/' + encodeURIComponent(BAUM), {xref: XREF, generations: GEN});
+    if (!d || d.ok === false || !d.ancestors) throw new Error(d && d.error === 'private' ? t('nicht öffentlich') : d && d.error || t('keine Daten'));
+    const ahnen = d.ancestors.filter(a => a.person && !a.person.private).sort((x, y) => x.n - y.n), wer = ahnen.find(a => a.n === 1);
+    const ort = a => a.person.birth && a.person.birth.place || null, hat = a => { const o = ort(a); return !!o && o.lat != null && o.lng != null; };
+    const mit = ahnen.filter(hat);
+    document.title = `${t('Karte der Vorfahren von {0}', wer ? wer.person.name : XREF)} – ${baum.title}`;
+    const frei = s => !(F4W && F4W.seiten[s] === null);
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Karte der Vorfahren')}</p><h1>${wer ? `<a href="${zu('person', {xref: XREF})}" style="color:inherit">${h(wer.person.name)}</a>` : h(XREF)}</h1>
+        <p class="satz">${t('Wo die Vorfahren geboren wurden – je Generation eine Farbe, Linien führen vom Kind zu den Eltern.')}</p>
+        <div class="wahl"><span>${t('Generationen:')}</span>${[2, 3, 4, 5, 6, 8, 10].map(g => g === GEN ? `<b>${g}</b>` : `<a href="${zu('ahnenkarte', {xref: XREF, gen: g})}">${g}</a>`).join('')}
+          ${frei('tafel') ? `<a href="${zu('tafel', {xref: XREF})}">${t('Ahnentafel')}</a>` : ''}${frei('faecher') ? `<a href="${zu('faecher', {xref: XREF})}">${t('Fächer')}</a>` : ''}</div></section>
+      <div class="inhalt">
+        <p class="hinweis">${t('{0} von {1} Personen mit bekanntem Geburtsort auf der Karte.', mit.length, ahnen.length)}</p>
+        <div class="akarte"><div>${mit.length ? `<div id="karte" role="img" aria-label="${t('Karte der Vorfahren')}"></div>
+            <p class="legende">${[...new Set(mit.map(a => gen(a.n)))].map(g => `<span><i style="background:${FARBEN[g % FARBEN.length]}"></i>${g === 0 ? t('Ausgangsperson') : t('{0}. Generation', g + 1)}</span>`).join('')}</p>` : `<p class="hinweis">${t('Für keinen der Vorfahren ist ein Geburtsort mit Koordinaten bekannt.')}</p>`}</div>
+          <ol class="aliste">${ahnen.map(a => { const o = ort(a); return `<li data-n="${a.n}"><button type="button" class="nr" ${hat(a) ? `style="background:${FARBEN[gen(a.n) % FARBEN.length]}" title="${t('Auf der Karte zeigen')}"` : `disabled title="${t('Ort ohne Koordinaten')}"`}>${a.n}</button>
+            <span><a href="${zu('person', {xref: a.person.xref})}">${h(a.person.name)}</a>${a.person.lifespan ? ` <small style="color:var(--text2)">${h(a.person.lifespan)}</small>` : ''}</span>
+            <span class="wo">${[rolle(a.n), o && (o.short || o.name) ? '* ' + h(o.short || o.name) : t('Geburtsort unbekannt')].filter(Boolean).join(' · ')}</span></li>`; }).join('')}</ol></div>
+      </div>`;
+    if (!mit.length || !window.L) return;
+    const karte = L.map('karte', {scrollWheelZoom: false});
+    f4wKachel(L, 17).addTo(karte);
+    const nach = new Map(mit.map(a => [a.n, a])), punkt = a => [ort(a).lat, ort(a).lng], marken = new Map();
+    const pts = mit.map(punkt);   // Ausschnitt zuerst: Leaflet zeichnet erst, wenn die Karte einen Ausschnitt hat
+    pts.length > 1 ? karte.fitBounds(pts, {padding: [40, 40], maxZoom: 12}) : karte.setView(pts[0], 10);
+    for (const a of mit) { const k = nach.get(Math.floor(a.n / 2)); if (a.n > 1 && k) L.polyline([punkt(k), punkt(a)], {color: FARBEN[gen(a.n) % FARBEN.length], weight: 2, opacity: .6}).addTo(karte); }
+    // Mehrere Personen am selben Ort: Marken leicht versetzen, damit jede anklickbar bleibt
+    const belegt = new Map();
+    for (const a of [...mit].sort((x, y) => y.n - x.n)) {
+      const schl = punkt(a).join(','), i = belegt.get(schl) || 0; belegt.set(schl, i + 1);
+      const m = L.circleMarker(punkt(a), {radius: a.n === 1 ? 10 : 7 + Math.min(i, 6) * 2.5, color: '#fff', weight: 2, fillColor: FARBEN[gen(a.n) % FARBEN.length], fillOpacity: i ? .55 : .95})
+        .bindPopup(`<b>${h(a.person.name)}</b>${a.person.lifespan ? '<br>' + h(a.person.lifespan) : ''}<br>${[rolle(a.n), '* ' + h(ort(a).short || ort(a).name)].filter(Boolean).join(' · ')}<br><a href="${zu('person', {xref: a.person.xref})}">${t('Zur Person')}</a>`).addTo(karte);
+      if (i) m.bringToBack();
+      m.on('click', () => { document.querySelectorAll('.aliste li.an').forEach(e => e.classList.remove('an')); const li = document.querySelector(`.aliste li[data-n="${a.n}"]`); if (li) { li.classList.add('an'); li.scrollIntoView({block: 'nearest'}); } });
+      marken.set(a.n, m);
+    }
+    document.querySelectorAll('.aliste .nr:not([disabled])').forEach(k => k.addEventListener('click', () => { const m = marken.get(+k.closest('li').dataset.n); if (!m) return;
+      document.querySelectorAll('.aliste li.an').forEach(e => e.classList.remove('an')); k.closest('li').classList.add('an'); karte.panTo(m.getLatLng()); m.openPopup(); }));
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Karte kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

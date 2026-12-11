@@ -97,6 +97,7 @@ main{max-width:none;padding:0 0 3rem}
 .stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
 
 .auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
+.auftakt .weiter a+a{margin-left:1.4rem}
 .stil-b .auftakt .weiter a{color:#E3A08C}
 </style>
 </head>
@@ -113,6 +114,7 @@ main{max-width:none;padding:0 0 3rem}
 
 <script src="texte.js"></script>
 <script>
+let ZWEIGE = false;
 'use strict';
 const q = new URLSearchParams(location.search);
 const F4W = window.F4W || null;
@@ -167,7 +169,7 @@ function zeige(leute, baum, mitFamilien) {
       <h1>${t('Personen')}</h1>
       <p class="satz">${t('{0} Personen mit {1} Familiennamen.', leute.length, familien.size)}${verborgen > 0 ? ' ' + t('Weitere {0} sind aus Gründen des Datenschutzes nicht öffentlich.', verborgen) : ''}</p>
       <input id="filter" type="search" placeholder="${t('Name oder Jahr eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">
-      ${mitFamilien ? `<p class="weiter"><a href="${zu('familien')}">${t('Familien →')}</a></p>` : ''}
+      ${mitFamilien || ZWEIGE ? `<p class="weiter">${mitFamilien ? `<a href="${zu('familien')}">${t('Familien →')}</a>` : ''}${ZWEIGE ? `<a href="${zu('zweige')}">${t('Zweige →')}</a>` : ''}</p>` : ''}
     </section>
     <nav class="leiste" aria-label="${t('Anfangsbuchstaben')}">${[...buchstaben.keys()].map(b => `<a href="#b-${h(b)}">${h(b)}</a>`).join('')}</nav>
     <div class="blatt" id="liste">${teile}<p class="nichts" id="nichts" hidden>${t('Niemand gefunden.')}</p></div>`;
@@ -205,7 +207,7 @@ function zeigeGross(namen, gesamt, baum, mitFamilien) {
       <h1>${t('Personen')}</h1>
       <p class="satz">${t('{0} Personen mit {1} Familiennamen.', zahl(gesamt), zahl(namen.length))}${verborgen > 0 ? ' ' + t('Weitere {0} sind aus Gründen des Datenschutzes nicht öffentlich.', zahl(verborgen)) : ''} ${t('Ein Klick auf einen Namen zeigt die Personen.')}</p>
       <input id="filter" type="search" placeholder="${t('Name eingeben')}" aria-label="${t('Person suchen')}" autocomplete="off">
-      ${mitFamilien ? `<p class="weiter"><a href="${zu('familien')}">${t('Familien →')}</a></p>` : ''}
+      ${mitFamilien || ZWEIGE ? `<p class="weiter">${mitFamilien ? `<a href="${zu('familien')}">${t('Familien →')}</a>` : ''}${ZWEIGE ? `<a href="${zu('zweige')}">${t('Zweige →')}</a>` : ''}</p>` : ''}
     </section>
     <nav class="leiste" id="leiste" aria-label="${t('Anfangsbuchstaben')}">${[...buchstaben.keys()].map(b => `<a href="#b-${h(b)}">${h(b)}</a>`).join('')}</nav>
     <div class="blatt" id="liste">${teile}</div>
@@ -249,6 +251,7 @@ function zeigeGross(namen, gesamt, baum, mitFamilien) {
     const baum = (info.trees || []).find(t => t.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
     // Die Liste kommt in Seiten zu 50; verborgene Personen fehlen darin, die Seiten sind deshalb ungleich voll.
+    ZWEIGE = !!(info.api >= 61 && F4W && F4W.seiten.zweige);   // Zweige: api4webtrees ab Stufe 61, und nur wenn webtrees die Liste freigibt
     const mitFamilien = info.api >= 56 && F4W && F4W.seiten.familien;   // Familienliste: api4webtrees ab Stufe 56
     const namen = await api('Individuals/' + encodeURIComponent(BAUM), {surnames: 1});
     if (namen.total > GRENZE) { zeigeGross(namen.surnames || [], namen.total, baum, mitFamilien); return; }

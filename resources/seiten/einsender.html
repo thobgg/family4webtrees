@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einsender – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Archivliste */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.aliste{list-style:none;margin:0;padding:0}
+.aliste li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,18rem) 7.5rem;gap:1.5rem;padding:.75rem 0;border-bottom:1px solid var(--linie);align-items:baseline}
+.aliste li[hidden]{display:none}
+.aliste .name{font-family:var(--serif);font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
+.aliste .ort{color:var(--text2);font-size:.92rem;overflow-wrap:anywhere;white-space:pre-line}
+.aliste .zahl{text-align:right;color:var(--text2);font-size:.92rem;white-space:nowrap}
+@media (max-width:760px){.aliste li{grid-template-columns:1fr}.aliste .zahl{text-align:left}}
+/* Einsender */
+.steck{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.4rem 1.4rem;margin:0 0 2rem}
+.steck dt{color:var(--text2);font-size:.92rem}
+.steck dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.block{margin:0 0 2.4rem}
+.reihe{list-style:none;margin:0;padding:0;columns:18rem;column-gap:2rem}
+.reihe li{padding:.25rem 0;break-inside:avoid;overflow-wrap:anywhere}
+.reihe small{color:var(--text2);margin-left:.3rem}
+.hinweis{color:var(--text2);margin:0 0 2rem}
+.treffer{color:var(--text2);margin:0 0 1rem}
+.auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
+.stil-b .auftakt .weiter a{color:#E3A08C}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+// Einsender (SUBM) wie in webtrees: Liste und Einzelseite (api4webtrees ab Stufe 61). webtrees hält Einsender von Haus aus
+// vertraulich; wer sie nicht sehen darf, bekommt eine leere Liste.
+const EX = q.get('xref') || '';
+const link = (u) => /^https?:\/\//i.test(u) ? `<a href="${h(u)}" rel="noopener noreferrer">${h(u)}</a>` : h(u);
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    if (!(info.api >= 61)) throw new Error(t('dafür ist eine neuere Fassung von api4webtrees nötig'));
+    const b = encodeURIComponent(BAUM);
+    if (EX) {
+      const d = await api('Submitter/' + b, {xref: EX});
+      if (!d || d.ok === false || !d.xref) throw new Error(d && d.error === 'private' ? t('nicht öffentlich') : d && d.error || t('keine Daten'));
+      document.title = `${d.name || d.xref} – ${baum.title}`;
+      const zeilen = [['Anschrift', d.address && h(d.address)], ['Telefon', d.phone && h(d.phone)], ['E-Mail', d.email && `<a href="mailto:${h(d.email)}">${h(d.email)}</a>`], ['Internet', d.www && link(d.www)]].filter(z => z[1]);
+      const notiz = n => typeof n === 'string' ? n : n && (n.text || n.value || n.title) || '';
+      const pers = p => p.private ? '' : `<li><a href="${zu('person', {xref: p.xref})}">${h(p.name)}</a>${p.lifespan ? `<small>${h(p.lifespan)}</small>` : ''}</li>`;
+      const fam = f => `<li><a href="${zu('familie', {xref: f.xref})}">${h(f.name || f.xref)}</a></li>`;
+      document.getElementById('inhalt').innerHTML = `
+        <section class="auftakt"><p class="ober">${t('Einsender')}</p><h1>${h(d.name || d.xref)}</h1>
+          <p class="weiter"><a href="${zu('einsender')}">${t('Alle Einsender →')}</a></p></section>
+        <div class="inhalt">
+          ${zeilen.length ? `<dl class="steck">${zeilen.map(z => `<dt>${t(z[0])}</dt><dd>${z[1]}</dd>`).join('')}</dl>` : ''}
+          ${(d.notes || []).map(notiz).filter(Boolean).length ? `<section class="block"><h2 class="abschn">${t('Notizen')}</h2>${d.notes.map(notiz).filter(Boolean).map(n => `<p>${h(n).replace(/\n/g, '<br>')}</p>`).join('')}</section>` : ''}
+          ${(d.individuals || []).length ? `<section class="block"><h2 class="abschn">${t(d.moreIndividuals ? 'Personen (die ersten {0})' : 'Personen ({0})', d.individuals.length)}</h2><ul class="reihe">${d.individuals.map(pers).join('')}</ul></section>` : ''}
+          ${(d.families || []).length ? `<section class="block"><h2 class="abschn">${t(d.moreFamilies ? 'Familien (die ersten {0})' : 'Familien ({0})', d.families.length)}</h2><ul class="reihe">${d.families.map(fam).join('')}</ul></section>` : ''}
+          ${!zeilen.length && !(d.notes || []).length && !(d.individuals || []).length && !(d.families || []).length ? `<p class="hinweis">${t('Zu diesem Einsender ist nichts weiter eingetragen.')}</p>` : ''}
+        </div>`;
+      return;
+    }
+    const d = await api('Submitters/' + b);
+    if (!d || d.ok === false) throw new Error(d && d.error || t('keine Daten'));
+    const liste = (d.submitters || []).slice().sort((x, y) => (x.name || '').localeCompare(y.name || '', LOKAL));
+    document.title = `${t('Einsender')} – ${baum.title}`;
+    document.getElementById('inhalt').innerHTML = `
+      <section class="auftakt"><p class="ober">${t('Einsender')}</p><h1>${t('Wer die Daten beigetragen hat')}</h1>
+        <p class="satz">${liste.length ? t(liste.length === 1 ? 'Ein Einsender.' : '{0} Einsender.', liste.length) : t('Für Sie sind in diesem Stammbaum keine Einsender sichtbar.')}</p></section>
+      <div class="inhalt"><ul class="aliste">${liste.map(e => `<li><a class="name" href="${zu('einsender', {xref: e.xref})}">${h(e.name || e.xref)}</a><span class="ort">${h(e.address || '')}</span><span class="zahl"></span></li>`).join('')}</ul></div>`;
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Einsender können nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

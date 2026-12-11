@@ -264,7 +264,7 @@ function zeige(d, baumTitel) {
 
   const breit = Math.round(vb[2] * (TIEFE <= 4 ? 1.5 : TIEFE === 5 ? 1.25 : 1));   // kleine Fächer größer zeichnen; große nutzen die Fensterbreite
   const frei = s => !(F4W && F4W.seiten[s] === null);
-  const tafeln = [['tafel', 'Vorfahren'], ['nachkommen', 'Nachkommen'], ['sanduhr', 'Sanduhr'], ['beziehung', 'Beziehungen']].filter(([s]) => frei(s)).map(([s, n]) => `<a href="${zu(s, {xref: XREF})}">${t(n)}</a>`).join('');
+  const tafeln = [['tafel', 'Vorfahren'], ['nachkommen', 'Nachkommen'], ['sanduhr', 'Sanduhr'], ['beziehung', 'Beziehungen'], ['familienbuch', 'Familienbuch'], ['interaktiv', 'Interaktiver Baum']].filter(([s]) => frei(s)).map(([s, n]) => `<a href="${zu(s, {xref: XREF})}">${t(n)}</a>`).join('');
   const wahl = (liste, jetzt, ziel) => liste.map(([w, n]) => w === jetzt ? `<b>${n}</b>` : `<a href="${ziel(w)}">${n}</a>`).join('');
   document.getElementById('inhalt').innerHTML = `
     <section class="auftakt"><p class="ober">${t('Fächer')}</p><h1>${t('Vorfahren von {0}', h(wurzel.name))}</h1>

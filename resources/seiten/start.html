@@ -46,6 +46,12 @@ main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
 .karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
 .karte h3:first-of-type{margin-top:0}
+/* Texte des Verwalters: HTML-Blöcke und Neuigkeiten aus webtrees */
+.s-text p,.s-neues p{margin:0 0 .8rem;overflow-wrap:anywhere}
+.s-text p:last-child,.s-neues article:last-child p:last-child{margin-bottom:0}
+.s-neues article+article{border-top:1px solid var(--linie);margin-top:1.1rem;padding-top:1.1rem}
+.s-neues h3{font-family:var(--serif);font-size:1.15rem;letter-spacing:0;text-transform:none;color:var(--text);margin:0 0 .2rem}
+.s-neues .wann{color:var(--text2);font-size:.9rem;margin:0 0 .6rem}
 
 /* Startseite */
 .auftakt{padding:2.2rem 0 2rem;text-align:center}
@@ -179,7 +185,20 @@ function mensch(p, zeile) {
   return `<a class="mensch" href="${seite(p.xref)}">${bild}<span><span class="name">${h(p.name)}</span><span class="jahre">${h(zeile)}</span></span></a>`;
 }
 
-function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, statistik) {
+// Neuigkeiten und HTML-Blöcke: Der Verwalter schreibt sie in webtrees als HTML. Hier kommt nur der Text auf die Seite, in Absätzen;
+// Auszeichnungen, Verweise und Bilder der Vorlage entfallen (kein fremdes HTML in der Seite).
+const absaetze = html => { const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  doc.body.querySelectorAll('script,style').forEach(e => e.remove());
+  doc.body.querySelectorAll('br').forEach(e => e.replaceWith('\n'));
+  doc.body.querySelectorAll('li').forEach(e => e.prepend('• '));
+  doc.body.querySelectorAll('li').forEach(e => e.append('\n'));
+  doc.body.querySelectorAll('p,div,ul,ol,h1,h2,h3,h4,h5,h6,blockquote,table').forEach(e => e.append('\n\n'));
+  return doc.body.textContent.split(/\n\s*\n/).map(a => a.trim()).filter(Boolean); };
+function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, statistik, berichte, heim) {
+  const text = html => absaetze(html).map(a => `<p>${h(a).replace(/\n/g, '<br>')}</p>`).join('');
+  const blockHtml = wo => (heim.htmlBlocks || []).filter(x => x.location === wo && (x.title || absaetze(x.html).length)).map(x => `<section class="karte s-text">${x.title ? `<h2>${h(x.title)}</h2>` : ''}${text(x.html)}</section>`).join('');
+  const neues = (heim.news || []).length ? `<section class="karte s-neues"><h2>${t('Neuigkeiten')}</h2>${heim.news.map(n => `<article><h3>${h(absaetze(n.subject).join(' '))}</h3>${n.updated ? `<p class="wann">${h(new Date(n.updated).toLocaleDateString(LOKAL, {day: 'numeric', month: 'long', year: 'numeric'}))}</p>` : ''}${text(n.body)}</article>`).join('')}</section>` : '';
+
   document.title = baum.title;
   document.getElementById('marke').textContent = baum.title;
   const nachGroesse = [...orte].sort((a, b) => b.individuals - a.individuals);
@@ -215,6 +234,8 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
         ${quellen ? `<li>${F4W && F4W.seiten.quellen === null ? '' : `<a href="${zu('quellen')}">`}<b>${zahl(quellen)}</b> ${t(quellen === 1 ? 'Quelle' : 'Quellen')}${F4W && F4W.seiten.quellen === null ? '' : '</a>'}</li>` : ''}
         ${notizen ? `<li><a href="${zu('notizen')}"><b>${zahl(notizen)}</b> ${t(notizen === 1 ? 'Notiz' : 'Notizen')}</a></li>` : ''}
         ${statistik ? `<li><a href="${zu('statistik')}"><b aria-hidden="true">→</b> ${t('Statistik')}</a></li>` : ''}
+        ${berichte ? `<li><a href="${zu('berichte')}"><b aria-hidden="true">→</b> ${t('Berichte')}</a></li>` : ''}
+        ${heim.geschichten ? `<li><a href="${zu('geschichten')}"><b aria-hidden="true">→</b> ${t('Geschichten')}</a></li>` : ''}
       </ul>
       <div class="suche" role="search">
         <input id="suchfeld" type="search" placeholder="${t(F4W && F4W.seiten.suche === null ? 'Name suchen' : 'Name, Ort oder Jahr suchen')}" aria-label="${t('Person suchen')}" autocomplete="off">
@@ -223,11 +244,13 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
     </section>
     <div class="spalten">
       <div class="haupt">
+        ${blockHtml('main')}${neues}
         ${album ? `<section class="karte s-album"><h2>${t('Aus dem Familienalbum')}</h2><div class="album">${album}</div></section>` : ''}
         <section class="karte s-orte"><h2>${t('Wo die Familie lebte')}</h2><div id="karte"></div>
           <ul class="orte">${nachGroesse.slice(0, 8).map(o => `<li><b>${h(ortKurz(o.name))}</b> <span>${personen(o.individuals)}</span></li>`).join('')}</ul></section>
       </div>
       <div class="neben">
+        ${blockHtml('side')}
         ${tageHtml ? `<section class="karte s-tage"><h2>${t('In diesen Tagen')}</h2><div class="tage">${tageHtml}</div>${kalender ? `<p class="weiter"><a href="${zu('kalender')}">${t('Kalender →')}</a></p>` : ''}</section>` : ''}
         ${haeufig.length > 1 ? `<section class="karte s-namen"><h2>${t('Häufige Familiennamen')}</h2><ul class="fnamen">${haeufig.map(n => `<li><a href="${zu('register', {q: n.surname})}">${h(n.surname)}</a> <span>${zahl(n.count)}</span></li>`).join('')}</ul></section>` : ''}
       </div>
@@ -285,7 +308,13 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
     const [tage, medien, orte, quellen, namen] = await Promise.all([api('Anniversaries/' + b, {days: 14}), api('MediaList/' + b), api('Places/' + b, {list: 1}), api('Sources/' + b), api('Individuals/' + b, {surnames: 1})]);
     // Gemeinsame Notizen: api4webtrees ab Stufe 57, und nur wenn webtrees diesem Benutzer die Notizliste zeigt.
     const notizen = info.api >= 57 && F4W && F4W.seiten.notizen ? await api('Notes/' + b).catch(() => ({})) : {};
-    zeige(baum, tage.data || [], medien.data || [], orte.places || [], quellen.total || 0, namen.surnames || [], notizen.total || 0, info.api >= 58 && !(F4W && F4W.seiten.kalender === null), info.api >= 59 && !(F4W && F4W.seiten.statistik === null));
+    // Berichte: api4webtrees ab Stufe 61, und nur wenn webtrees diesem Benutzer welche freigibt.
+    const berichte = info.api >= 61 ? await api('Reports/' + b).then(x => x && x.total || 0, () => 0) : 0;
+    // Neuigkeiten und HTML-Blöcke der Baum-Startseite von webtrees (ab Stufe 61); fehlen sie, bleibt die Seite wie bisher.
+    const heim = info.api >= 61 ? await api('Home/' + b).then(x => x && x.ok !== false ? x : {}, () => ({})) : {};
+    // Geschichten: Verweis nur, wenn webtrees sie diesem Benutzer zeigt und es welche gibt.
+    if (info.api >= 61) heim.geschichten = await api('Stories/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
+    zeige(baum, tage.data || [], medien.data || [], orte.places || [], quellen.total || 0, namen.surnames || [], notizen.total || 0, info.api >= 58 && !(F4W && F4W.seiten.kalender === null), info.api >= 59 && !(F4W && F4W.seiten.statistik === null), berichte, heim);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Startseite kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

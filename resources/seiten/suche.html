@@ -88,6 +88,25 @@ main{max-width:none;padding:0 0 3rem}
 .qliste a{font-family:var(--serif);font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
 .qliste .von{display:block;color:var(--text2);font-size:.92rem;overflow-wrap:anywhere}
 .hinweis{color:var(--text2);margin:0 0 2rem}
+.wahl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.95rem;margin-top:1.1rem}
+.wahl a,.wahl b{border:1px solid currentColor;border-radius:999px;padding:.15rem .8rem;color:inherit;opacity:.75}
+.wahl b{opacity:1;background:var(--akzent);border-color:var(--akzent);color:#fff}
+.wahl a:hover{opacity:1;text-decoration:none}
+/* Phonetische und erweiterte Suche: Formular unter dem Auftakt */
+.maske{max-width:60rem;margin:0 0 2rem}
+.maske fieldset{border:0;border-top:1px solid var(--linie);margin:0 0 1rem;padding:1rem 0 0}
+.maske legend{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;padding:0 .8rem 0 0}
+.maske .felder{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.9rem 1.4rem}
+.maske label{display:block;font-size:.9rem;color:var(--text2);margin:0 0 .2rem}
+.maske input[type=text],.maske select{font:inherit;width:100%;padding:.45rem .7rem;border:1px solid var(--linie);border-radius:8px;background:var(--karte);color:var(--text);min-width:0}
+.maske .paar{display:flex;gap:.4rem}
+.maske .paar select{flex:0 1 9.5rem;width:auto}
+.maske .paar input{flex:1 1 8rem}
+.maske .runde{display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center;margin:0 0 1rem}
+.maske .runde label{display:inline-flex;gap:.4rem;align-items:center;margin:0;font-size:1rem;color:var(--text)}
+.maske button{font:inherit;font-weight:600;color:#fff;background:var(--akzent);border:0;border-radius:999px;padding:.6rem 1.6rem;cursor:pointer}
+.maske .dazu{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:0 0 1.2rem}
+.maske .dazu select{width:auto;max-width:100%}
 </style>
 </head>
 <body>
@@ -134,11 +153,98 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
 }).join(' · '));
 
 const WORT = (q.get('q') || '').trim();
+const frei = s => !(F4W && F4W.seiten[s] === null);
+const ART = ['phonetisch', 'erweitert'].includes(q.get('art')) ? q.get('art') : '';   // Art der Suche, ab api4webtrees Stufe 61
 const klasse = s => s === 'M' ? 'm' : s === 'F' ? 'f' : '';
 const ortKurz = o => o && (o.short || o.name) ? '* ' + String(o.short || o.name).split(',')[0].trim() : '';   // Geburtsort, als solcher gekennzeichnet
 const person = p => `<li><a class="${klasse(p.sex)}" href="${zu('person', {xref: p.xref})}">${p.thumb ? `<img src="${h(p.thumb)}" alt="" loading="lazy">` : `<span class="leer">${h(kuerzel(p.name))}</span>`}
   <span><b>${h(p.name)}</b>${p.lifespan ? `<span>${h(p.lifespan)}</span>` : ''}${[ortKurz(p.birth && p.birth.place), p.occupation].filter(Boolean).length ? `<small>${[ortKurz(p.birth && p.birth.place), p.occupation].filter(Boolean).map(h).join(' · ')}</small>` : ''}</span></a></li>`;
 const quelle = s => `<li><a href="${zu('quelle', {xref: s.xref})}">${h(s.title || s.xref)}</a>${[s.author, s.publication, s.repository].filter(Boolean).length ? `<span class="von">${[s.author, s.publication, s.repository].filter(Boolean).map(h).join(' · ')}</span>` : ''}</li>`;
+
+// Ab api4webtrees Stufe 61 (Route Search): weitere Trefferarten der allgemeinen Suche, phonetische und erweiterte Suche.
+const ehe = m => m ? [m.date && m.date.text, m.place && (m.place.short || m.place.name)].filter(Boolean).join(' · ') : '';
+const familie = f => `<li><a href="${zu('familie', {xref: f.xref})}">${h(f.name || f.xref)}</a>${[ehe(f.marriage) ? '⚭ ' + ehe(f.marriage) : '', f.childrenCount ? t(f.childrenCount === 1 ? 'ein Kind' : '{0} Kinder', f.childrenCount) : ''].filter(Boolean).length ? `<span class="von">${[ehe(f.marriage) ? '⚭ ' + h(ehe(f.marriage)) : '', f.childrenCount ? t(f.childrenCount === 1 ? 'ein Kind' : '{0} Kinder', f.childrenCount) : ''].filter(Boolean).join(' · ')}</span>` : ''}</li>`;
+const archivZ = r => `<li><a href="${zu('archiv', {xref: r.xref})}">${h(r.name || r.xref)}</a>${r.address ? `<span class="von">${h(r.address.replace(/\s*\n\s*/g, ', '))}</span>` : ''}</li>`;
+const notizZ = n => `<li><a href="${zu('notiz', {xref: n.xref})}">${h(n.title || n.xref)}</a></li>`;
+const ortZ = o => `<li><a href="${h(o.url)}">${h(o.name || o.xref)}</a><span class="von">${t('Orts-Datensatz, in webtrees')}</span></li>`;
+const abschnitt = (titel, liste, zeile, mehr, klasse = 'qliste') => liste && liste.length ? `<section class="block"><h2 class="abschn">${t(mehr ? titel + ' (die ersten {0})' : titel + ' ({0})', liste.length)}</h2><ul class="${klasse}">${liste.map(zeile).join('')}</ul></section>` : '';
+const arten = (baum, frei61) => frei61 ? `<div class="wahl"><span>${t('Art der Suche:')}</span>${[['', 'Allgemein'], ['phonetisch', 'Phonetisch'], ['erweitert', 'Erweitert']].map(([a, n]) => a === ART ? `<b>${t(n)}</b>` : `<a href="${zu('suche', a ? {art: a} : {})}">${t(n)}</a>`).join('')}</div>` : '';
+const fehlerText = e => e === 'too-many-results' ? t('Zu viele Treffer – bitte genauer eingeben.') : t('Die Suche ist gerade nicht erreichbar.');
+const treffer = d => !d.individuals.length ? `<p class="hinweis">${t('Nichts gefunden.')}</p>` : abschnitt('Personen', d.individuals, person, d.more, 'leute');
+
+// Phonetische Suche wie im Kern: Vorname, Nachname, Ort; Verfahren Russell oder Daitch-Mokotoff.
+function phonetisch(baum) {
+  const w = k => (q.get(k) || '').trim(), dm = q.get('soundex') === 'DaitchM';
+  document.title = `${t('Phonetische Suche')} – ${baum.title}`;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Suche')}</p><h1>${t('Phonetische Suche')}</h1>
+      <p class="satz">${t('Findet Namen und Orte, die ähnlich klingen, auch wenn sie anders geschrieben sind.')}</p>${arten(baum, true)}</section>
+    <div class="inhalt"><form class="maske" id="maske"><div class="felder">
+        <div><label for="vn">${t('Vorname')}</label><input type="text" id="vn" name="vorname" value="${h(w('vorname'))}" autocomplete="off"></div>
+        <div><label for="nn">${t('Nachname')}</label><input type="text" id="nn" name="nachname" value="${h(w('nachname'))}" autocomplete="off"></div>
+        <div><label for="ort">${t('Ort')}</label><input type="text" id="ort" name="ort" value="${h(w('ort'))}" autocomplete="off"></div></div>
+      <div class="runde" style="margin-top:1rem"><span>${t('Verfahren:')}</span><label><input type="radio" name="soundex" value="Russell" ${dm ? '' : 'checked'}> Russell</label><label><input type="radio" name="soundex" value="DaitchM" ${dm ? 'checked' : ''}> Daitch-Mokotoff</label></div>
+      <button type="submit">${t('Suchen')}</button></form>
+      <div id="ergebnis" aria-live="polite"></div></div>`;
+  const maske = document.getElementById('maske'), ergebnis = document.getElementById('ergebnis');
+  const suche = async () => {
+    const f = new FormData(maske), p = {vorname: f.get('vorname').trim(), nachname: f.get('nachname').trim(), ort: f.get('ort').trim()}, sx = f.get('soundex');
+    const voll = Object.fromEntries(Object.entries(p).filter(e => e[1]));
+    history.replaceState(null, '', zu('suche', {art: 'phonetisch', ...voll, ...(sx === 'DaitchM' ? {soundex: sx} : {})}));
+    if (!Object.keys(voll).length) { ergebnis.innerHTML = ''; return; }
+    ergebnis.innerHTML = `<p class="melde">${t('Lädt …')}</p>`;
+    try {
+      const d = await api('Search/' + encodeURIComponent(BAUM), {mode: 'phonetic', soundex: sx, ...(p.vorname ? {firstname: p.vorname} : {}), ...(p.nachname ? {lastname: p.nachname} : {}), ...(p.ort ? {place: p.ort} : {})});
+      ergebnis.innerHTML = d.ok === false || !d.individuals ? `<p class="hinweis">${fehlerText(d.error)}</p>` : treffer(d);
+    } catch (e) { ergebnis.innerHTML = `<p class="hinweis">${fehlerText('')}</p>`; }
+  };
+  maske.addEventListener('submit', e => { e.preventDefault(); suche(); });
+  if (w('vorname') || w('nachname') || w('ort')) suche(); else document.getElementById('nn').focus();
+}
+
+// Erweiterte Suche wie im Kern: einzelne Felder, bei Namen und Daten mit Zusatz; Felder und Zusätze nennt die Schnittstelle.
+async function erweitert(baum) {
+  document.title = `${t('Erweiterte Suche')} – ${baum.title}`;
+  const d = await api('Search/' + encodeURIComponent(BAUM), {mode: 'fields'});
+  if (d.ok === false || !d.fields) throw new Error(d.error || t('keine Daten'));
+  const GRUPPE = {INDI: 'Person', FAM: 'Familie', FATHER: 'Vater', MOTHER: 'Mutter'};
+  // Eingaben: zuerst, was im Formular schon steht (über das Neuzeichnen hinweg gemerkt), sonst die Adresse der Seite
+  const stand = {f: {}, m: {}};
+  const wert = n => (stand.f[n] ?? q.get('f.' + n) ?? '').trim(), zusatz = n => stand.m[n] ?? q.get('m.' + n);
+  const offen = new Set(d.fields.filter(f => f.default || wert(f.name)).map(f => f.name));
+  const feld = f => { const mods = f.kind === 'name' ? d.nameModifiers : f.kind === 'date' ? d.dateModifiers : null, id = 'f-' + f.name.replace(/\W/g, '-');
+    return `<div><label for="${id}">${h(f.label)}</label><div class="paar"><input type="text" id="${id}" data-feld="${h(f.name)}" value="${h(wert(f.name))}" autocomplete="off">${mods ? `<select data-zusatz="${h(f.name)}" aria-label="${h(f.label)}: ${t('Art des Vergleichs')}">${mods.map(m => `<option value="${h(m.value)}" ${String(zusatz(f.name) ?? mods[0].value) === String(m.value) ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select>` : ''}</div></div>`; };
+  const male = () => {
+    const gruppen = Object.keys(GRUPPE).map(g => [g, d.fields.filter(f => f.name.split(':')[0] === g && offen.has(f.name))]).filter(e => e[1].length);
+    const rest = d.fields.filter(f => !offen.has(f.name));
+    document.getElementById('gruppen').innerHTML = gruppen.map(([g, fs]) => `<fieldset><legend>${t(GRUPPE[g])}</legend><div class="felder">${fs.map(feld).join('')}</div></fieldset>`).join('');
+    document.getElementById('dazu').innerHTML = rest.length ? `<label for="neu">${t('Weiteres Feld:')}</label><select id="neu"><option value="">${t('auswählen …')}</option>${rest.map(f => `<option value="${h(f.name)}">${h((GRUPPE[f.name.split(':')[0]] ? t(GRUPPE[f.name.split(':')[0]]) + ': ' : '') + f.label)}</option>`).join('')}</select>` : '';
+    const neu = document.getElementById('neu');
+    if (neu) neu.addEventListener('change', () => { if (!neu.value) return; merke(); offen.add(neu.value); const n = neu.value; male(); const el = document.querySelector(`[data-feld="${n}"]`); if (el) el.focus(); });
+  };
+  const merke = () => { document.querySelectorAll('[data-feld]').forEach(e => { stand.f[e.dataset.feld] = e.value; }); document.querySelectorAll('[data-zusatz]').forEach(e => { stand.m[e.dataset.zusatz] = e.value; }); };
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Suche')}</p><h1>${t('Erweiterte Suche')}</h1>
+      <p class="satz">${t('Sucht Personen nach einzelnen Angaben – auch nach denen der Eltern.')}</p>${arten(baum, true)}</section>
+    <div class="inhalt"><form class="maske" id="maske"><div id="gruppen"></div><div class="dazu" id="dazu"></div><button type="submit">${t('Suchen')}</button></form>
+      <div id="ergebnis" aria-live="polite"></div></div>`;
+  male();
+  const ergebnis = document.getElementById('ergebnis');
+  const suche = async () => {
+    const p = {}, adresse = {art: 'erweitert'};
+    document.querySelectorAll('[data-feld]').forEach(e => { const v = e.value.trim(); if (!v) return; const n = e.dataset.feld, z = document.querySelector(`[data-zusatz="${n}"]`);
+      p[`fields[${n}]`] = v; adresse['f.' + n] = v; if (z) { p[`modifiers[${n}]`] = z.value; if (z.selectedIndex) adresse['m.' + n] = z.value; } });
+    history.replaceState(null, '', zu('suche', adresse));
+    if (Object.keys(p).length === 0) { ergebnis.innerHTML = ''; return; }
+    ergebnis.innerHTML = `<p class="melde">${t('Lädt …')}</p>`;
+    try {
+      const r = await api('Search/' + encodeURIComponent(BAUM), {mode: 'advanced', ...p});
+      ergebnis.innerHTML = r.ok === false || !r.individuals ? `<p class="hinweis">${fehlerText(r.error)}</p>` : treffer(r);
+    } catch (e) { ergebnis.innerHTML = `<p class="hinweis">${fehlerText('')}</p>`; }
+  };
+  document.getElementById('maske').addEventListener('submit', e => { e.preventDefault(); suche(); });
+  if (d.fields.some(f => wert(f.name))) suche();
+}
 
 (async () => {
   try {
@@ -146,10 +252,13 @@ const quelle = s => `<li><a href="${zu('quelle', {xref: s.xref})}">${h(s.title |
     const baum = (info.trees || []).find(b => b.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
     document.getElementById('marke').textContent = baum.title;
+    const NEU = info.api >= 61;
+    if (NEU && ART === 'phonetisch') return phonetisch(baum);
+    if (NEU && ART === 'erweitert') return await erweitert(baum);
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Suche')}</p><h1 id="titel"></h1>
-        <p class="satz">${t('Namen, Orte, Jahre, Berufe – alles, was an den Personen steht, und die Titel der Quellen.')}</p>
-        <form id="form" role="search"><input id="feld" type="search" value="${h(WORT)}" placeholder="${t('Suchwort eingeben')}" aria-label="${t('Suchwort')}" autocomplete="off"><button type="submit">${t('Suchen')}</button></form></section>
+        <p class="satz">${t(NEU ? 'Namen, Orte, Jahre, Berufe – alles, was an Personen und Familien steht, dazu Quellen, Archive und Notizen.' : 'Namen, Orte, Jahre, Berufe – alles, was an den Personen steht, und die Titel der Quellen.')}</p>
+        <form id="form" role="search"><input id="feld" type="search" value="${h(WORT)}" placeholder="${t('Suchwort eingeben')}" aria-label="${t('Suchwort')}" autocomplete="off"><button type="submit">${t('Suchen')}</button></form>${arten(baum, NEU)}</section>
       <div class="inhalt" id="ergebnis" aria-live="polite"></div>`;
     const feld = document.getElementById('feld'), ergebnis = document.getElementById('ergebnis'), b = encodeURIComponent(BAUM);
     // Die Liste der Quellen wird einmal geholt und im Browser durchgesehen (die Schnittstelle sucht nur in Personen).
@@ -166,17 +275,23 @@ const quelle = s => `<li><a href="${zu('quelle', {xref: s.xref})}">${h(s.title |
       if (wort.length < 2) { ergebnis.innerHTML = `<p class="hinweis">${t('Bitte mindestens zwei Zeichen eingeben.')}</p>`; return; }
       if (!ergebnis.firstElementChild) ergebnis.innerHTML = `<p class="melde">${t('Lädt …')}</p>`;
       try {
-        const [leute, quellen] = await Promise.all([api('Individuals/' + b, {q: wort, scope: 'all'}), quellenListe()]);
+        const [leute, quellen, mehr] = await Promise.all([api('Individuals/' + b, {q: wort, scope: 'all'}), quellenListe(),
+          NEU ? api('Search/' + b, {mode: 'general', q: wort, in: 'families,repositories,notes,locations'}).catch(() => null) : null]);
+        const w = mehr && mehr.ok !== false ? mehr : {}, wm = w.more || {};
+        const weitere = (frei('familie') ? abschnitt('Familien', w.families, familie, wm.families) : '') + (frei('archiv') ? abschnitt('Archive', w.repositories, archivZ, wm.repositories) : '')
+          + (frei('notiz') ? abschnitt('Notizen', w.notes, notizZ, wm.notes) : '') + abschnitt('Orts-Datensätze', w.locations, ortZ, wm.locations)
+          // Auf sehr großen Bäumen gibt webtrees bei einem häufigen Wort auf: dann fehlen diese Trefferarten, und das wird gesagt.
+          + (mehr && mehr.error === 'too-many-results' ? `<p class="hinweis">${t('Familien, Archive und Notizen: zu viele Treffer – bitte die Suche eingrenzen.')}</p>` : '');
         if (meiner !== lauf) return;   // inzwischen wurde weitergetippt
         if (leute.ok === false) throw new Error(leute.error);
         const worte = schlicht(wort).split(/\s+/).filter(Boolean);
         const passend = quellen.filter(s => { const text = schlicht([s.title, s.author, s.publication, s.abbreviation, s.repository, s.callNumber].join(' ')); return worte.every(w => text.includes(w)); });
         let seite = leute, zahl = (leute.data || []).length;
         const kopf = () => seite.nextPage ? t('Personen (die ersten {0})', zahl) : t('Personen ({0})', zahl);
-        ergebnis.innerHTML = !zahl && !passend.length ? `<p class="hinweis">${t('Nichts gefunden.')}</p>` : `
+        ergebnis.innerHTML = !zahl && !passend.length && !weitere ? `<p class="hinweis">${t('Nichts gefunden.')}</p>` : `
           ${zahl ? `<section class="block"><h2 class="abschn" id="pkopf">${kopf()}</h2><ul class="leute" id="pliste">${leute.data.map(person).join('')}</ul>
             ${leute.nextPage ? `<button class="mehr" id="mehr" type="button">${t('Weitere Personen zeigen')}</button>` : ''}</section>` : ''}
-          ${passend.length ? `<section class="block"><h2 class="abschn">${t('Quellen ({0})', passend.length)}</h2><ul class="qliste">${passend.map(quelle).join('')}</ul></section>` : ''}`;
+          ${passend.length ? `<section class="block"><h2 class="abschn">${t('Quellen ({0})', passend.length)}</h2><ul class="qliste">${passend.map(quelle).join('')}</ul></section>` : ''}${weitere}`;
         const knopf = document.getElementById('mehr');
         if (knopf) knopf.addEventListener('click', async () => {
           knopf.disabled = true;

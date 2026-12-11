@@ -72,6 +72,9 @@ main{max-width:none;padding:0 0 3rem}
 .ortsl a{font-family:var(--serif);font-size:1.15rem;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 .ortsl a:hover{color:var(--akzent)}
 .ortsl .n{color:var(--text2);font-size:.95rem;white-space:nowrap}
+/* Orts-Datensatz (_LOC) von webtrees: Art des Orts und GOV-Kennung */
+.ortsl .art{grid-column:1/-1;color:var(--text2);font-size:.88rem}
+.ortsl .art a{font:inherit;color:var(--akzent)}
 .ortsl .balken{grid-column:1/-1;height:3px;background:var(--akzent);border-radius:2px;opacity:.55}
 .fern{color:var(--text2);margin:-1.4rem 0 2rem}
 </style>
@@ -140,6 +143,7 @@ function zeige(orte, baum) {
       ${mitKoord.length ? '<div id="karte"></div>' : ''}
       ${namen.map(g => `<h2 class="abschn">${h(g)}</h2><ul class="ortsl">${gruppen.get(g).sort((a, b) => vgl(a.name, b.name)).map(o => `<li>
         <a data-n="${h(o.name)}" href="${zu('hof', {name: o.name})}">${h(teile(o.name)[0])}</a><span class="n">${personen(o.individuals)}</span>
+        ${o.location ? `<span class="art">${[o.type ? h(o.type) : t('Orts-Datensatz'), o.gov ? `GOV <a href="https://gov.genealogy.net/item/show/${encodeURIComponent(o.gov)}" rel="noopener noreferrer">${h(o.gov)}</a>` : ''].filter(Boolean).join(' · ')}</span>` : ''}
         <span class="balken" style="width:${Math.max(2, Math.round(o.individuals / max * 100))}%"></span></li>`).join('')}</ul>`).join('')}
     </div>`;
   if (mitKoord.length && window.L) {

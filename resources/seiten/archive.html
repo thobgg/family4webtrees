@@ -73,6 +73,7 @@ main{max-width:none;padding:0 0 3rem}
 @media (max-width:760px){.aliste li{grid-template-columns:1fr}.aliste .zahl{text-align:left}}
 .treffer{color:var(--text2);margin:0 0 1rem}
 .auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
+.auftakt .weiter a+a{margin-left:1.4rem}
 .stil-b .auftakt .weiter a{color:#E3A08C}
 </style>
 </head>
@@ -135,13 +136,15 @@ const zeile = a => `<li data-such="${h(schlicht([a.name, a.address].join(' ')))}
     document.getElementById('marke').textContent = baum.title;
     SEITE = info.api >= 55;
     const d = await api('Repositories/' + encodeURIComponent(BAUM));
+    // Einsender: ab Stufe 61 und nur, wenn dieser Benutzer welche sieht (webtrees hält sie von Haus aus vertraulich).
+    const einsender = info.api >= 61 && !(F4W && F4W.seiten.einsender === null) ? await api('Submitters/' + encodeURIComponent(BAUM)).then(x => x && x.total || 0, () => 0) : 0;
     if (d.ok === false) throw new Error(d.error);
     const archive = (d.repositories || []).slice().sort((a, b) => a.name.localeCompare(b.name, LOKAL));
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Archive')}</p><h1>${t('Wo die Quellen liegen')}</h1>
         <p class="satz">${archive.length ? t(archive.length === 1 ? 'Ein Archiv, mit der Zahl der Quellen, die dort liegen.' : '{0} Archive, mit der Zahl der Quellen, die dort liegen.', new Intl.NumberFormat(LOKAL).format(archive.length)) : t('Es sind keine Archive freigegeben.')}</p>
         ${archive.length > 10 ? `<input id="filter" type="search" placeholder="${t('Name oder Ort eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">` : ''}
-        ${zu('quellen') !== '#gesperrt' ? `<p class="weiter"><a href="${zu('quellen')}">${t('Alle Quellen →')}</a></p>` : ''}</section>
+        ${zu('quellen') !== '#gesperrt' || einsender ? `<p class="weiter">${zu('quellen') !== '#gesperrt' ? `<a href="${zu('quellen')}">${t('Alle Quellen →')}</a>` : ''}${einsender ? `<a href="${zu('einsender')}">${t('Einsender →')}</a>` : ''}</p>` : ''}</section>
       <div class="inhalt"><p class="treffer" id="treffer" hidden></p><ul class="aliste" id="liste">${archive.map(zeile).join('')}</ul></div>`;
     const feld = document.getElementById('filter'), treffer = document.getElementById('treffer');
     const filtern = () => {

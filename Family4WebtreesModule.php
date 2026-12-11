@@ -22,9 +22,12 @@ use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\Module\ModuleFooterInterface;
 use Fisharebest\Webtrees\Module\DescendancyChartModule;
+use Fisharebest\Webtrees\Module\BranchesListModule;
 use Fisharebest\Webtrees\Module\FamilyListModule;
 use Fisharebest\Webtrees\Module\FanChartModule;
+use Fisharebest\Webtrees\Module\FamilyBookChartModule;
 use Fisharebest\Webtrees\Module\HourglassChartModule;
+use Fisharebest\Webtrees\Module\InteractiveTreeModule;
 use Fisharebest\Webtrees\Module\IndividualListModule;
 use Fisharebest\Webtrees\Module\LifespansChartModule;
 use Fisharebest\Webtrees\Module\TimelineChartModule;
@@ -36,9 +39,11 @@ use Fisharebest\Webtrees\Module\RepositoryListModule;
 use Fisharebest\Webtrees\Module\CalendarMenuModule;
 use Fisharebest\Webtrees\Module\SearchMenuModule;
 use Fisharebest\Webtrees\Module\StatisticsChartModule;
+use Fisharebest\Webtrees\Module\SubmitterListModule;
 use Fisharebest\Webtrees\Module\SourceListModule;
 use Fisharebest\Webtrees\Module\NoteListModule;
 use Fisharebest\Webtrees\Module\PedigreeChartModule;
+use Fisharebest\Webtrees\Module\PedigreeMapModule;
 use Fisharebest\Webtrees\Module\RelationshipsChartModule;
 use Fisharebest\Webtrees\Module\PlaceHierarchyListModule;
 use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
@@ -90,8 +95,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Ahnentafel von %s'      => 'Ancestor chart of %s',
         'Nachkommen von %s'      => 'Descendants of %s',
         'Vorfahren und Nachkommen von %s' => 'Ancestors and descendants of %s',
+        'Familienbuch von %s' => 'Family book of %s',
+        'Interaktiver Baum von %s' => 'Interactive tree of %s',
         'Beziehungen von %s'     => 'Relationships of %s',
         'Vorfahrenfächer von %s' => 'Ancestor fan chart of %s',
+        'Karte der Vorfahren von %s' => 'Map of the ancestors of %s',
         'Beziehung zwischen %s und %s' => 'Relationship between %s and %s',
         'Quellen'                => 'Sources',
         'Archive'                => 'Repositories',
@@ -100,6 +108,10 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Notizen'                => 'Notes',
         'Kalender'               => 'Calendar',
         'Statistik'              => 'Statistics',
+        'Berichte'               => 'Reports',
+        'Zweige'                 => 'Branches',
+        'Einsender'              => 'Submitters',
+        'Geschichten'            => 'Stories',
         'Lebensspannen'          => 'Lifespans',
         'Zeitstrahl'             => 'Timeline of events',
         'Suche'                  => 'Search',
@@ -136,8 +148,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Bild'     => 'bild',
         'Nachkommen' => 'nachkommen',
         'Sanduhr'  => 'sanduhr',
+        'Familienbuch' => 'familienbuch',
+        'Interaktiv' => 'interaktiv',
         'Beziehung' => 'beziehung',
         'Faecher'  => 'faecher',
+        'Ahnenkarte' => 'ahnenkarte',
         'Quellen'  => 'quellen',
         'Quelle'   => 'quelle',
         'Suche'    => 'suche',
@@ -148,6 +163,10 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Notizen'  => 'notizen',
         'Kalender' => 'kalender',
         'Statistik' => 'statistik',
+        'Berichte'  => 'berichte',
+        'Zweige'    => 'zweige',
+        'Einsender' => 'einsender',
+        'Geschichten' => 'geschichten',
         'Notiz'    => 'notiz',
         'Lebensspannen' => 'lebensspannen',
         'Zeitstrahl' => 'zeitstrahl',
@@ -162,8 +181,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Bilder'   => [MediaListModule::class, ModuleListInterface::class],
         'Nachkommen' => [DescendancyChartModule::class, ModuleChartInterface::class],
         'Sanduhr'  => [HourglassChartModule::class, ModuleChartInterface::class],
+        'Familienbuch' => [FamilyBookChartModule::class, ModuleChartInterface::class],
+        'Interaktiv' => [InteractiveTreeModule::class, ModuleChartInterface::class],
         'Beziehung' => [RelationshipsChartModule::class, ModuleChartInterface::class],
         'Faecher'  => [FanChartModule::class, ModuleChartInterface::class],
+        'Ahnenkarte' => [PedigreeMapModule::class, ModuleChartInterface::class],
         'Quellen'  => [SourceListModule::class, ModuleListInterface::class],
         'Suche'    => [SearchMenuModule::class, ModuleMenuInterface::class],
         'Archive'  => [RepositoryListModule::class, ModuleListInterface::class],
@@ -171,6 +193,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Notizen'  => [NoteListModule::class, ModuleListInterface::class],
         'Kalender' => [CalendarMenuModule::class, ModuleMenuInterface::class],
         'Statistik' => [StatisticsChartModule::class, ModuleChartInterface::class],
+        'Zweige'    => [BranchesListModule::class, ModuleListInterface::class],
+        'Einsender' => [SubmitterListModule::class, ModuleListInterface::class],
         'Lebensspannen' => [LifespansChartModule::class, ModuleChartInterface::class],
         'Zeitstrahl' => [TimelineChartModule::class, ModuleChartInterface::class],
     ];
@@ -312,7 +336,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.4.0';
+        return '0.5.0';
     }
 
     public function boot(): void
@@ -393,6 +417,16 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return $this->page('Sanduhr', $request);
     }
 
+    public function getFamilienbuchAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Familienbuch', $request);
+    }
+
+    public function getInteraktivAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Interaktiv', $request);
+    }
+
     public function getBeziehungAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Beziehung', $request);
@@ -446,6 +480,31 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     public function getKalenderAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Kalender', $request);
+    }
+
+    public function getGeschichtenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Geschichten', $request);
+    }
+
+    public function getEinsenderAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Einsender', $request);
+    }
+
+    public function getAhnenkarteAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Ahnenkarte', $request);
+    }
+
+    public function getZweigeAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Zweige', $request);
+    }
+
+    public function getBerichteAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Berichte', $request);
     }
 
     public function getStatistikAction(ServerRequestInterface $request): ResponseInterface
@@ -569,7 +628,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         }
 
         // Ohne Angabe beginnt die Seite mit einer Person bzw. einem Ort aus diesem Stammbaum - nichts ist fest eingetragen.
-        if (($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Beziehung' || $action === 'Faecher') && $xref === '') {
+        if (($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Familienbuch' || $action === 'Interaktiv' || $action === 'Beziehung' || $action === 'Faecher' || $action === 'Ahnenkarte') && $xref === '') {
             $start = $this->startXref($tree);
 
             if ($start !== '') {
@@ -606,7 +665,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $image       = '';
         $classic     = route(TreePage::class, ['tree' => $tree->name()]);
 
-        if ($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Beziehung' || $action === 'Faecher') {
+        if ($action === 'Person' || $action === 'Tafel' || $action === 'Nachkommen' || $action === 'Sanduhr' || $action === 'Familienbuch' || $action === 'Interaktiv' || $action === 'Beziehung' || $action === 'Faecher' || $action === 'Ahnenkarte') {
             $individual = $xref === '' ? null : Registry::individualFactory()->make($xref, $tree);
 
             if ($individual !== null && $individual->canShow()) {
@@ -617,8 +676,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                     'Tafel'      => $this->text('Ahnentafel von %s', $named),
                     'Nachkommen' => $this->text('Nachkommen von %s', $named),
                     'Sanduhr'    => $this->text('Vorfahren und Nachkommen von %s', $named),
+                    'Familienbuch' => $this->text('Familienbuch von %s', $named),
+                    'Interaktiv' => $this->text('Interaktiver Baum von %s', $named),
                     'Beziehung'  => $this->relationshipTitle($request, $tree, $name, $named),
                     'Faecher'    => $this->text('Vorfahrenfächer von %s', $named),
+                    'Ahnenkarte' => $this->text('Karte der Vorfahren von %s', $named),
                     default      => $named,
                 } . ' – ' . $tree->title();
                 $description = $name . ($life !== '' ? ', ' . $life : '') . '. ' . $tree->title() . '.';
@@ -668,7 +730,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         } elseif ($action === 'Anmelden') {
             $title   = $this->text('Anmelden') . ' – ' . $tree->title();
             $classic = route(LoginPage::class, ['tree' => $tree->name()]);
-        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
+        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Berichte' || $action === 'Zweige' || $action === 'Einsender' || $action === 'Geschichten' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
             $title = $this->text($action) . ' – ' . $tree->title();
         }
 

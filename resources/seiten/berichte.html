@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berichte – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Berichte */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.bliste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
+.bliste a{display:block;height:100%;border:1px solid var(--linie);border-radius:8px;padding:.9rem 1.1rem;background:var(--karte);color:inherit}
+.bliste a:hover{border-color:var(--akzent);text-decoration:none}
+.bliste b{display:block;font-family:var(--serif);font-size:1.2rem;font-weight:600;color:var(--text)}
+.bliste span{display:block;color:var(--text2);font-size:.95rem;margin-top:.2rem;overflow-wrap:anywhere}
+.maske{max-width:44rem;margin:0 0 2rem}
+.maske .zeile{margin:0 0 1rem}
+.maske label.kopf,.maske .kopf{display:block;font-size:.9rem;color:var(--text2);margin:0 0 .2rem}
+.maske input[type=text],.maske select{font:inherit;width:100%;padding:.45rem .7rem;border:1px solid var(--linie);border-radius:8px;background:var(--karte);color:var(--text);min-width:0}
+.maske .haken,.maske .runde label{display:inline-flex;gap:.5rem;align-items:center;font-size:1rem;color:var(--text)}
+.maske .runde{display:flex;gap:1.4rem;flex-wrap:wrap}
+.maske .wer{color:var(--text2);font-size:.92rem;margin:.25rem 0 0;min-height:1.3em;overflow-wrap:anywhere}
+.maske .knoepfe{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.4rem}
+.maske button{font:inherit;font-weight:600;color:#fff;background:var(--akzent);border:1px solid var(--akzent);border-radius:999px;padding:.6rem 1.6rem;cursor:pointer}
+.maske button.zweit{background:none;color:var(--akzent)}
+.zurueck{display:inline-block;margin:0 0 1.4rem}
+.hinweis{color:var(--text2);margin:0 0 2rem}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+
+// Statistik (api4webtrees ab Stufe 59, Schritt 1): Summen und Verteilung je Jahrhundert. Gezählt wird wie in webtrees
+// der ganze Stammbaum, auch Datensätze, die dieser Benutzer nicht sieht.
+const zahl = n => new Intl.NumberFormat(LOKAL).format(n || 0);
+const prozent = (n, von) => von ? new Intl.NumberFormat(LOKAL, {style: 'percent', maximumFractionDigits: 1}).format(n / von) : '';
+const frei = s => !(F4W && F4W.seiten[s] === null);
+
+const NAME = q.get('bericht') || '', VORGABE = q.get('xref') || '';
+// Berichte von webtrees: Liste und Formular hier, erzeugt wird der Bericht von webtrees selbst (HTML oder PDF).
+// Die Eingaben nennt die Schnittstelle (api4webtrees ab Stufe 61); jede muss mitgeschickt werden, auch nicht angehakte Kästchen.
+const PLATZ = {DATE: 'z. B. 12 MAR 1890', INDI: 'Name oder Kennung, z. B. I63', FAM: 'Name oder Kennung, z. B. F25', SOUR: 'Kennung, z. B. S4'};
+
+function liste(d, baum) {
+  document.title = `${t('Berichte')} – ${baum.title}`;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Berichte')}</p><h1>${t('Berichte aus dem Stammbaum')}</h1>
+      <p class="satz">${t('Zusammenstellungen zum Lesen und Drucken, als Seite oder als PDF. Erzeugt werden sie von webtrees.')}</p></section>
+    <div class="inhalt">${d.reports.length ? `<ul class="bliste">${d.reports.map(r => `<li><a href="${zu('berichte', {bericht: r.name, ...(VORGABE ? {xref: VORGABE} : {})})}"><b>${h(r.title)}</b><span>${h(r.description)}</span></a></li>`).join('')}</ul>`
+      : `<p class="hinweis">${t('Für Sie sind in diesem Stammbaum keine Berichte freigegeben.')}</p>`}</div>`;
+}
+
+function formular(r, d, baum) {
+  document.title = `${r.title} – ${baum.title}`;
+  const ziel = new URL(r.runUrl, location.href), fest = [...ziel.searchParams].map(([k, v]) => `<input type="hidden" name="${h(k)}" value="${h(v)}">`).join('');
+  const passt = i => VORGABE && (i.lookup === 'INDI' && /^I/i.test(VORGABE) || i.lookup === 'FAM' && /^F/i.test(VORGABE));
+  const feld = (i, n) => { const id = 'e-' + n, name = `vars[${i.name}]`;
+    if (i.type === 'checkbox') return `<div class="zeile"><input type="hidden" name="${h(name)}" value="0"><label class="haken"><input type="checkbox" name="${h(name)}" value="1" ${i.default && i.default !== '0' ? 'checked' : ''}> ${h(i.label)}</label></div>`;
+    if (i.type === 'select') return `<div class="zeile"><label class="kopf" for="${id}">${h(i.label)}</label><select id="${id}" name="${h(name)}">${(i.options || []).map(o => `<option value="${h(o.value)}" ${String(o.value) === String(i.default) ? 'selected' : ''}>${h(o.label)}</option>`).join('')}</select></div>`;
+    const such = i.lookup === 'INDI' || i.lookup === 'FAM';
+    return `<div class="zeile"><label class="kopf" for="${id}">${h(i.label)}</label><input type="text" id="${id}" name="${h(name)}" value="${h(passt(i) ? VORGABE : i.default || '')}" autocomplete="off" ${PLATZ[i.lookup] ? `placeholder="${t(PLATZ[i.lookup])}"` : ''} ${such ? `data-such="${i.lookup}" list="l-${n}" required` : ''}>${such ? `<datalist id="l-${n}"></datalist><p class="wer" aria-live="polite"></p>` : ''}</div>`; };
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${t('Bericht')}</p><h1>${h(r.title)}</h1><p class="satz">${h(r.description)}</p></section>
+    <div class="inhalt"><a class="zurueck" href="${zu('berichte', VORGABE ? {xref: VORGABE} : {})}">← ${t('Alle Berichte')}</a>
+      <form class="maske" id="maske" method="get" action="${h(ziel.origin + ziel.pathname)}" target="_blank" rel="noopener">${fest}
+        ${r.inputs.map(feld).join('')}
+        <div class="zeile"><span class="kopf">${t('Ausgabe')}</span><div class="runde">${d.formats.map(f => `<label><input type="radio" name="format" value="${h(f)}" ${f === 'HTML' ? 'checked' : ''}> ${f === 'HTML' ? t('als Seite') : h(f)}</label>`).join('')}</div></div>
+        <div class="knoepfe"><button type="submit" name="destination" value="view">${t('Bericht anzeigen')}</button>${d.destinations.includes('download') ? `<button type="submit" class="zweit" name="destination" value="download">${t('Herunterladen')}</button>` : ''}</div>
+      </form></div>`;
+  // Person oder Familie: beim Tippen Vorschläge holen; abgeschickt wird die Kennung.
+  const b = encodeURIComponent(BAUM);
+  document.querySelectorAll('[data-such]').forEach(e => {
+    const art = e.dataset.such, dl = document.getElementById(e.getAttribute('list')), wer = e.parentElement.querySelector('.wer'), bekannt = new Map();
+    let uhr = 0, lauf = 0;
+    const zeigeWer = () => { const v = e.value.trim(); wer.textContent = bekannt.get(v.toUpperCase()) || ''; };
+    const kenne = async () => {   // die vorbelegte Kennung beim Namen nennen
+      const v = e.value.trim(); if (!/^[A-Za-z]+\d+$/.test(v)) return;
+      try { const x = await api((art === 'INDI' ? 'Individual/' : 'Family/') + b, {xref: v});
+        const n = art === 'INDI' ? x.person && [x.person.name, x.person.lifespan].filter(Boolean).join(', ') : x.family && x.family.name || x.name;
+        if (n) { bekannt.set(v.toUpperCase(), n); zeigeWer(); } } catch (_) { /* dann ohne Namen */ }
+    };
+    e.addEventListener('input', () => { zeigeWer(); clearTimeout(uhr); const w = e.value.trim(), meiner = ++lauf;
+      if (w.length < 2 || bekannt.has(w.toUpperCase())) return;
+      uhr = setTimeout(async () => { try {
+        const x = art === 'INDI' ? await api('Individuals/' + b, {q: w, scope: 'all'}) : await api('Search/' + b, {mode: 'general', q: w, in: 'families'});
+        if (meiner !== lauf) return;
+        const treffer = (art === 'INDI' ? x.data || [] : x.families || []).slice(0, 30).map(p => [p.xref, art === 'INDI' ? [p.name, p.lifespan].filter(Boolean).join(', ') : p.name]);
+        treffer.forEach(([x, n]) => bekannt.set(x.toUpperCase(), n));
+        dl.innerHTML = treffer.map(([x, n]) => `<option value="${h(x)}" label="${h(n)}">${h(n)}</option>`).join('');
+      } catch (_) { /* ohne Vorschläge geht es mit der Kennung */ } }, 300); });
+    e.addEventListener('change', () => { zeigeWer(); kenne(); });
+    kenne();
+  });
+}
+
+(async () => {
+  try {
+    const info = await api('Info');
+    const baum = (info.trees || []).find(b => b.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    document.getElementById('marke').textContent = baum.title;
+    if (!(info.api >= 61)) throw new Error(t('dafür ist eine neuere Fassung von api4webtrees nötig'));
+    const d = await api('Reports/' + encodeURIComponent(BAUM));
+    if (!d || d.ok === false || !d.reports) throw new Error(d && d.error || t('keine Daten'));
+    const r = NAME && d.reports.find(x => x.name === NAME);
+    r ? formular(r, d, baum) : liste(d, baum);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Berichte können nicht angezeigt werden ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

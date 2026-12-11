@@ -75,6 +75,14 @@ main{max-width:none;padding:0 0 3rem}
 .fliste .kopf{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border-bottom:2px solid var(--linie)}
 @media (max-width:860px){.fliste li{grid-template-columns:1fr}.fliste .kopf{display:none}.fliste .zahl{text-align:left}.fliste li span:empty{display:none}}
 .treffer{color:var(--text2);margin:0 0 1rem}
+/* Großer Baum: Übersicht der Familiennamen */
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .6rem;padding-bottom:.4rem;border-bottom:1px solid var(--linie)}
+.ngruppe{margin:0 0 1.8rem}
+.nliste{list-style:none;margin:0;padding:0;columns:13rem;column-gap:2rem}
+.nliste li{padding:.2rem 0;break-inside:avoid;overflow-wrap:anywhere}
+.nliste li[hidden]{display:none}
+.nliste a{font-weight:600}
+.nliste small{color:var(--text2)}
 </style>
 </head>
 <body>
@@ -121,6 +129,7 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
 }).join(' · '));
 
 // Alle Familien, die webtrees diesem Benutzer zeigt (seitenweise geholt); gefiltert wird im Browser wie im Personenregister.
+const GRENZE = 1500;   // wie im Personenregister
 const NAME = q.get('name') || '';   // name=Familienname: nur Familien, in denen Mann oder Frau so heißt
 const wer = p => !p ? '' : p.private ? t('nicht öffentlich') : h(p.name);
 const jahre = p => p && !p.private ? (p.lifespan || '').replace(/^…–…?$/, '') : '';
@@ -143,6 +152,26 @@ const zeile = f => { const m = f.marriage || {}, am = alter(f.husband, f), af = 
     document.title = `${t('Familien')} – ${baum.title}`;
     document.getElementById('marke').textContent = baum.title;
     if (!(info.api >= 56)) throw new Error(t('braucht api4webtrees ab Stufe {0}', 56));
+    // Großer Baum (ab GRENZE Personen, wie im Personenregister): zuerst nur die Familiennamen; die Familien eines Namens
+    // kommen erst beim Klick (Families?surname=). So wird nicht der ganze Baum geladen.
+    if (!NAME) {
+      const namen = await api('Individuals/' + encodeURIComponent(BAUM), {surnames: 1}).catch(() => null);
+      if (namen && namen.total > GRENZE) {
+        const sortiert = (namen.surnames || []).filter(n => n.surname).sort((a, b) => a.surname.localeCompare(b.surname, LOKAL));
+        const gruppen = new Map(); for (const n of sortiert) { const b = schlicht(n.surname)[0].toUpperCase(); if (!gruppen.has(b)) gruppen.set(b, []); gruppen.get(b).push(n); }
+        document.getElementById('inhalt').innerHTML = `
+          <section class="auftakt"><p class="ober">${t('Familien')}</p><h1>${t('Ehen und Familien')}</h1>
+            <p class="satz">${t('Der Stammbaum ist groß: Ein Klick auf einen Familiennamen zeigt die Familien dieses Namens.')}</p>
+            <input id="filter" type="search" placeholder="${t('Familienname')}" aria-label="${t('Liste filtern')}" autocomplete="off"></section>
+          <div class="inhalt"><p class="treffer" id="treffer" hidden></p>${[...gruppen].map(([b, ns]) => `<section class="ngruppe"><h2 class="abschn">${h(b)}</h2><ul class="nliste">${ns.map(n => `<li data-such="${h(schlicht(n.surname))}"><a href="${zu('familien', {name: n.surname})}">${h(n.surname)}</a> <small>${new Intl.NumberFormat(LOKAL).format(n.count)}</small></li>`).join('')}</ul></section>`).join('')}</div>`;
+        const feld = document.getElementById('filter'), treffer = document.getElementById('treffer');
+        feld.addEventListener('input', () => { const w = schlicht(feld.value.trim()); let n = 0;
+          for (const li of document.querySelectorAll('.nliste li')) { li.hidden = !!w && !li.dataset.such.includes(w); if (!li.hidden) n++; }
+          for (const g of document.querySelectorAll('.ngruppe')) g.hidden = !g.querySelector('li:not([hidden])');
+          treffer.hidden = !w; treffer.textContent = t('{0} von {1}', n, sortiert.length); });
+        return;
+      }
+    }
     const familien = [];
     for (let seite = 1; seite; ) { const d = await api('Families/' + encodeURIComponent(BAUM), {page: seite, ...(NAME ? {surname: NAME} : {})});
       if (d.ok === false) throw new Error(d.error); familien.push(...(d.data || [])); seite = d.nextPage; }

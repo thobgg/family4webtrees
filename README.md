@@ -10,6 +10,10 @@ is to follow step by step. German: [README.de.md](README.de.md).
 |---|---|---|---|---|
 | <img src="docs/img/start.png" alt="Start page" width="200"> | <img src="docs/img/person.png" alt="Individual page" width="200"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="200"> | <img src="docs/img/descendants.png" alt="Descendant chart" width="200"> | <img src="docs/img/fan.png" alt="Fan chart" width="200"> |
 
+| Map of the ancestors | Interactive tree |
+|---|---|
+| <img src="docs/img/map.png" alt="Map of the ancestors" width="320"> | <img src="docs/img/interactive.png" alt="Interactive tree" width="320"> |
+
 family4webtrees adds to webtrees and replaces nothing. Data, privacy rules, accounts and editing stay in webtrees;
 every page links to the same record in webtrees' own view (“Classic view”). Everyone sees exactly what webtrees
 shows them – visitors without signing in, members after signing in from the header. The module reads through
@@ -18,7 +22,7 @@ shows them – visitors without signing in, members after signing in from the he
 ## Requirements
 
 - webtrees 2.2 (tested with 2.2.6)
-- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.41.0 or later, enabled for the trees
+- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.42.0 or later, enabled for the trees
   you want to show (1.34.0 is the minimum; the areas marked below then stay hidden)
 
 ## Installation
@@ -42,9 +46,11 @@ Control panel → Modules → family4webtrees:
 
 ## What it shows
 
-- **Start:** the tree at a glance, name search, pictures, places on a map, anniversaries.
+- **Start:** the tree at a glance, name search, pictures, places on a map, anniversaries; with api4webtrees 1.42.0 or
+  later also the news and HTML blocks the administrator wrote in webtrees (as text).
 - **People:** index by surname with a filter for name or year.
-- **Individual:** life as a timeline, family, places on a map, sources and notes.
+- **Individual:** life as a timeline, family, places on a map, sources and notes; with api4webtrees 1.42.0 or later
+  also the historical events and the stories of webtrees, if these modules are enabled there.
 - **Family:** both partners, events, children.
 - **Charts:** ancestors over three to five generations, coloured by grandparent line, as a compact chart, as a timeline
   or as a list with ahnentafel numbers (up to ten generations). The chart
@@ -52,6 +58,10 @@ Control panel → Modules → family4webtrees:
 - **Descendants:** descendant chart over three to five generations, with spouses in the same box.
 - **Hourglass:** descendants on the left, ancestors on the right, the individual in the middle; two to four
   generations in each direction.
+- **Family book:** one sheet for the individual and for each descendant, with descendants on the left and ancestors
+  on the right; two to five generations per sheet.
+- **Interactive tree:** descendants and ancestors of an individual, also the parents of their spouses; the next
+  generation is fetched with a click, the chart can be dragged and shown in full screen.
 - **Relationships:** how two individuals are related by blood or by marriage – the name of the relationship and the
   path from one to the other, optionally only via common ancestors. With api4webtrees 1.41.0 or later also all
   possible relationships instead of only the closest.
@@ -68,14 +78,22 @@ Control panel → Modules → family4webtrees:
   pictures it belongs to (needs api4webtrees 1.41.0 or later).
 - **Calendar:** the anniversaries of a day or of a month and the events of a year, filtered by event, living
   individuals or sex (needs api4webtrees 1.41.0 or later).
+- **Map of the ancestors:** places of birth of the ancestors on a map, coloured by generation (needs api4webtrees 1.42.0 or later).
+- **Branches:** everyone with a surname, arranged by earliest ancestors and their descendants (needs api4webtrees 1.42.0 or later).
+- **Reports:** the reports of webtrees with a form for their options; webtrees generates them as a page or PDF
+  (needs api4webtrees 1.42.0 or later).
 - **Statistics:** the family tree in numbers – individuals, events with their distribution by century, families and
-  records (needs api4webtrees 1.41.0 or later).
+  records (needs api4webtrees 1.41.0 or later); with 1.42.0 or later also first and last events, lifespans, the
+  oldest, common names, age at marriage, children and common places.
+- **Submitters** and **Stories:** lists as in webtrees, shown to those who may see them there (needs api4webtrees 1.42.0 or later).
 - **Repositories:** a list of the repositories with the sources kept there (members only by default in webtrees);
   with api4webtrees 1.41.0 or later a page for each repository with address, contact details, notes and its sources.
 - **Sign in:** a sign-in page in the same design; webtrees itself checks the credentials. Signed-in users see on
   every page what webtrees shows them (living individuals, for example). Account and password are still managed in
   webtrees.
-- **Search:** people by all visible data (name, place, year, occupation), sources by title, author and repository.
+- **Search:** people by all visible data (name, place, year, occupation), sources by title, author and repository;
+  with api4webtrees 1.42.0 or later also families, repositories and shared notes, a phonetic search and an advanced
+  search by single fields.
 
 The areas follow the settings of webtrees: People, Charts, Places and Pictures appear only if the corresponding
 webtrees module (individual list, pedigree chart, place hierarchy, media list) is enabled and released for the
