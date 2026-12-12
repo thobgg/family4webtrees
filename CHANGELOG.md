@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 – 2026-12-12
+Editing, first part. Whoever may edit a family tree in webtrees now finds pencils on the individual and family
+pages; visitors and members see the pages as before. Everything is written through api4webtrees, so the rights,
+the moderation of changes and the change log of webtrees apply; a change that waits for a moderator is marked
+“awaiting review”.
+- Events and facts of an individual and of a family: add, change, delete (type, value, date, place, note). Dates may
+  be typed the usual way (`12.3.1865`, `um 1865`, `zwischen 1860 und 1865`) or in GEDCOM form; webtrees checks them.
+  Places are suggested while typing. Editors also see occupation, religion and nationality in the timeline, where they
+  can be changed.
+- Name and sex of an individual. A name with further parts (title, prefix, nickname) is left to the form of webtrees.
+- Notes on an individual and on a family (shared notes are left alone).
+- Relatives: add a child, a spouse, a father or a mother, as a new individual or by linking an existing one; on the
+  family page remove an individual from the family (the individual stays) and add a child.
+Not yet in this version: source citations, pictures, accepting or rejecting pending changes, re-ordering, and adding
+a missing spouse to an existing family – these stay with webtrees for now.
+
+Reading, with api4webtrees 1.43.0 or later:
+- Start page: the block “Recent changes”, if the administrator has put it on the tree's home page in webtrees – with
+  the period, the order and the columns set there.
+- Frequently asked questions: a page with the entries of the FAQ module of webtrees, linked from the start page.
+
 ## 0.5.0 – 2026-12-11
 Family book: for an individual and each of their descendants one sheet “Family of …” with descendants on the left and
 ancestors on the right, two to five generations per sheet (follows the family book of webtrees). The sheets load

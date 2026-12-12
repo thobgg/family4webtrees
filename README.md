@@ -1,8 +1,8 @@
 # family4webtrees
 
-A modern interface for [webtrees](https://webtrees.net/), currently read-only: start page, index of names,
-individual and family pages, charts, places, pictures, sources and search – laid out for a desktop browser. Editing
-is to follow step by step. German: [README.de.md](README.de.md).
+A modern interface for [webtrees](https://webtrees.net/): start page, index of names, individual and family pages,
+charts, places, pictures, sources and search – laid out for a desktop browser. Editors can change events, names,
+notes and relatives; the rest of editing is to follow step by step. German: [README.de.md](README.de.md).
 
 **Demo:** <https://family.bgg-home.de/> (invented demo tree “Familie Falkenrath”, CC0)
 
@@ -10,9 +10,9 @@ is to follow step by step. German: [README.de.md](README.de.md).
 |---|---|---|---|---|
 | <img src="docs/img/start.png" alt="Start page" width="200"> | <img src="docs/img/person.png" alt="Individual page" width="200"> | <img src="docs/img/chart.png" alt="Ancestor chart" width="200"> | <img src="docs/img/descendants.png" alt="Descendant chart" width="200"> | <img src="docs/img/fan.png" alt="Fan chart" width="200"> |
 
-| Map of the ancestors | Interactive tree |
-|---|---|
-| <img src="docs/img/map.png" alt="Map of the ancestors" width="320"> | <img src="docs/img/interactive.png" alt="Interactive tree" width="320"> |
+| Map of the ancestors | Interactive tree | Editing |
+|---|---|---|
+| <img src="docs/img/map.png" alt="Map of the ancestors" width="320"> | <img src="docs/img/interactive.png" alt="Interactive tree" width="320"> | <img src="docs/img/edit.png" alt="Editing" width="320"> |
 
 family4webtrees adds to webtrees and replaces nothing. Data, privacy rules, accounts and editing stay in webtrees;
 every page links to the same record in webtrees' own view (“Classic view”). Everyone sees exactly what webtrees
@@ -22,7 +22,7 @@ shows them – visitors without signing in, members after signing in from the he
 ## Requirements
 
 - webtrees 2.2 (tested with 2.2.6)
-- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.42.0 or later, enabled for the trees
+- the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.43.0 or later, enabled for the trees
   you want to show (1.34.0 is the minimum; the areas marked below then stay hidden)
 
 ## Installation
@@ -47,7 +47,8 @@ Control panel → Modules → family4webtrees:
 ## What it shows
 
 - **Start:** the tree at a glance, name search, pictures, places on a map, anniversaries; with api4webtrees 1.42.0 or
-  later also the news and HTML blocks the administrator wrote in webtrees (as text).
+  later also the news and HTML blocks the administrator wrote in webtrees (as text); with 1.43.0 or later the block
+  “Recent changes”, if it is on the tree's home page in webtrees, and a link to the frequently asked questions.
 - **People:** index by surname with a filter for name or year.
 - **Individual:** life as a timeline, family, places on a map, sources and notes; with api4webtrees 1.42.0 or later
   also the historical events and the stories of webtrees, if these modules are enabled there.
@@ -104,6 +105,14 @@ place hierarchy and the source list only to members by default; to show them to 
 
 Texts are in German and English, following the language webtrees chose for the visitor; a switch DE/EN is in the
 header. Dates and names of events come from webtrees in the same language.
+
+## Editing
+
+Whoever may edit a family tree in webtrees finds pencils on the individual and family pages: events and facts (add,
+change, delete), name and sex, notes, and relatives (add a child, a spouse or a parent, link an existing individual,
+remove someone from a family). Visitors and members see no difference. Changes are written by webtrees itself through
+api4webtrees: its rights, its moderation of changes and its change log apply, and a change that waits for a moderator
+is marked “awaiting review”. Source citations, pictures and the review of pending changes are still done in webtrees.
 
 ## Privacy
 

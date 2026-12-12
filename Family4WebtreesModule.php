@@ -112,6 +112,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Zweige'                 => 'Branches',
         'Einsender'              => 'Submitters',
         'Geschichten'            => 'Stories',
+        'Häufige Fragen'         => 'Frequently asked questions',
         'Lebensspannen'          => 'Lifespans',
         'Zeitstrahl'             => 'Timeline of events',
         'Suche'                  => 'Search',
@@ -167,6 +168,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Zweige'    => 'zweige',
         'Einsender' => 'einsender',
         'Geschichten' => 'geschichten',
+        'Faq' => 'faq',
         'Notiz'    => 'notiz',
         'Lebensspannen' => 'lebensspannen',
         'Zeitstrahl' => 'zeitstrahl',
@@ -201,6 +203,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     private const array ASSETS = [
         'texte.js'                  => 'text/javascript; charset=utf-8',
+        'bearbeiten.js'             => 'text/javascript; charset=utf-8',
         'leaflet.js'                => 'text/javascript; charset=utf-8',
         'd3-hierarchy.min.js'       => 'text/javascript; charset=utf-8',
         'leaflet.css'               => 'text/css; charset=utf-8',
@@ -336,7 +339,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.5.0';
+        return '0.6.0';
     }
 
     public function boot(): void
@@ -485,6 +488,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     public function getGeschichtenAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Geschichten', $request);
+    }
+
+    public function getFaqAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Faq', $request);
     }
 
     public function getEinsenderAction(ServerRequestInterface $request): ResponseInterface
@@ -730,8 +738,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         } elseif ($action === 'Anmelden') {
             $title   = $this->text('Anmelden') . ' – ' . $tree->title();
             $classic = route(LoginPage::class, ['tree' => $tree->name()]);
-        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Berichte' || $action === 'Zweige' || $action === 'Einsender' || $action === 'Geschichten' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
-            $title = $this->text($action) . ' – ' . $tree->title();
+        } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Berichte' || $action === 'Zweige' || $action === 'Einsender' || $action === 'Geschichten' || $action === 'Faq' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
+            $title = $this->text($action === 'Faq' ? 'Häufige Fragen' : $action) . ' – ' . $tree->title();
         }
 
         if ($description === '') {
@@ -816,8 +824,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $html  = preg_replace('/<\/nav>/', '<span class="sprachwahl" style="' . $extra . '">' . $switch . '</span>'
             . ($account === '' ? '' : '<span class="konto" style="' . $extra . ';align-items:baseline">' . $account . '</span>') . '</nav>', $html, 1);
         $html = str_replace(
-            ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/d3-hierarchy@3.1.2/dist/d3-hierarchy.min.js', '<script src="texte.js">'],
-            [e($this->assetUrl('leaflet.css')), e($this->assetUrl('leaflet.js')), e($this->assetUrl('d3-hierarchy.min.js')), '<script src="' . e($this->assetUrl('texte.js')) . '">'],
+            ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/d3-hierarchy@3.1.2/dist/d3-hierarchy.min.js', '<script src="texte.js">', '<script src="bearbeiten.js">'],
+            [e($this->assetUrl('leaflet.css')), e($this->assetUrl('leaflet.js')), e($this->assetUrl('d3-hierarchy.min.js')), '<script src="' . e($this->assetUrl('texte.js')) . '">', '<script src="' . e($this->assetUrl('bearbeiten.js')) . '">'],
             $html
         );
         $html = str_replace('<html lang="de">', '<html lang="' . $this->language() . '">', $html);

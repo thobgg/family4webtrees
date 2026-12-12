@@ -1,8 +1,8 @@
 # family4webtrees
 
-Eine moderne Oberfläche für [webtrees](https://webtrees.net/), derzeit nur zum Lesen: Startseite, Namensregister,
-Personen- und Familienseiten, Tafeln, Orte, Bilder, Quellen und Suche – gestaltet für den PC-Browser. Das Bearbeiten
-soll schrittweise folgen.
+Eine moderne Oberfläche für [webtrees](https://webtrees.net/): Startseite, Namensregister, Personen- und
+Familienseiten, Tafeln, Orte, Bilder, Quellen und Suche – gestaltet für den PC-Browser. Bearbeiter können Ereignisse,
+Namen, Notizen und Angehörige ändern; das übrige Bearbeiten soll schrittweise folgen.
 English: [README.md](README.md).
 
 **Demo:** <https://family.bgg-home.de/> (erfundener Demo-Stammbaum „Familie Falkenrath“, CC0)
@@ -11,9 +11,9 @@ English: [README.md](README.md).
 |---|---|---|---|---|
 | <img src="docs/img/start.png" alt="Startseite" width="200"> | <img src="docs/img/person.png" alt="Personenseite" width="200"> | <img src="docs/img/chart.png" alt="Ahnentafel" width="200"> | <img src="docs/img/descendants.png" alt="Nachkommentafel" width="200"> | <img src="docs/img/fan.png" alt="Fächer" width="200"> |
 
-| Karte der Vorfahren | Interaktiver Baum |
-|---|---|
-| <img src="docs/img/map.png" alt="Karte der Vorfahren" width="320"> | <img src="docs/img/interactive.png" alt="Interaktiver Baum" width="320"> |
+| Karte der Vorfahren | Interaktiver Baum | Bearbeiten |
+|---|---|---|
+| <img src="docs/img/map.png" alt="Karte der Vorfahren" width="320"> | <img src="docs/img/interactive.png" alt="Interaktiver Baum" width="320"> | <img src="docs/img/edit.png" alt="Bearbeiten" width="320"> |
 
 family4webtrees ergänzt webtrees und ersetzt nichts. Daten, Datenschutz, Konten und Bearbeitung bleiben in webtrees;
 jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees („Klassische Ansicht“). Jeder sieht genau
@@ -23,7 +23,7 @@ liest über [api4webtrees](https://github.com/thobgg/api4webtrees) mit den Recht
 ## Voraussetzungen
 
 - webtrees 2.2 (geprüft mit 2.2.6)
-- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.42.0, freigegeben für die
+- das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.43.0, freigegeben für die
   Stammbäume, die gezeigt werden sollen (mindestens 1.34.0; die unten bezeichneten Bereiche bleiben dann verborgen)
 
 ## Installation
@@ -48,7 +48,8 @@ Verwaltung → Module → family4webtrees:
 
 - **Start:** der Stammbaum im Überblick, Namenssuche, Bilder, Orte auf der Karte, Jahrestage;
   mit api4webtrees ab 1.42.0 auch die Neuigkeiten und HTML-Blöcke, die der Verwalter in webtrees geschrieben hat (als
-  Text).
+  Text); ab 1.43.0 der Block „Letzte Änderungen“, wenn er in webtrees auf der Startseite des Baums steht, und ein
+  Verweis auf die häufigen Fragen (FAQ).
 - **Personen:** Register nach Familiennamen mit Filter für Name oder Jahr.
 - **Person:** Lebenslauf als Zeitleiste, Familie, Orte auf der Karte, Quellen und Notizen;
   mit api4webtrees ab 1.42.0 auch die historischen Ereignisse und die Geschichten von webtrees, wenn diese Module
@@ -103,6 +104,15 @@ Ortshierarchie und die Quellenliste ab Werk nur für Mitglieder frei; sollen Bes
 
 Die Texte sind deutsch und englisch und folgen der Sprache, die webtrees für den Besucher gewählt hat; in der
 Kopfleiste steht ein Umschalter DE/EN. Datumsangaben und Ereignisnamen kommen in derselben Sprache aus webtrees.
+
+## Bearbeiten
+
+Wer einen Stammbaum in webtrees bearbeiten darf, findet auf den Personen- und Familienseiten Stifte: Ereignisse und
+Merkmale (hinzufügen, ändern, löschen), Name und Geschlecht, Notizen und Angehörige (Kind, Ehepartner oder Elternteil
+anlegen, eine vorhandene Person verknüpfen, jemanden aus einer Familie lösen). Besucher und Mitglieder sehen keinen
+Unterschied. Geschrieben wird von webtrees selbst über api4webtrees: Rechte, Prüfung der Änderungen und
+Änderungsprotokoll gelten wie dort, und eine Änderung, die auf einen Moderator wartet, trägt die Marke „wartet auf
+Prüfung“. Quellenangaben, Bilder und das Prüfen vorgemerkter Änderungen bleiben vorerst bei webtrees.
 
 ## Datenschutz
 

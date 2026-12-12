@@ -52,6 +52,11 @@ main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .s-neues article+article{border-top:1px solid var(--linie);margin-top:1.1rem;padding-top:1.1rem}
 .s-neues h3{font-family:var(--serif);font-size:1.15rem;letter-spacing:0;text-transform:none;color:var(--text);margin:0 0 .2rem}
 .s-neues .wann{color:var(--text2);font-size:.9rem;margin:0 0 .6rem}
+.s-letzte ul{list-style:none;margin:0;padding:0}
+.s-letzte li{display:flex;flex-wrap:wrap;gap:.1rem 1rem;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--linie);overflow-wrap:anywhere}
+.s-letzte li:last-child{border-bottom:none}
+.s-letzte .wann{color:var(--text2);font-size:.9rem;white-space:nowrap}
+.s-letzte .mehr{color:var(--text2);font-size:.9rem;margin:.6rem 0 0}
 
 /* Startseite */
 .auftakt{padding:2.2rem 0 2rem;text-align:center}
@@ -197,6 +202,11 @@ const absaetze = html => { const doc = new DOMParser().parseFromString(String(ht
 function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, statistik, berichte, heim) {
   const text = html => absaetze(html).map(a => `<p>${h(a).replace(/\n/g, '<br>')}</p>`).join('');
   const blockHtml = wo => (heim.htmlBlocks || []).filter(x => x.location === wo && (x.title || absaetze(x.html).length)).map(x => `<section class="karte s-text">${x.title ? `<h2>${h(x.title)}</h2>` : ''}${text(x.html)}</section>`).join('');
+  // Letzte Änderungen (api4webtrees ab Stufe 62): nur, wenn der Block in webtrees auf der Startseite des Baums steht; Zeitraum,
+  // Reihenfolge und ob Zeitpunkt und Bearbeiter gezeigt werden, bestimmt der Block dort.
+  const ZIEL = {INDI: 'person', FAM: 'familie', SOUR: 'quelle', REPO: 'archiv', NOTE: 'notiz', OBJE: 'bild'}, lz = heim.recentChanges;
+  const letzte = lz && (lz.records || []).length ? `<section class="karte s-letzte"><h2>${t(lz.days === 1 ? 'Änderungen seit gestern' : 'Änderungen der letzten {0} Tage', lz.days)}</h2><ul>${lz.records.slice(0, 20).map(r => { const s = ZIEL[r.type];
+    return `<li><span>${s && !(F4W && F4W.seiten[s] === null) ? `<a href="${zu(s, {xref: r.xref})}">${h(r.name)}</a>` : h(r.name)}</span>${r.time || r.user ? `<span class="wann">${h([r.time ? new Date(r.time).toLocaleDateString(LOKAL, {day: 'numeric', month: 'long', year: 'numeric'}) : '', r.user || ''].filter(Boolean).join(' · '))}</span>` : ''}</li>`; }).join('')}</ul>${lz.total > 20 ? `<p class="mehr">${t('und {0} weitere', lz.total - 20)}</p>` : ''}</section>` : '';
   const neues = (heim.news || []).length ? `<section class="karte s-neues"><h2>${t('Neuigkeiten')}</h2>${heim.news.map(n => `<article><h3>${h(absaetze(n.subject).join(' '))}</h3>${n.updated ? `<p class="wann">${h(new Date(n.updated).toLocaleDateString(LOKAL, {day: 'numeric', month: 'long', year: 'numeric'}))}</p>` : ''}${text(n.body)}</article>`).join('')}</section>` : '';
 
   document.title = baum.title;
@@ -236,6 +246,7 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
         ${statistik ? `<li><a href="${zu('statistik')}"><b aria-hidden="true">→</b> ${t('Statistik')}</a></li>` : ''}
         ${berichte ? `<li><a href="${zu('berichte')}"><b aria-hidden="true">→</b> ${t('Berichte')}</a></li>` : ''}
         ${heim.geschichten ? `<li><a href="${zu('geschichten')}"><b aria-hidden="true">→</b> ${t('Geschichten')}</a></li>` : ''}
+        ${heim.faq ? `<li><a href="${zu('faq')}"><b aria-hidden="true">→</b> ${t('Häufige Fragen')}</a></li>` : ''}
       </ul>
       <div class="suche" role="search">
         <input id="suchfeld" type="search" placeholder="${t(F4W && F4W.seiten.suche === null ? 'Name suchen' : 'Name, Ort oder Jahr suchen')}" aria-label="${t('Person suchen')}" autocomplete="off">
@@ -244,7 +255,7 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
     </section>
     <div class="spalten">
       <div class="haupt">
-        ${blockHtml('main')}${neues}
+        ${blockHtml('main')}${neues}${letzte}
         ${album ? `<section class="karte s-album"><h2>${t('Aus dem Familienalbum')}</h2><div class="album">${album}</div></section>` : ''}
         <section class="karte s-orte"><h2>${t('Wo die Familie lebte')}</h2><div id="karte"></div>
           <ul class="orte">${nachGroesse.slice(0, 8).map(o => `<li><b>${h(ortKurz(o.name))}</b> <span>${personen(o.individuals)}</span></li>`).join('')}</ul></section>
@@ -313,6 +324,7 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
     // Neuigkeiten und HTML-Blöcke der Baum-Startseite von webtrees (ab Stufe 61); fehlen sie, bleibt die Seite wie bisher.
     const heim = info.api >= 61 ? await api('Home/' + b).then(x => x && x.ok !== false ? x : {}, () => ({})) : {};
     // Geschichten: Verweis nur, wenn webtrees sie diesem Benutzer zeigt und es welche gibt.
+    if (info.api >= 62) heim.faq = await api('Faq/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
     if (info.api >= 61) heim.geschichten = await api('Stories/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
     zeige(baum, tage.data || [], medien.data || [], orte.places || [], quellen.total || 0, namen.surnames || [], notizen.total || 0, info.api >= 58 && !(F4W && F4W.seiten.kalender === null), info.api >= 59 && !(F4W && F4W.seiten.statistik === null), berichte, heim);
   } catch (e) {
