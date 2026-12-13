@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 – 2026-12-13
+- Timeline of events and events of a family: a period (“from 1991 to 2000”) is now labelled with the year it begins
+  in, not with the middle of the period – the list was already ordered by the beginning, so the years seemed to jump
+  back. An imprecise entry from the year of birth no longer stands before the birth of the same individual.
+
 ## 0.6.0 – 2026-12-12
 Editing, first part. Whoever may edit a family tree in webtrees now finds pencils on the individual and family
 pages; visitors and members see the pages as before. Everything is written through api4webtrees, so the rights,

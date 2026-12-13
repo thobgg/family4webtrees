@@ -137,6 +137,14 @@ const XREFS_ROH = q.get("xrefs") || q.get("xref") || "";
 const HEUTE = new Date().getFullYear();
 const FARBEN = ["#A4452C", "#2F7570", "#9A7417", "#6A58A0", "#4E7FA8", "#B5657F", "#3E7D3A", "#5B6268"];
 const jahr = e => e && e.date && e.date.year || null;
+// Jahr, in dem ein Datum beginnt. Das Feld year der API ist bei Zeiträumen ("von 1991 bis 2000") die Mitte (1996);
+// sortiert wird aber nach dem Beginn (jd) – die Jahreszahl am Rand muss dazu passen. Umrechnung Julianischer Tag →
+// gregorianisches Jahr nach Fliegel und Van Flandern (1968).
+const jahrAb = d => { if (!d || !d.jd) return d && d.year || null;
+  let l = d.jd + 68569; const n = Math.floor(4 * l / 146097); l -= Math.floor((146097 * n + 3) / 4);
+  const i = Math.floor(4000 * (l + 1) / 1461001); l = l - Math.floor(1461 * i / 4) + 31;
+  return 100 * (n - 49) + i + Math.floor(Math.floor(80 * l / 2447) / 11); };
+const genau = d => /^(@#[^@]+@ ?)?\d{1,2} [A-Z]{3,5} \d+$/.test(d && d.gedcom || '');
 const ortK = o => o && o.name ? o.name.split(",")[0] : "";
 const ansichten = (xrefs, hier) => [["lebensspannen", t("Lebensspannen")], ["zeitstrahl", t("Zeitstrahl")]].filter(([k]) => !(F4W && F4W.seiten[k] === null))
   .map(([k, n]) => k === hier ? `<b>${n}</b>` : `<a href="${zu(k, {xrefs: xrefs.join(",")})}">${n}</a>`).join("");
@@ -166,8 +174,15 @@ const A = f4wAuswahl(t, h, api, BAUM, p => zu('zeitstrahl', p));
         e.wer.push(d.person); if (e.mit && leute.some(l => l.person.xref === e.mit.xref)) e.mit = null; ereignisse.set(fam.xref + f.id, e); }
     }
     const reihe = [...ereignisse.values()].sort((a, b) => a.f.date.jd - b.f.date.jd);
+    // Eine ungenaue Angabe aus dem Geburtsjahr ("Wohnort von 1991 bis 2000") beginnt rechnerisch am 1. Januar und stünde
+    // vor der Geburt derselben Person; sie rückt hinter die Geburt.
+    for (const d of leute) { const g = reihe.findIndex(e => e.f.tag === 'BIRT' && e.wer[0].xref === d.person.xref); if (g < 0) continue;
+      const geb = reihe[g], j = jahrAb(geb.f.date);
+      const vor = reihe.filter((e, i) => i < g && e.f.tag !== 'BIRT' && e.wer.some(p => p.xref === d.person.xref) && jahrAb(e.f.date) === j && !(genau(e.f.date) && genau(geb.f.date)));
+      if (!vor.length) continue;
+      const rest = reihe.filter(e => !vor.includes(e)); rest.splice(rest.indexOf(geb) + 1, 0, ...vor); reihe.splice(0, reihe.length, ...rest); }
     let letztes = null;
-    const zeilen = reihe.map(({f, wer, mit}) => { const j = f.date.year, neu = j !== letztes; letztes = j;
+    const zeilen = reihe.map(({f, wer, mit}) => { const j = jahrAb(f.date), neu = j !== letztes; letztes = j;
       return `<li style="--farbe:${farbe(wer[0].xref)}"><span class="jahr">${neu && j ? j : ''}</span><span class="punkt"></span><span><b>${h(f.label || f.tag)}</b>${f.value && f.value.length < 60 ? ' ' + h(f.value) : ''}
         ${wer.map(p => `<a class="wer" style="--farbe:${farbe(p.xref)}" href="${zu('person', {xref: p.xref})}">${h(p.name)}</a>`).join('')}${mit ? ` <span class="mit">${t('mit {0}', h(mit.name))}</span>` : ''}
         <span class="wo">${[h(f.date.text), h(ortK(f.place))].filter(Boolean).join(' · ')}</span></span></li>`; }).join('');
