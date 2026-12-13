@@ -274,11 +274,14 @@ function zeige(d, baumTitel) {
   const daten = (p, stufe) => stufe >= 2 ? `<span class="jahre">${h((p.lifespan || '').replace(/^…–…?$/, ''))}</span>` : (['birth', 'death'].map(k => p[k] && p[k].date ? `<span class="daten"><b>${k === 'birth' ? '*' : '†'}</b>${h(kurzDatum(p[k].date))}${stufe === 0 && ortK(p[k].place) ? ' · ' + h(ortK(p[k].place)) : ''}</span>` : '').join('') || `<span class="jahre">${h((p.lifespan || '').replace(/^…–…?$/, ''))}</span>`);
   const nameIn = (p, stufe) => { const v = (p.given || '').split(/\s+/).filter(Boolean); if (!stufe || !v.length || !p.surname) return p.name;
     return [...v.map((t, i) => i >= (stufe === 1 ? 1 : 0) ? t[0] + '.' : t), p.surname].join(' '); };
-  if (TV) for (let g = 1; g < GEN; g++) zellen += `<div class="band ${g % 2 ? 'g' : ''}" style="grid-column:${g + 1}"></div>`;
+  // Eine Generation ohne jeden Kasten (niemand bekannt, auch kein Kind, an dem „nicht bekannt“ stünde) bekommt weder Band
+  // noch Kopf – sonst stünde rechts eine leere Spalte mit Überschrift.
+  const mitKasten = g => { for (let n = 2 ** g; n < 2 ** (g + 1); n++) if (ahnen.has(n) || ahnen.has(n >> 1)) return true; return false; };
+  if (TV) for (let g = 1; g < GEN; g++) if (mitKasten(g)) zellen += `<div class="band ${g % 2 ? 'g' : ''}" style="grid-column:${g + 1}"></div>`;
   for (let g = 0; g < GEN; g++) {
     const leute = []; for (let n = 2 ** g; n < 2 ** (g + 1); n++) leute.push(ahnen.get(n));
     const jahre = leute.map(jahr).filter(Boolean);
-    if (g > 0) zellen += `<div class="gen" style="grid-column:${g + 1}"><b>${GEN_NAME[g]}</b><span>${jahre.length ? t('geboren {0}', Math.min(...jahre) + (Math.max(...jahre) > Math.min(...jahre) ? '–' + Math.max(...jahre) : '')) : '&nbsp;'}</span></div>`;
+    if (g > 0 && mitKasten(g)) zellen += `<div class="gen" style="grid-column:${g + 1}"><b>${GEN_NAME[g]}</b><span>${jahre.length ? t('geboren {0}', Math.min(...jahre) + (Math.max(...jahre) > Math.min(...jahre) ? '–' + Math.max(...jahre) : '')) : '&nbsp;'}</span></div>`;
     const hoehe = zeilen / 2 ** g;
     leute.forEach((p, i) => {
       const n = 2 ** g + i, ort = `${zweig(n)}grid-column:${g + 1};grid-row:${2 + i * hoehe}/span ${hoehe}`;

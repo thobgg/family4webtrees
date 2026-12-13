@@ -2,7 +2,8 @@
 
 A modern interface for [webtrees](https://webtrees.net/): start page, index of names, individual and family pages,
 charts, places, pictures, sources and search – laid out for a desktop browser. Editors can change events, names,
-notes and relatives; the rest of editing is to follow step by step. German: [README.de.md](README.de.md).
+notes, relatives, source citations and pictures, and moderators can review pending changes. German:
+[README.de.md](README.de.md).
 
 **Demo:** <https://family.bgg-home.de/> (invented demo tree “Familie Falkenrath”, CC0)
 
@@ -14,10 +15,11 @@ notes and relatives; the rest of editing is to follow step by step. German: [REA
 |---|---|---|
 | <img src="docs/img/map.png" alt="Map of the ancestors" width="320"> | <img src="docs/img/interactive.png" alt="Interactive tree" width="320"> | <img src="docs/img/edit.png" alt="Editing" width="320"> |
 
-family4webtrees adds to webtrees and replaces nothing. Data, privacy rules, accounts and editing stay in webtrees;
-every page links to the same record in webtrees' own view (“Classic view”). Everyone sees exactly what webtrees
-shows them – visitors without signing in, members after signing in from the header. The module reads through
-[api4webtrees](https://github.com/thobgg/api4webtrees) with the rights of the current user.
+family4webtrees adds to webtrees and replaces nothing. Data, privacy rules and accounts stay in webtrees, and every
+change is written by webtrees itself; every page links to the same record in webtrees' own view (“Classic view”).
+Everyone sees exactly what webtrees shows them – visitors without signing in, members after signing in from the
+header. The module reads through [api4webtrees](https://github.com/thobgg/api4webtrees) with the rights of the current
+user.
 
 ## Requirements
 

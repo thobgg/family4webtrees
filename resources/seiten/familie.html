@@ -103,6 +103,10 @@ main{max-width:none;padding:0 0 3rem}
 .bilder figure{margin:0}
 .bilder img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
 .bilder .bildnotiz{display:block;margin-top:.3rem;font-style:italic;overflow-wrap:anywhere}
+/* Ein Bild mit Notiz (oft eine lange Aufstellung „von links nach rechts …“) nimmt die ganze Breite: Bild links, Text rechts. */
+.bilder figure:has(.bildnotiz){grid-column:1/-1;display:grid;grid-template-columns:minmax(120px,180px) 1fr;gap:.4rem 1.2rem;align-items:start}
+.bilder figure:has(.bildnotiz) figcaption{margin-top:0}
+@media (max-width:480px){.bilder figure:has(.bildnotiz){grid-template-columns:1fr}}
 .bilder figcaption{font-size:.85rem;color:var(--text2);margin-top:.3rem}
 .mehr{list-style:none;margin:0;padding:0}
 .mehr li{padding:.5rem 0;border-top:1px solid var(--linie);overflow-wrap:anywhere}

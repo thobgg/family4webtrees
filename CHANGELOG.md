@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 – 2026-12-13
+- Individual and family pages: a picture with a long note (for example who stands where in a group photo) now uses
+  the full width, picture on the left and note on the right, instead of a narrow column.
+- Ancestor chart: a generation in which nobody is known no longer shows an empty column with a heading.
+- README: the introduction describes the editing of 0.7.0.
+
 ## 0.7.0 – 2026-12-13
 Editing, second part: source citations, pictures and the review of pending changes.
 - Source citations at an event: the form of an event lists its citations; add, change or remove one (source, citation

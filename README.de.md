@@ -2,8 +2,8 @@
 
 Eine moderne Oberfläche für [webtrees](https://webtrees.net/): Startseite, Namensregister, Personen- und
 Familienseiten, Tafeln, Orte, Bilder, Quellen und Suche – gestaltet für den PC-Browser. Bearbeiter können Ereignisse,
-Namen, Notizen und Angehörige ändern; das übrige Bearbeiten soll schrittweise folgen.
-English: [README.md](README.md).
+Namen, Notizen, Angehörige, Quellenangaben und Bilder ändern, Moderatoren vorgemerkte Änderungen prüfen. English:
+[README.md](README.md).
 
 **Demo:** <https://family.bgg-home.de/> (erfundener Demo-Stammbaum „Familie Falkenrath“, CC0)
 
@@ -15,10 +15,11 @@ English: [README.md](README.md).
 |---|---|---|
 | <img src="docs/img/map.png" alt="Karte der Vorfahren" width="320"> | <img src="docs/img/interactive.png" alt="Interaktiver Baum" width="320"> | <img src="docs/img/edit.png" alt="Bearbeiten" width="320"> |
 
-family4webtrees ergänzt webtrees und ersetzt nichts. Daten, Datenschutz, Konten und Bearbeitung bleiben in webtrees;
-jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees („Klassische Ansicht“). Jeder sieht genau
-das, was webtrees ihm zeigt – Besucher ohne Anmeldung, Mitglieder nach der Anmeldung in der Kopfleiste. Das Modul
-liest über [api4webtrees](https://github.com/thobgg/api4webtrees) mit den Rechten des jeweiligen Benutzers.
+family4webtrees ergänzt webtrees und ersetzt nichts. Daten, Datenschutz und Konten bleiben in webtrees, und jede
+Änderung schreibt webtrees selbst; jede Seite verweist auf denselben Datensatz in der Ansicht von webtrees
+(„Klassische Ansicht“). Jeder sieht genau das, was webtrees ihm zeigt – Besucher ohne Anmeldung, Mitglieder nach der
+Anmeldung in der Kopfleiste. Das Modul liest über [api4webtrees](https://github.com/thobgg/api4webtrees) mit den
+Rechten des jeweiligen Benutzers.
 
 ## Voraussetzungen
 
