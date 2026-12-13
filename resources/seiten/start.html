@@ -247,6 +247,7 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
         ${berichte ? `<li><a href="${zu('berichte')}"><b aria-hidden="true">→</b> ${t('Berichte')}</a></li>` : ''}
         ${heim.geschichten ? `<li><a href="${zu('geschichten')}"><b aria-hidden="true">→</b> ${t('Geschichten')}</a></li>` : ''}
         ${heim.faq ? `<li><a href="${zu('faq')}"><b aria-hidden="true">→</b> ${t('Häufige Fragen')}</a></li>` : ''}
+        ${heim.offen ? `<li><a href="${zu('aenderungen')}"><b aria-hidden="true">→</b> ${heim.offen === 1 ? t('Ein Datensatz wartet auf Prüfung') : t('{0} Datensätze warten auf Prüfung', heim.offen)}</a></li>` : ''}
       </ul>
       <div class="suche" role="search">
         <input id="suchfeld" type="search" placeholder="${t(F4W && F4W.seiten.suche === null ? 'Name suchen' : 'Name, Ort oder Jahr suchen')}" aria-label="${t('Person suchen')}" autocomplete="off">
@@ -324,6 +325,8 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
     // Neuigkeiten und HTML-Blöcke der Baum-Startseite von webtrees (ab Stufe 61); fehlen sie, bleibt die Seite wie bisher.
     const heim = info.api >= 61 ? await api('Home/' + b).then(x => x && x.ok !== false ? x : {}, () => ({})) : {};
     // Geschichten: Verweis nur, wenn webtrees sie diesem Benutzer zeigt und es welche gibt.
+    // Moderatoren: wie viele Datensätze auf Prüfung warten (die Seite gibt das Modul nur ihnen frei).
+    if (F4W && F4W.seiten.aenderungen) heim.offen = await api('Pending/' + b).then(x => x && x.ok !== false && (x.data || []).length || 0, () => 0);
     if (info.api >= 62) heim.faq = await api('Faq/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
     if (info.api >= 61) heim.geschichten = await api('Stories/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
     zeige(baum, tage.data || [], medien.data || [], orte.places || [], quellen.total || 0, namen.surnames || [], notizen.total || 0, info.api >= 58 && !(F4W && F4W.seiten.kalender === null), info.api >= 59 && !(F4W && F4W.seiten.statistik === null), berichte, heim);

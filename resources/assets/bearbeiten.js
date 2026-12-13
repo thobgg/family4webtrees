@@ -1,7 +1,7 @@
 // Bearbeiten von Ereignissen: Formular zum Hinzufügen, Ändern und Löschen, für Person und Familie.
 // Die Seite ruft f4wBearbeiten() nur auf, wenn webtrees dem Benutzer das Bearbeiten erlaubt (canEdit); sie setzt
 // die Stifte (button.stift[data-id]), den Knopf #neuknopf und die Meldungszeile #b-meldung selbst.
-// Geschrieben wird über api4webtrees (Fact, DeleteFact); Rechte, Prüfung und Änderungsprotokoll bleiben bei webtrees.
+// Geschrieben wird über api4webtrees (Fact, DeleteFact, Citation, Source); Rechte, Prüfung und Änderungsprotokoll bleiben bei webtrees.
 (() => {
 const STIL = `.stift{font:inherit;font-size:.95rem;line-height:1;background:none;border:1px solid transparent;border-radius:6px;padding:.15rem .35rem;margin-left:.4rem;color:var(--text2);cursor:pointer}
 .stift:hover,.stift:focus-visible{border-color:var(--akzent);color:var(--akzent)}
@@ -34,7 +34,19 @@ dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .bearb .b-knoepfe button[type=submit]{background:var(--akzent);border-color:var(--akzent);color:#fff}
 .bearb .b-knoepfe #b-weg{margin-right:auto;color:#A32020}
 .bearb .b-knoepfe button:disabled{opacity:.5;cursor:default}
-.ereig .stift{font-family:var(--sans,inherit)}`;
+.ereig .stift{font-family:var(--sans,inherit)}
+.loesen .bk{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.loesen button.ruhig{color:var(--akzent)}
+.bildverw{margin:1.2rem 0 0}
+.bearb input[type=file]{padding:.35rem;background:none}
+.b-qu{margin:0 0 1rem;padding:.7rem 0 0;border-top:1px solid var(--linie)}
+.b-qu>p{margin:0 0 .3rem;font-size:.9rem;color:var(--text2)}
+.b-qu ul{list-style:none;margin:0;padding:0}
+.b-qu li{display:flex;gap:.3rem 1rem;justify-content:space-between;align-items:baseline;padding:.3rem 0;border-bottom:1px solid var(--linie)}
+.b-qu li span{overflow-wrap:anywhere}
+.b-qu li small{display:inline;margin-left:.5rem;color:var(--text2)}
+.b-qu li button{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline;white-space:nowrap}
+.b-qu .neuknopf{margin:.6rem 0 0}`;
 // Datum, wie man es schreibt („12.3.1865“, „um 1865“, „zwischen 1860 und 1865“), in die GEDCOM-Schreibweise;
 // was schon so geschrieben ist, bleibt. Geprüft wird das Ergebnis vom Server (Fehler invalid-date).
 const MONATE = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -54,8 +66,8 @@ function datumGed(eingabe) {
   if (m) return ({um: 'ABT', ca: 'ABT', circa: 'ABT', etwa: 'ABT', vor: 'BEF', nach: 'AFT', von: 'FROM', seit: 'FROM', ab: 'FROM', bis: 'TO'})[m[1].toLowerCase().replace('.', '')] + ' ' + tag(m[2]);
   return tag(s);
 }
-const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.'};
-window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = ''}) => {
+const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.'};
+window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0}) => {
   const F4W = window.F4W || null, BAUM = baum, XREF = xref, API = apiOhne; let CSRF = csrf;
   if (!document.getElementById('b-stil')) document.head.insertAdjacentHTML('beforeend', `<style id="b-stil">${STIL}</style>`);
   // Schreiben geht als POST mit dem Token aus Info. Lehnt webtrees das Token ab, wird es einmal neu geholt.
@@ -79,6 +91,7 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       <label id="b-datumz">${t('Datum')}<input id="b-datum" autocomplete="off"><small class="leise">${t('z. B. 12.3.1865, um 1865, vor 1870, zwischen 1860 und 1865')}</small></label>
       <label id="b-ortz">${t('Ort')}<input id="b-ort" list="b-orte" autocomplete="off"><datalist id="b-orte"></datalist></label>
       <label id="b-notizz">${t('Notiz')}<textarea id="b-notiz"></textarea></label>
+      <div class="b-qu" id="b-quz" hidden><p>${t('Quellen')}</p><ul id="b-qliste"></ul><button type="button" class="neuknopf" id="b-qneu">${t('+ Quelle angeben')}</button></div>
       <p class="b-fehler" id="b-fehler" role="alert"></p>
       <div class="b-knoepfe"><button type="button" id="b-weg">${t('Löschen')}</button><button type="button" id="b-ab">${t('Abbrechen')}</button><button type="submit" id="b-ok">${t('Speichern')}</button></div>
     </form></dialog>`);
@@ -109,6 +122,9 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     // Die Notiz ist nur zu ändern, wenn das Ereignis höchstens eine eigene hat; mehrere und gemeinsame Notizen bleiben unberührt.
     const notizen = f ? f.notes || [] : [], eine = notizen.length <= 1 && !(f && (f.noteXrefs || []).some(Boolean));
     eineNotiz = eine; notizAlt = eine && notizen.length ? (typeof notizen[0] === 'string' ? notizen[0] : notizen[0].text || '') : ''; if (f && f.tag === 'NOTE') notizAlt = f.value || ''; notiz.value = notizAlt;
+    // Quellenangaben gibt es an einem vorhandenen Ereignis (nicht an Notizen und nicht am allgemeinen Verweis).
+    el('b-quz').hidden = !f || f.tag === 'NOTE' || f.tag === 'SOUR';
+    el('b-qliste').innerHTML = (f && f.sources || []).map((q, i) => `<li><span>${h(q.title || q.xref || '')}${q.page ? `<small>${h(q.page)}</small>` : ''}</span><button type="button" data-qi="${q.index ?? i}" data-qn="${i}">${t('ändern')}</button></li>`).join('');
     felder(); dlg.showModal(); (f ? (f.tag === 'NOTE' ? notiz : el('b-wertz').hidden ? datum : wert) : art).focus();
   };
   const fertig = (a, text) => {
@@ -141,6 +157,67 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     ort.addEventListener('input', () => {
       clearTimeout(warten); const q = ort.value.trim(); if (q.length < 2) return;
       warten = setTimeout(() => api('Places/' + encodeURIComponent(BAUM), {q}).then(a => { el('b-orte').innerHTML = (a.data || a.places || []).slice(0, 20).map(o => `<option value="${h(typeof o === 'string' ? o : o.name || '')}">`).join(''); }, () => {}), 250);
+    });
+  }
+  // Quellenangabe an einem Ereignis (Citation): Quelle aus der Liste des Baums, Fundstelle, Qualität, Text. Ein Titel,
+  // den es noch nicht gibt, legt die Quelle an (Source). Nur geänderte Teile werden geschickt, alles andere bleibt.
+  if (!el('qbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="qbearb" aria-labelledby="q-titel"><form method="dialog" id="q-form">
+    <h2 id="q-titel">${t('Quellenangabe')}</h2>
+    <label>${t('Quelle')}<input id="q-quelle" list="q-liste" autocomplete="off"><datalist id="q-liste"></datalist><small class="leise" id="q-neuh" hidden>${t('Diese Quelle gibt es noch nicht; sie wird mit diesem Titel angelegt.')}</small></label>
+    <label>${t('Fundstelle')}<input id="q-seite" autocomplete="off"><small class="leise">${t('z. B. Seite, Nummer des Eintrags')}</small></label>
+    <label>${t('Qualität')}<select id="q-qual"><option value="">${t('keine Angabe')}</option><option value="3">${t('Primärquelle')}</option><option value="2">${t('Sekundärquelle')}</option><option value="1">${t('fragwürdig')}</option><option value="0">${t('unzuverlässig')}</option></select></label>
+    <label>${t('Wortlaut')}<textarea id="q-text"></textarea></label>
+    <p class="b-fehler" id="q-fehler" role="alert"></p>
+    <div class="b-knoepfe"><button type="button" id="q-weg">${t('Entfernen')}</button><button type="button" id="q-ab">${t('Abbrechen')}</button><button type="submit" id="q-ok">${t('Speichern')}</button></div>
+  </form></dialog>`);
+  const qd = el('qbearb'), qq = el('q-quelle'), qs = el('q-seite'), qu = el('q-qual'), qt = el('q-text'), qf = el('q-fehler'), qok = el('q-ok'), qweg = el('q-weg');
+  let qListe = null, qAlt = null, qIndex = null, qFakt = null, qZiel = null;
+  const schlicht = x => x.trim().replace(/\s+/g, ' ').toLowerCase();
+  const qFinde = () => (qListe || []).find(x => schlicht(x.title || '') === schlicht(qq.value));
+  const qHinweis = () => { el('q-neuh').hidden = !qq.value.trim() || !qListe || !!qFinde() || !!(qAlt && schlicht(qAlt.title || '') === schlicht(qq.value)); };
+  const qAuf = async n => {
+    qFakt = dlg.fakt; qZiel = dlg.ziel; qAlt = n === null ? null : qFakt.sources[n]; qIndex = n === null ? null : (qAlt.index ?? n);
+    qq.value = qAlt ? qAlt.title || '' : ''; qs.value = qAlt ? qAlt.page || '' : ''; qu.value = qAlt && qAlt.quality !== null && qAlt.quality !== undefined ? String(qAlt.quality) : ''; qt.value = qAlt ? qAlt.text || '' : '';
+    qf.textContent = ''; qok.disabled = qweg.disabled = false; qweg.hidden = !qAlt; qweg.textContent = t('Entfernen'); qweg.dataset.sicher = '';
+    el('q-titel').textContent = t('Quellenangabe: {0}', qFakt.typeLabel || qFakt.label);
+    dlg.close(); qd.showModal(); qq.focus();
+    if (!qListe) { try { qListe = ((await api('Sources/' + encodeURIComponent(BAUM))).sources || []).filter(x => x.title); } catch (e) { qListe = []; }
+      el('q-liste').innerHTML = qListe.map(x => `<option value="${h(x.title)}">`).join(''); }
+    qHinweis();
+  };
+  const qFertig = (a, text) => {
+    if (!a || a.ok === false) { qf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); qok.disabled = qweg.disabled = false; return; }
+    try { sessionStorage.setItem('f4w-meldung', a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', text) : text); } catch (e) { /* dann ohne Meldung */ }
+    location.reload();
+  };
+  if (!qd.dataset.bereit) {
+    qd.dataset.bereit = '1';
+    el('b-qneu').addEventListener('click', () => qAuf(null));
+    el('b-qliste').addEventListener('click', e => { const k = e.target.closest('button[data-qn]'); if (k) qAuf(+k.dataset.qn); });
+    el('q-ab').addEventListener('click', () => qd.close());
+    qq.addEventListener('input', qHinweis);
+    el('q-form').addEventListener('submit', async e => {
+      e.preventDefault(); qf.textContent = '';
+      const titel = qq.value.trim().replace(/\s+/g, ' '), rumpf = {factId: qFakt.id};
+      if (!titel) { qf.textContent = t(FEHLERTEXT['source-missing']); return; }
+      qok.disabled = qweg.disabled = true;
+      try {
+        if (qIndex !== null) rumpf.index = qIndex;
+        if (!qAlt || schlicht(qAlt.title || '') !== schlicht(titel)) {
+          const da = qFinde();
+          if (da) rumpf.source = da.xref;
+          else { const n = await sende('Source/' + encodeURIComponent(BAUM), {}, {title: titel}); if (!n || n.ok === false || !n.xref) return qFertig(n || {ok: false}); rumpf.source = n.xref; }
+        }
+        if (!qAlt || qs.value.trim() !== (qAlt.page || '')) rumpf.page = qs.value.trim();
+        if (!qAlt ? qu.value !== '' : qu.value !== (qAlt.quality !== null && qAlt.quality !== undefined ? String(qAlt.quality) : '')) rumpf.quality = qu.value;
+        if (!qAlt ? qt.value.trim() !== '' : qt.value.trim() !== (qAlt.text || '').trim()) rumpf.text = qt.value.trim();
+        qFertig(await sende('Citation/' + encodeURIComponent(BAUM), {xref: qZiel.xref}, rumpf), t('Gespeichert.'));
+      } catch (err) { qFertig({ok: false, error: err.message}); }
+    });
+    qweg.addEventListener('click', () => {
+      if (!qweg.dataset.sicher) { qweg.dataset.sicher = '1'; qweg.textContent = t('Wirklich entfernen?'); return; }
+      qok.disabled = qweg.disabled = true;
+      sende('Citation/' + encodeURIComponent(BAUM), {xref: qZiel.xref}, {factId: qFakt.id, index: qIndex, delete: true}).then(a => qFertig(a, t('Entfernt.')), err => qFertig({ok: false, error: err.message}));
     });
   }
   const auf = (f, z) => oeffne(f, z).then(() => { dlg.fakt = fakt; dlg.notizAlt = notizAlt; dlg.ziel = ziel; });
@@ -239,6 +316,56 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       location.reload();
     }, () => { k.disabled = false; });
   }));
+
+  // Bilder und Dateien des Datensatzes: hochladen und verknüpfen (Media, als Formulardaten), lösen (UnlinkMedia – Objekt
+  // und Datei bleiben), bei Personen ein Bild zum Hauptbild machen (PrimaryMedia). Hochladen nur mit dem Recht dazu.
+  const gemeldet = (a, text) => { try { sessionStorage.setItem('f4w-meldung', a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', text) : text); } catch (err) { /* dann ohne Meldung */ } location.reload(); };
+  document.querySelectorAll('[data-bildlos],[data-bildhaupt]').forEach(k => k.addEventListener('click', () => {
+    const los = k.dataset.bildlos;
+    if (los && !k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich lösen?'); return; }
+    k.disabled = true;
+    sende((los ? 'UnlinkMedia/' : 'PrimaryMedia/') + encodeURIComponent(BAUM), {xref: XREF}, {media: los || k.dataset.bildhaupt}).then(a => {
+      if (!a || a.ok === false) { k.disabled = false; k.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); return; }
+      gemeldet(a, t(los ? 'Gelöst.' : 'Gespeichert.'));
+    }, () => { k.disabled = false; });
+  }));
+  const bn = document.querySelector('[data-bildneu]');
+  if (bn) {
+    if (!el('mbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="mbearb" aria-labelledby="m-titel"><form method="dialog" id="m-form">
+      <h2 id="m-titel">${t('Bild hinzufügen')}</h2>
+      <label>${t('Datei')}<input type="file" id="m-datei"><small class="leise" id="m-max"></small></label>
+      <label>${t('Titel')}<input id="m-name" autocomplete="off"></label>
+      <label>${t('Art')}<select id="m-art"><option value="photo">${t('Foto')}</option><option value="document">${t('Dokument')}</option><option value="certificate">${t('Urkunde')}</option><option value="tombstone">${t('Grabstein')}</option><option value="other">${t('Sonstiges')}</option></select></label>
+      <p class="b-fehler" id="m-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="m-ab">${t('Abbrechen')}</button><button type="submit" id="m-ok">${t('Hochladen')}</button></div>
+    </form></dialog>`);
+    const md = el('mbearb'), mdatei = el('m-datei'), mf = el('m-fehler'), mok = el('m-ok'), mb2 = n => Math.floor(n / 1048576);
+    bn.addEventListener('click', () => { el('m-form').reset(); mf.textContent = ''; mok.disabled = false; el('m-max').textContent = maxUpload ? t('höchstens {0} MB', mb2(maxUpload)) : ''; md.showModal(); mdatei.focus(); });
+    if (!md.dataset.bereit) {
+      md.dataset.bereit = '1';
+      el('m-ab').addEventListener('click', () => md.close());
+      el('m-form').addEventListener('submit', async e => {
+        e.preventDefault(); mf.textContent = '';
+        const datei = mdatei.files && mdatei.files[0];
+        if (!datei) { mf.textContent = t('Bitte eine Datei auswählen.'); return; }
+        if (maxUpload && datei.size > maxUpload) { mf.textContent = t('Die Datei ist zu groß (höchstens {0} MB).', mb2(maxUpload)); return; }
+        mok.disabled = true;
+        const adresse = F4W ? F4W.api('Media/' + encodeURIComponent(BAUM), {xref: XREF}) : API + 'Media/' + encodeURIComponent(BAUM) + '&' + new URLSearchParams({xref: XREF});
+        let a = null;
+        try {
+          for (let versuch = 0; ; versuch++) {
+            const daten = new FormData(); daten.append('file', datei); daten.append('title', el('m-name').value.trim()); daten.append('type', el('m-art').value);
+            const r = await fetch(adresse, {method: 'POST', headers: {Accept: 'application/json', 'X-CSRF-TOKEN': CSRF}, body: daten});
+            a = (r.headers.get('Content-Type') || '').includes('application/json') ? await f4wJson(r) : {ok: false, error: 'HTTP ' + r.status};
+            if (!(a.ok === false && a.error === 'not-found') || versuch >= 1) break;
+            CSRF = (await api('Info')).csrf;
+          }
+        } catch (err) { a = {ok: false, error: err.message}; }
+        if (!a || a.ok === false) { mf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); mok.disabled = false; return; }
+        gemeldet(a, t('Hochgeladen.'));
+      });
+    }
+  }
 
   // Name und Geschlecht (nur Person): Stift an der Überschrift. Geändert wird der erste Name; hat er Zusätze
   // (Titel, Namenszusatz, Spitzname …), bleibt er hier unberührt – dafür ist das Formular von webtrees da.

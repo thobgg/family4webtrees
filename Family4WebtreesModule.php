@@ -10,6 +10,7 @@ use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\Http\RequestHandlers\HomePage;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginAction;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\PendingChanges;
 use Fisharebest\Webtrees\Http\RequestHandlers\Logout;
 use Fisharebest\Webtrees\Http\RequestHandlers\PasswordRequestPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\RegisterPage;
@@ -113,6 +114,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Einsender'              => 'Submitters',
         'Geschichten'            => 'Stories',
         'Häufige Fragen'         => 'Frequently asked questions',
+        'Offene Änderungen'      => 'Pending changes',
         'Lebensspannen'          => 'Lifespans',
         'Zeitstrahl'             => 'Timeline of events',
         'Suche'                  => 'Search',
@@ -169,6 +171,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Einsender' => 'einsender',
         'Geschichten' => 'geschichten',
         'Faq' => 'faq',
+        'Aenderungen' => 'aenderungen',
         'Notiz'    => 'notiz',
         'Lebensspannen' => 'lebensspannen',
         'Zeitstrahl' => 'zeitstrahl',
@@ -243,6 +246,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
      */
     private function allowed(string $action, Tree $tree): bool
     {
+        // Vorgemerkte Aenderungen pruefen darf, wer in webtrees Moderator dieses Baums ist.
+        if ($action === 'Aenderungen') {
+            return Auth::isModerator($tree);
+        }
+
         if (!isset(self::CORE_MODULES[$action])) {
             return true;
         }
@@ -339,7 +347,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.6.1';
+        return '0.7.0';
     }
 
     public function boot(): void
@@ -493,6 +501,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     public function getFaqAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Faq', $request);
+    }
+
+    public function getAenderungenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Aenderungen', $request);
     }
 
     public function getEinsenderAction(ServerRequestInterface $request): ResponseInterface
@@ -738,6 +751,9 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         } elseif ($action === 'Anmelden') {
             $title   = $this->text('Anmelden') . ' – ' . $tree->title();
             $classic = route(LoginPage::class, ['tree' => $tree->name()]);
+        } elseif ($action === 'Aenderungen') {
+            $title   = $this->text('Offene Änderungen') . ' – ' . $tree->title();
+            $classic = route(PendingChanges::class, ['tree' => $tree->name()]);
         } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Berichte' || $action === 'Zweige' || $action === 'Einsender' || $action === 'Geschichten' || $action === 'Faq' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
             $title = $this->text($action === 'Faq' ? 'Häufige Fragen' : $action) . ' – ' . $tree->title();
         }
@@ -759,6 +775,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             'kontakt' => $this->contactUrl($tree, $request),
             'lokal'   => $this->language() === 'de' ? 'de-DE' : $this->apiLanguage(),
             'seiten'  => $pages,
+            'klassisch' => $classic,
             'apiBaum' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'tree' => 'BAUMX', 'lang' => $this->apiLanguage()]),
             'apiOhne' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'lang' => $this->apiLanguage()]),
         ];

@@ -112,7 +112,12 @@ Merkmale (hinzufügen, ändern, löschen), Name und Geschlecht, Notizen und Ange
 anlegen, eine vorhandene Person verknüpfen, jemanden aus einer Familie lösen). Besucher und Mitglieder sehen keinen
 Unterschied. Geschrieben wird von webtrees selbst über api4webtrees: Rechte, Prüfung der Änderungen und
 Änderungsprotokoll gelten wie dort, und eine Änderung, die auf einen Moderator wartet, trägt die Marke „wartet auf
-Prüfung“. Quellenangaben, Bilder und das Prüfen vorgemerkter Änderungen bleiben vorerst bei webtrees.
+Prüfung“.
+
+Dazu kommen Quellenangaben an einem Ereignis (anlegen, ändern, entfernen; ein neuer Titel legt die Quelle an), Bilder
+und Dateien (hochladen, lösen, Hauptbild einer Person wählen) und für Moderatoren die Seite „Offene Änderungen“, auf
+der die Änderungen je Datensatz angenommen oder abgelehnt werden. Was sich an einem Datensatz im Einzelnen geändert
+hat, zeigt webtrees; die Seite verweist dorthin.
 
 ## Datenschutz
 

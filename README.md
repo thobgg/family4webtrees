@@ -112,7 +112,12 @@ Whoever may edit a family tree in webtrees finds pencils on the individual and f
 change, delete), name and sex, notes, and relatives (add a child, a spouse or a parent, link an existing individual,
 remove someone from a family). Visitors and members see no difference. Changes are written by webtrees itself through
 api4webtrees: its rights, its moderation of changes and its change log apply, and a change that waits for a moderator
-is marked “awaiting review”. Source citations, pictures and the review of pending changes are still done in webtrees.
+is marked “awaiting review”.
+
+Also there: source citations at an event (add, change, remove; a new title creates the source), pictures and files
+(upload, unlink, choose the main image of an individual), and for moderators a page “Pending changes” where the
+changes of each record are accepted or rejected. What exactly has changed in a record is shown by webtrees, the page
+links there.
 
 ## Privacy
 

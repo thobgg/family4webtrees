@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 – 2026-12-13
+Editing, second part: source citations, pictures and the review of pending changes.
+- Source citations at an event: the form of an event lists its citations; add, change or remove one (source, citation
+  details, quality, text). Sources are suggested from the tree while typing; a title that does not exist yet creates
+  the source. Citations at the record itself, and notes or pictures of a citation, are still edited in webtrees.
+- Pictures and files of an individual or a family: upload a file with title and type, unlink one (the media object and
+  its file stay), and make a picture the main image of an individual. Uploading is offered only to those who may
+  upload in webtrees. The crop of a portrait is still set in webtrees.
+- Pending changes: moderators get a page “Pending changes” with the records that wait for review – accept or reject
+  per record, or accept all – and a pointer to it on the start page. What exactly has changed is shown by webtrees;
+  the page links there.
+- Known limit: if an event has a citation of a source that the editor may not see, changing or removing a later
+  citation of the same event can hit the wrong one. Such trees should keep editing citations in webtrees for now.
+
 ## 0.6.1 – 2026-12-13
 - Timeline of events and events of a family: a period (“from 1991 to 2000”) is now labelled with the year it begins
   in, not with the middle of the period – the list was already ordered by the beginning, so the years seemed to jump
