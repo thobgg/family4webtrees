@@ -247,13 +247,16 @@ function zeigeGross(namen, gesamt, baum, mitFamilien) {
 
 (async () => {
   try {
+    // Info und Namensliste gleichzeitig: auf langsamen Servern kostet jede Runde nacheinander Sekunden.
+    const namenAbruf = api('Individuals/' + encodeURIComponent(BAUM), {surnames: 1});
+    namenAbruf.catch(() => {});
     const info = await api('Info');
     const baum = (info.trees || []).find(t => t.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
     // Die Liste kommt in Seiten zu 50; verborgene Personen fehlen darin, die Seiten sind deshalb ungleich voll.
     ZWEIGE = !!(info.api >= 61 && F4W && F4W.seiten.zweige);   // Zweige: api4webtrees ab Stufe 61, und nur wenn webtrees die Liste freigibt
     const mitFamilien = info.api >= 56 && F4W && F4W.seiten.familien;   // Familienliste: api4webtrees ab Stufe 56
-    const namen = await api('Individuals/' + encodeURIComponent(BAUM), {surnames: 1});
+    const namen = await namenAbruf;
     if (namen.total > GRENZE) { zeigeGross(namen.surnames || [], namen.total, baum, mitFamilien); return; }
     const leute = [];
     for (let seite = 1; seite; ) { const d = await api('Individuals/' + encodeURIComponent(BAUM), {page: seite}); leute.push(...(d.data || []).filter(p => !p.private)); seite = d.nextPage; }

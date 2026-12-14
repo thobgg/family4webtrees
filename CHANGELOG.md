@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 – 2026-12-14
+- Faster on slow servers: the start page, the individual page, the list of individuals and the list of places now
+  request their data at the same time instead of one after the other. The start page waited for up to seven requests
+  in a row before, the individual page for four.
+
 ## 0.7.1 – 2026-12-13
 - Individual and family pages: a picture with a long note (for example who stands where in a group photo) now uses
   the full width, picture on the left and note on the right, instead of a narrow column.

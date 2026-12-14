@@ -560,10 +560,14 @@ function zeige(d, baumTitel) {
   }
 }
 
-api('Info').then(info => api('Individual/' + encodeURIComponent(BAUM), {xref: XREF}).then(d => [info, d]))
-  // Geschichten zur Person (ab Stufe 61); sind sie in webtrees nicht freigegeben, bleibt der Abschnitt weg.
-  .then(([info, d]) => info.api >= 61 && d && d.person ? api('Stories/' + encodeURIComponent(BAUM), {xref: XREF}).then(g => { if (g && g.ok !== false) d.stories = g.stories || []; return [info, d]; }, () => [info, d]) : [info, d])
-  .then(([info, d]) => info.api >= 61 && d && d.person ? api('Reports/' + encodeURIComponent(BAUM)).then(r => { BERICHTE = !!(r && r.total); return [info, d]; }, () => [info, d]) : [info, d])
+// Alle Abrufe auf einmal: auf langsamen Servern kostet jede Runde nacheinander Sekunden.
+// Geschichten zur Person und Berichte gibt es ab Stufe 61; sind sie in webtrees nicht freigegeben, bleibt der Abschnitt weg.
+Promise.all([api('Info'), api('Individual/' + encodeURIComponent(BAUM), {xref: XREF}),
+  api('Stories/' + encodeURIComponent(BAUM), {xref: XREF}).catch(() => null), api('Reports/' + encodeURIComponent(BAUM)).catch(() => null)])
+  .then(([info, d, g, r]) => {
+    if (info.api >= 61 && d && d.person) { if (g && g.ok !== false) d.stories = g.stories || []; BERICHTE = !!(r && r.total); }
+    return [info, d];
+  })
   .then(([info, d]) => {
     if (!d || d.ok === false || !d.person) throw new Error(d && d.error || t('keine Daten'));
     const baum = (info.trees || []).find(t => t.name === BAUM);

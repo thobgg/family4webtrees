@@ -165,10 +165,13 @@ function zeige(orte, baum) {
 
 (async () => {
   try {
+    // Info und Ortsliste gleichzeitig: auf langsamen Servern kostet jede Runde nacheinander Sekunden.
+    const ortAbruf = api('Places/' + encodeURIComponent(BAUM), {list: 1});
+    ortAbruf.catch(() => {});
     const info = await api('Info');
     const baum = (info.trees || []).find(t => t.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
-    const d = await api('Places/' + encodeURIComponent(BAUM), {list: 1});
+    const d = await ortAbruf;
     if (d.ok === false) throw new Error(d.error);
     zeige(d.places || [], baum);
   } catch (e) {

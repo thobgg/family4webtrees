@@ -313,22 +313,31 @@ function zeige(baum, tage, medien, orte, quellen, namen, notizen, kalender, stat
 
 (async () => {
   try {
-    const info = await api('Info');
+    // Alle Abrufe auf einmal: auf langsamen Servern kostet jede Runde nacheinander Sekunden. Die Stufe der Schnittstelle
+    // wird erst danach geprüft; was eine ältere Stufe nicht kennt, bleibt unbeachtet.
+    const b = encodeURIComponent(BAUM), still = (p, f, leer) => p.then(f, () => leer);
+    const infoAbruf = api('Info'), daten = Promise.all([
+      api('Anniversaries/' + b, {days: 14}), api('MediaList/' + b), api('Places/' + b, {list: 1}), api('Sources/' + b), api('Individuals/' + b, {surnames: 1}),
+      // Gemeinsame Notizen: api4webtrees ab Stufe 57, und nur wenn webtrees diesem Benutzer die Notizliste zeigt.
+      F4W && F4W.seiten.notizen ? still(api('Notes/' + b), x => x, {}) : {},
+      // Berichte (ab Stufe 61), nur wenn webtrees diesem Benutzer welche freigibt.
+      still(api('Reports/' + b), x => x && x.total || 0, 0),
+      // Neuigkeiten und HTML-Blöcke der Baum-Startseite von webtrees (ab Stufe 61); fehlen sie, bleibt die Seite wie bisher.
+      still(api('Home/' + b), x => x && x.ok !== false ? x : {}, {}),
+      // Moderatoren: wie viele Datensätze auf Prüfung warten (die Seite gibt das Modul nur ihnen frei).
+      F4W && F4W.seiten.aenderungen ? still(api('Pending/' + b), x => x && x.ok !== false && (x.data || []).length || 0, 0) : null,
+      // FAQ (ab Stufe 62) und Geschichten (ab Stufe 61): Verweis nur, wenn webtrees sie diesem Benutzer zeigt und es welche gibt.
+      still(api('Faq/' + b), x => x && x.ok !== false && x.total || 0, 0),
+      still(api('Stories/' + b), x => x && x.ok !== false && x.total || 0, 0)]);
+    daten.catch(() => {});   // ein fehlender Stammbaum wird unten gemeldet, nicht als Fehler eines einzelnen Abrufs
+    const info = await infoAbruf;
     const baum = info.trees.find(b => b.name === BAUM);
     if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
-    const b = encodeURIComponent(BAUM);
-    const [tage, medien, orte, quellen, namen] = await Promise.all([api('Anniversaries/' + b, {days: 14}), api('MediaList/' + b), api('Places/' + b, {list: 1}), api('Sources/' + b), api('Individuals/' + b, {surnames: 1})]);
-    // Gemeinsame Notizen: api4webtrees ab Stufe 57, und nur wenn webtrees diesem Benutzer die Notizliste zeigt.
-    const notizen = info.api >= 57 && F4W && F4W.seiten.notizen ? await api('Notes/' + b).catch(() => ({})) : {};
-    // Berichte: api4webtrees ab Stufe 61, und nur wenn webtrees diesem Benutzer welche freigibt.
-    const berichte = info.api >= 61 ? await api('Reports/' + b).then(x => x && x.total || 0, () => 0) : 0;
-    // Neuigkeiten und HTML-Blöcke der Baum-Startseite von webtrees (ab Stufe 61); fehlen sie, bleibt die Seite wie bisher.
-    const heim = info.api >= 61 ? await api('Home/' + b).then(x => x && x.ok !== false ? x : {}, () => ({})) : {};
-    // Geschichten: Verweis nur, wenn webtrees sie diesem Benutzer zeigt und es welche gibt.
-    // Moderatoren: wie viele Datensätze auf Prüfung warten (die Seite gibt das Modul nur ihnen frei).
-    if (F4W && F4W.seiten.aenderungen) heim.offen = await api('Pending/' + b).then(x => x && x.ok !== false && (x.data || []).length || 0, () => 0);
-    if (info.api >= 62) heim.faq = await api('Faq/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
-    if (info.api >= 61) heim.geschichten = await api('Stories/' + b).then(x => x && x.ok !== false && x.total || 0, () => 0);
+    const [tage, medien, orte, quellen, namen, notizenRoh, berichteRoh, heimRoh, offen, faq, geschichten] = await daten;
+    const notizen = info.api >= 57 ? notizenRoh : {}, berichte = info.api >= 61 ? berichteRoh : 0, heim = info.api >= 61 ? heimRoh : {};
+    if (offen !== null) heim.offen = offen;
+    if (info.api >= 62) heim.faq = faq;
+    if (info.api >= 61) heim.geschichten = geschichten;
     zeige(baum, tage.data || [], medien.data || [], orte.places || [], quellen.total || 0, namen.surnames || [], notizen.total || 0, info.api >= 58 && !(F4W && F4W.seiten.kalender === null), info.api >= 59 && !(F4W && F4W.seiten.statistik === null), berichte, heim);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Startseite kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
