@@ -116,6 +116,7 @@ main{max-width:none;padding:0 0 3rem}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -150,6 +151,7 @@ if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entw
   return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
 }).join(' · '));
 
+let CSRF = '', STUFE = 0;   // Schreibschlüssel und Stufe der Schnittstelle (Info), für das Bearbeiten
 function zeige(d, dorf, alleOrte, baumTitel) {
   const ort = d.location || {}, haus = ort.name || NAME.split(',')[0], dorfName = (d.parent || '').split(',')[0];
   document.title = `${haus}, ${dorfName} – ${baumTitel}`;
@@ -201,12 +203,15 @@ function zeige(d, dorf, alleOrte, baumTitel) {
       ${zahlen ? `<p class="zahl">${zahlen}</p>` : ''}
     </section>
     <div class="blatt">
+      ${d.canEdit ? `<p class="b-meldung" id="b-meldung" hidden></p><p class="angzeile ortknoepfe"><button type="button" class="neuknopf" id="ortstift">${t('Ort bearbeiten')}</button><button type="button" class="neuknopf" id="ortumbenennen">${t('Ort umbenennen')}</button></p>` : ''}
       ${chronikHtml ? `<section class="teil"><h2>${t('Aus der Geschichte des Ortes')}</h2><ol class="lauf">${chronikHtml}</ol></section>` : ''}
       ${personenHtml ? `<section class="teil"><h2>${t('Die Familie an diesem Ort')}</h2><div class="hier-liste">${personenHtml}</div></section>` : ''}
       ${darin ? `<section class="teil"><h2>${t('Orte in {0}', h(haus))}</h2><div class="nachbarn">${darin}</div></section>` : ''}
       ${d.lat != null || nachbarn ? `<section class="teil"><h2>${dorfName ? t('Lage und Nachbarn in {0}', h(dorfName)) : t('Lage')}</h2>${d.lat != null ? '<div id="karte"></div>' : ''}<div class="nachbarn">${nachbarn}</div></section>` : ''}
     </div>`;
 
+  // Bearbeiter: Ortsdatensatz ändern und Ort umbenennen (bearbeiten.js).
+  if (d.canEdit && window.f4wBearbeiten) f4wBearbeiten({api, h, t, baum: BAUM, xref: '', typ: 'PLAC', fakten: [], csrf: CSRF, apiOhne: API, stufe: STUFE, ort: d, ortSeite: n => zu('hof', {name: n})});
   if (d.lat != null && window.L) {
     const karte = L.map('karte', {scrollWheelZoom: false}).setView([d.lat, d.lng], d.location ? 16 : 11);
     f4wKachel(L, 19).addTo(karte);
@@ -225,6 +230,7 @@ function zeige(d, dorf, alleOrte, baumTitel) {
 (async () => {
   try {
     const info = await api('Info'), b = encodeURIComponent(BAUM);
+    CSRF = info.csrf || ''; STUFE = info.api || 0;
     const d = await api('Place/' + b, {name: NAME});
     if (!d || d.ok === false) throw new Error(d && d.error || t('keine Daten'));
     const [dorf, orte] = await Promise.all([d.parent ? api('Place/' + b, {name: d.parent}) : {}, api('Places/' + b, {list: 1})]);

@@ -38,6 +38,8 @@ dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .loesen .bk{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
 .loesen button.ruhig{color:var(--akzent)}
 .bildverw{margin:1.2rem 0 0}
+.bildverw:empty{display:none}
+.angzeile:has(+.abschn){margin-bottom:2.2rem}
 .bearb input[type=file]{padding:.35rem;background:none}
 .b-qu{margin:0 0 1rem;padding:.7rem 0 0;border-top:1px solid var(--linie)}
 .b-qu>p{margin:0 0 .3rem;font-size:.9rem;color:var(--text2)}
@@ -46,7 +48,27 @@ dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .b-qu li span{overflow-wrap:anywhere}
 .b-qu li small{display:inline;margin-left:.5rem;color:var(--text2)}
 .b-qu li button{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline;white-space:nowrap}
-.b-qu .neuknopf{margin:.6rem 0 0}`;
+.b-qu .neuknopf{margin:.6rem 0 0}
+.b-ord{list-style:none;margin:0 0 1rem;padding:0}
+.b-ord li{display:flex;gap:.3rem 1rem;justify-content:space-between;align-items:center;padding:.35rem 0;border-bottom:1px solid var(--linie)}
+.b-ord li span:first-child{overflow-wrap:anywhere}
+.b-pfeile{display:flex;gap:.3rem;flex-shrink:0}
+.b-pfeile button{font:inherit;width:2.1rem;height:2.1rem;border:1px solid var(--linie);border-radius:8px;background:none;color:var(--text);cursor:pointer}
+.b-pfeile button:hover:not(:disabled),.b-pfeile button:focus-visible{border-color:var(--akzent);color:var(--akzent)}
+.b-pfeile button:disabled{opacity:.3;cursor:default}
+.b-cropd{width:min(46rem,calc(100vw - 2rem))}
+.b-crop{position:relative;display:block;width:fit-content;max-width:100%;margin:0 auto 1rem;line-height:0;user-select:none;touch-action:none}
+.b-crop img{display:block;max-width:100%;max-height:60vh;width:auto;height:auto}
+.b-rahmen{position:absolute;box-sizing:border-box;border:2px solid #fff;outline:1px solid rgba(0,0,0,.6);box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move}
+.b-rahmen:focus-visible{border-color:var(--akzent)}
+.b-crop{overflow:hidden}
+.b-griff{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;background:#fff;border:1px solid rgba(0,0,0,.6);border-radius:3px;cursor:nwse-resize}
+.bearb .b-knoepfe #c-weg{margin-right:auto;color:#A32020}
+.b-zwei{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem}
+.b-karte{height:220px;border:1px solid var(--linie);border-radius:8px;margin:0 0 .2rem;z-index:0;cursor:crosshair}
+.b-kartenh{margin:0 0 .85rem}
+.b-vorschau{margin:0 0 1rem;padding:.6rem .8rem;border-radius:8px;background:var(--akzent-hell,#F4E6DF)}
+.b-vorschau p{margin:0 0 .3rem}.b-vorschau p:last-child{margin:0}`;
 // Datum, wie man es schreibt („12.3.1865“, „um 1865“, „zwischen 1860 und 1865“), in die GEDCOM-Schreibweise;
 // was schon so geschrieben ist, bleibt. Geprüft wird das Ergebnis vom Server (Fehler invalid-date).
 const MONATE = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -66,8 +88,9 @@ function datumGed(eingabe) {
   if (m) return ({um: 'ABT', ca: 'ABT', circa: 'ABT', etwa: 'ABT', vor: 'BEF', nach: 'AFT', von: 'FROM', seit: 'FROM', ab: 'FROM', bis: 'TO'})[m[1].toLowerCase().replace('.', '')] + ' ' + tag(m[2]);
   return tag(s);
 }
-const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.'};
-window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0}) => {
+const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.', 'invalid-tag': 'In diese Art lässt sich das Ereignis nicht ändern.'};
+window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0, stufe = 0, ort: ortDaten = null, ortSeite = n => n}) => {
+  const STUFE = stufe;
   const F4W = window.F4W || null, BAUM = baum, XREF = xref, API = apiOhne; let CSRF = csrf;
   if (!document.getElementById('b-stil')) document.head.insertAdjacentHTML('beforeend', `<style id="b-stil">${STIL}</style>`);
   // Schreiben geht als POST mit dem Token aus Info. Lehnt webtrees das Token ab, wird es einmal neu geholt.
@@ -92,6 +115,7 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       <label id="b-ortz">${t('Ort')}<input id="b-ort" list="b-orte" autocomplete="off"><datalist id="b-orte"></datalist></label>
       <label id="b-notizz">${t('Notiz')}<textarea id="b-notiz"></textarea></label>
       <div class="b-qu" id="b-quz" hidden><p>${t('Quellen')}</p><ul id="b-qliste"></ul><button type="button" class="neuknopf" id="b-qneu">${t('+ Quelle angeben')}</button></div>
+      <div class="b-qu" id="b-asz" hidden><p>${t('Paten und Zeugen')}</p><ul id="b-asliste"></ul><p class="leise" id="b-ashin" hidden></p><button type="button" class="neuknopf" id="b-asneu">${t('+ Pate oder Zeuge')}</button></div>
       <p class="b-fehler" id="b-fehler" role="alert"></p>
       <div class="b-knoepfe"><button type="button" id="b-weg">${t('Löschen')}</button><button type="button" id="b-ab">${t('Abbrechen')}</button><button type="submit" id="b-ok">${t('Speichern')}</button></div>
     </form></dialog>`);
@@ -101,6 +125,8 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
   const art = el('b-art'), wert = el('b-wert'), datum = el('b-datum'), ort = el('b-ort'), notiz = el('b-notiz'), fehler = el('b-fehler'), weg = el('b-weg'), ok = el('b-ok');
   // Ziel des Formulars: der Datensatz der Seite oder einer der weiteren (auf der Personenseite die Familien der Ehen).
   const ziele = [{xref, typ, fakten}, ...weitere], artenJe = {};
+  // Ereignisse, deren Art sich gegeneinander tauschen lässt (POST Fact mit tag, api4webtrees ab Stufe 65).
+  const TAUSCH = [['BIRT', 'CHR', 'BAPM'], ['DEAT', 'BURI', 'CREM'], ['MARR', 'ENGA', 'MARB']];
   let arten = null, fakt = null, notizAlt = '', ziel = ziele[0], eineNotiz = true;
   // Arten, die webtrees für eine Person kennt: die üblichen zuerst (Tags, mit all=1 ab Stufe 48).
   const ladeArten = () => artenJe[ziel.typ] ? Promise.resolve(arten = artenJe[ziel.typ]) : api('Tags/' + encodeURIComponent(BAUM), {type: ziel.typ, all: 1}).then(a => (arten = artenJe[ziel.typ] = a.data || []));
@@ -111,7 +137,12 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     fakt = f; ziel = z || ziele[0]; fehler.textContent = ''; ok.disabled = weg.disabled = false; weg.hidden = !f; weg.textContent = t('Löschen'); weg.dataset.sicher = '';
     try { await ladeArten(); } catch (e) { arten = []; }
     if (f) {
-      art.innerHTML = `<option value="${h(f.tag)}">${h(f.typeLabel || f.label)}</option>`; art.disabled = true;
+      // Die Art lässt sich nur innerhalb verwandter Ereignisse ändern (api4webtrees ab Stufe 65): eine Taufe, die eigentlich
+      // die Geburt ist, muss nicht neu eingegeben werden. Datum, Ort, Quellen und alles andere bleiben.
+      const gruppe = TAUSCH.find(g => g.includes(f.tag) && !f.typeLabel);
+      const name = tag => tag === f.tag ? f.label : ((arten || []).find(a => a.tag === tag) || {}).label;
+      const wahl = gruppe && STUFE >= 65 ? gruppe.filter(tag => name(tag)) : [f.tag];
+      art.innerHTML = wahl.map(tag => `<option value="${h(tag)}"${tag === f.tag ? ' selected' : ''}>${h(tag === f.tag ? f.typeLabel || f.label : name(tag))}</option>`).join(''); art.disabled = wahl.length < 2;
     } else {
       const zeile = a => `<option value="${h(a.tag)}">${h(a.label)}</option>`, ueblich = arten.filter(a => a.common !== false), rest = arten.filter(a => a.common === false);
       art.innerHTML = ueblich.map(zeile).join('') + (rest.length ? `<optgroup label="${t('Weitere')}">${rest.map(zeile).join('')}</optgroup>` : ''); art.disabled = false;
@@ -124,6 +155,7 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     eineNotiz = eine; notizAlt = eine && notizen.length ? (typeof notizen[0] === 'string' ? notizen[0] : notizen[0].text || '') : ''; if (f && f.tag === 'NOTE') notizAlt = f.value || ''; notiz.value = notizAlt;
     // Quellenangaben gibt es an einem vorhandenen Ereignis (nicht an Notizen und nicht am allgemeinen Verweis).
     el('b-quz').hidden = !f || f.tag === 'NOTE' || f.tag === 'SOUR';
+    zeugenListe(f);
     el('b-qliste').innerHTML = (f && f.sources || []).map((q, i) => `<li><span>${h(q.title || q.xref || '')}${q.page ? `<small>${h(q.page)}</small>` : ''}</span><button type="button" data-qi="${q.index ?? i}" data-qn="${i}">${t('ändern')}</button></li>`).join('');
     felder(); dlg.showModal(); (f ? (f.tag === 'NOTE' ? notiz : el('b-wertz').hidden ? datum : wert) : art).focus();
   };
@@ -218,6 +250,80 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       if (!qweg.dataset.sicher) { qweg.dataset.sicher = '1'; qweg.textContent = t('Wirklich entfernen?'); return; }
       qok.disabled = qweg.disabled = true;
       sende('Citation/' + encodeURIComponent(BAUM), {xref: qZiel.xref}, {factId: qFakt.id, index: qIndex, delete: true}).then(a => qFertig(a, t('Entfernt.')), err => qFertig({ok: false, error: err.message}));
+    });
+  }
+  // Paten, Zeugen und andere Beteiligte eines Ereignisses (Association): verknüpfte Personen (2 _ASSO mit 3 RELA) und
+  // Personen ohne eigenen Datensatz (2 _GODP / 2 _WITN). Die Schnittstelle ersetzt die genannte Liste ganz; geschickt wird
+  // nur die geänderte. Verknüpfungen am Datensatz der Person (1 ASSO) bleiben hier unberührt. Ist ein Beteiligter für den
+  // Bearbeiter nicht vollständig sichtbar, bleibt der Abschnitt nur zum Lesen – sonst ginge er beim Ersetzen verloren.
+  const ROLLE = {godparent: 'Pate', witness: 'Zeuge', other: 'andere Beziehung'};
+  const OHNE = new Set(['NOTE', 'SOUR', 'NAME', 'SEX', '_TODO', 'OBJE', 'ASSO']);
+  let asFakt = null, asZiel = null, asLinked = [], asFree = [], asFrei = true;
+  function zeugenListe(f) {
+    const zeigen = !!f && !OHNE.has(f.tag) && STUFE >= 20;
+    el('b-asz').hidden = !zeigen; if (!zeigen) return;
+    const verkn = (f.associates || []).filter(a => !a.level1), frei = f.freeAssociates || [];
+    asLinked = verkn.map(a => ({xref: a.xref, role: a.role, ...(a.role === 'other' ? {rela: a.rela} : {}), _name: a.private ? t('verborgene Person') : a.name || a.xref, _label: a.label || ROLLE[a.role] || a.rela}));
+    asFree = frei.map(x => ({text: x.text, role: x.role, _name: x.name || x.text}));
+    asFrei = verkn.every(a => a.xref) && frei.every(x => x.role === 'godparent' || x.role === 'witness');
+    const fest = (f.associates || []).filter(a => a.level1);
+    el('b-asliste').innerHTML = [...asLinked.map((a, i) => `<li><span>${h(a._name)}<small>${h(a._label)}</small></span>${asFrei ? `<button type="button" data-asweg="l${i}">${t('entfernen')}</button>` : ''}</li>`),
+      ...asFree.map((x, i) => `<li><span>${h(x._name)}<small>${h(t(ROLLE[x.role] || x.role))} · ${t('ohne Datensatz')}</small></span>${asFrei ? `<button type="button" data-asweg="f${i}">${t('entfernen')}</button>` : ''}</li>`),
+      ...fest.map(a => `<li><span>${h(a.private ? t('verborgene Person') : a.name || '')}<small>${h(a.label || '')} · ${t('an der Person verknüpft')}</small></span></li>`)].join('');
+    el('b-ashin').hidden = asFrei; el('b-ashin').textContent = asFrei ? '' : t('Diese Angaben werden in webtrees geändert.');
+    el('b-asneu').hidden = !asFrei;
+  }
+  const ohneIntern = l => l.map(x => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith('_'))));
+  const zeugenSende = (rumpf, k, fehlerEl) => sende('Association/' + encodeURIComponent(BAUM), {xref: asZiel.xref}, {factId: asFakt.id, ...rumpf}).then(a => {
+    if (!a || a.ok === false) { fehlerEl.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); if (k) k.disabled = false; return; }
+    gemeldet(a, t('Gespeichert.'));
+  }, err => { fehlerEl.textContent = t('Das hat nicht geklappt ({0}).', err.message); if (k) k.disabled = false; });
+  if (!el('zbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="zbearb" aria-labelledby="z-titel"><form method="dialog" id="z-form">
+    <h2 id="z-titel">${t('Pate oder Zeuge')}</h2>
+    <label>${t('Rolle')}<select id="z-rolle"><option value="godparent">${t('Pate')}</option><option value="witness">${t('Zeuge')}</option><option value="other">${t('andere Beziehung')}</option></select></label>
+    <label id="z-relaz" hidden>${t('Beziehung')}<input id="z-rela" autocomplete="off"><small class="leise">${t('z. B. Hebamme, Pfarrer, Informant')}</small></label>
+    <label>${t('Person')}<select id="z-wie"><option value="da">${t('vorhandene Person verknüpfen')}</option><option value="frei">${t('nur den Namen eintragen')}</option></select></label>
+    <div id="z-da"><label>${t('Person suchen')}<input id="z-such" autocomplete="off"></label><label>${t('Treffer')}<select id="z-treffer" size="5"></select></label></div>
+    <label id="z-freiz" hidden>${t('Name')}<input id="z-frei" autocomplete="off"><small class="leise">${t('z. B. Johann Meyer, Hofbesitzer in Ebstorf')}</small></label>
+    <p class="b-fehler" id="z-fehler" role="alert"></p>
+    <div class="b-knoepfe"><button type="button" id="z-ab">${t('Abbrechen')}</button><button type="submit" id="z-ok">${t('Speichern')}</button></div>
+  </form></dialog>`);
+  const zd = el('zbearb'), zr = el('z-rolle'), zw = el('z-wie'), zf = el('z-fehler'), zok = el('z-ok'), ztr = el('z-treffer');
+  const zStelle = () => { el('z-relaz').hidden = zr.value !== 'other'; if (zr.value === 'other') zw.value = 'da';
+    zw.querySelector('[value=frei]').disabled = zr.value === 'other'; el('z-da').hidden = zw.value !== 'da'; el('z-freiz').hidden = zw.value !== 'frei'; };
+  if (!zd.dataset.bereit) {
+    zd.dataset.bereit = '1';
+    el('b-asneu').addEventListener('click', () => { asFakt = dlg.fakt; asZiel = dlg.ziel; el('z-form').reset(); ztr.innerHTML = ''; zf.textContent = ''; zok.disabled = false;
+      el('z-titel').textContent = t('Pate oder Zeuge: {0}', asFakt.typeLabel || asFakt.label); zStelle(); dlg.close(); zd.showModal(); zr.focus(); });
+    el('b-asliste').addEventListener('click', e => {
+      const k = e.target.closest('button[data-asweg]'); if (!k) return;
+      if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich entfernen?'); return; }
+      asFakt = dlg.fakt; asZiel = dlg.ziel; k.disabled = true;
+      const art = k.dataset.asweg[0], i = +k.dataset.asweg.slice(1);
+      zeugenSende(art === 'l' ? {linked: ohneIntern(asLinked.filter((x, j) => j !== i))} : {free: ohneIntern(asFree.filter((x, j) => j !== i))}, k, el('b-fehler'));
+    });
+    zr.addEventListener('change', zStelle); zw.addEventListener('change', zStelle);
+    el('z-ab').addEventListener('click', () => zd.close());
+    let zw2 = 0, znr = 0;
+    el('z-such').addEventListener('input', () => {
+      clearTimeout(zw2); const q = el('z-such').value.trim(), meine = ++znr; if (q.length < 2) { ztr.innerHTML = ''; return; }
+      zw2 = setTimeout(() => api('Individuals/' + encodeURIComponent(BAUM), {q}).then(a => { if (meine !== znr) return;
+        ztr.innerHTML = (a.data || []).filter(x => !x.private).slice(0, 30).map(x => `<option value="${h(x.xref)}">${h(x.name)}${x.lifespan ? ' (' + h(x.lifespan) + ')' : ''}</option>`).join(''); }, () => {}), 250);
+    });
+    el('z-form').addEventListener('submit', e => {
+      e.preventDefault(); zf.textContent = '';
+      const rolle = zr.value;
+      if (zw.value === 'frei') {
+        const name = el('z-frei').value.trim().replace(/\s+/g, ' ');
+        if (!name) { zf.textContent = t('Bitte einen Namen eintragen.'); return; }
+        zok.disabled = true; zeugenSende({free: [...ohneIntern(asFree), {text: name, role: rolle}]}, zok, zf);
+      } else {
+        if (!ztr.value) { zf.textContent = t('Bitte eine Person auswählen.'); return; }
+        const rela = el('z-rela').value.trim();
+        if (rolle === 'other' && !rela) { zf.textContent = t('Bitte die Beziehung angeben.'); return; }
+        if (asLinked.some(x => x.xref === ztr.value && x.role === rolle)) { zf.textContent = t(FEHLERTEXT['link-exists']); return; }
+        zok.disabled = true; zeugenSende({linked: [...ohneIntern(asLinked), {xref: ztr.value, role: rolle, ...(rolle === 'other' ? {rela} : {})}]}, zok, zf);
+      }
     });
   }
   const auf = (f, z) => oeffne(f, z).then(() => { dlg.fakt = fakt; dlg.notizAlt = notizAlt; dlg.ziel = ziel; });
@@ -363,6 +469,211 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
         } catch (err) { a = {ok: false, error: err.message}; }
         if (!a || a.ok === false) { mf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); mok.disabled = false; return; }
         gemeldet(a, t('Hochgeladen.'));
+      });
+    }
+  }
+
+  // Ausschnitt eines Bildes für diese Person (MediaCrop, GEDCOM 7 CROP in Pixeln der Datei): der Teil, der sie zeigt –
+  // daraus macht webtrees bzw. die Schnittstelle das Porträt. Knöpfe [data-bildcrop] mit data-datei und data-crop.
+  // Rahmen mit der Maus verschieben, an der Ecke unten rechts die Größe ändern; mit der Tastatur Pfeile bzw. Umschalt+Pfeile.
+  const cropKn = [...document.querySelectorAll('[data-bildcrop]')];
+  if (cropKn.length) {
+    if (!el('cbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb b-cropd" id="cbearb" aria-labelledby="c-titel"><form method="dialog" id="c-form">
+      <h2 id="c-titel">${t('Ausschnitt für das Porträt')}</h2>
+      <div class="b-crop" id="c-feld"><img id="c-bild" alt=""><div class="b-rahmen" id="c-rahmen" tabindex="0" role="group" aria-label="${t('Ausschnitt')}"><span class="b-griff" id="c-griff"></span></div></div>
+      <p class="leise" id="c-hinweis">${t('Rahmen verschieben; an der Ecke unten rechts die Größe ändern. Tastatur: Pfeiltasten verschieben, mit Umschalt die Größe.')}</p>
+      <p class="b-fehler" id="c-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="c-weg">${t('Ausschnitt entfernen')}</button><button type="button" id="c-ab">${t('Abbrechen')}</button><button type="submit" id="c-ok">${t('Speichern')}</button></div>
+    </form></dialog>`);
+    const cd = el('cbearb'), bild = el('c-bild'), rahmen = el('c-rahmen'), cfehler = el('c-fehler'), cok = el('c-ok'), cweg = el('c-weg');
+    let ckn = null, W = 0, H = 0, r = null;   // r: Ausschnitt in Pixeln der Datei {x, y, w, h}
+    const k = () => bild.clientWidth / W;
+    const halte = () => { const min = Math.max(8, Math.round(Math.min(W, H) / 40));
+      r.w = Math.min(Math.max(min, r.w), W); r.h = Math.min(Math.max(min, r.h), H); r.x = Math.min(Math.max(0, r.x), W - r.w); r.y = Math.min(Math.max(0, r.y), H - r.h); };
+    const zeige = () => { if (!W) return; const f = k(); Object.assign(rahmen.style, {left: r.x * f + 'px', top: r.y * f + 'px', width: r.w * f + 'px', height: r.h * f + 'px'}); };
+    cropKn.forEach(kn => kn.addEventListener('click', () => {
+      ckn = kn; W = H = 0; cfehler.textContent = ''; cok.disabled = true; cweg.disabled = false; cweg.hidden = !kn.dataset.crop; cweg.textContent = t('Ausschnitt entfernen'); cweg.dataset.sicher = '';
+      rahmen.hidden = true; bild.onload = () => {
+        W = bild.naturalWidth; H = bild.naturalHeight;
+        const alt = kn.dataset.crop ? JSON.parse(kn.dataset.crop) : null, s = Math.round(Math.min(W, H) * .6);
+        r = alt ? {x: alt.left, y: alt.top, w: alt.width, h: alt.height} : {x: Math.round((W - s) / 2), y: Math.round((H - s) / 3), w: s, h: s};
+        halte(); rahmen.hidden = false; zeige(); cok.disabled = false; rahmen.focus();
+      };
+      bild.onerror = () => { cfehler.textContent = t('Das Bild kann nicht geladen werden.'); };
+      bild.src = kn.dataset.datei; bild.alt = kn.dataset.titel || '';
+      cd.showModal();
+    }));
+    if (!cd.dataset.bereit) {
+      cd.dataset.bereit = '1';
+      el('c-ab').addEventListener('click', () => cd.close());
+      window.addEventListener('resize', zeige);
+      let zug = null;
+      rahmen.addEventListener('pointerdown', e => { e.preventDefault(); try { rahmen.setPointerCapture(e.pointerId); } catch (err) { /* ohne Zeiger-Bindung geht es auch */ }
+        zug = {groesse: e.target === el('c-griff'), px: e.clientX, py: e.clientY, r0: {...r}}; });
+      rahmen.addEventListener('pointermove', e => { if (!zug) return; const f = k(), dx = (e.clientX - zug.px) / f, dy = (e.clientY - zug.py) / f;
+        r = zug.groesse ? {...zug.r0, w: Math.round(zug.r0.w + dx), h: Math.round(zug.r0.h + dy)} : {...zug.r0, x: Math.round(zug.r0.x + dx), y: Math.round(zug.r0.y + dy)};
+        if (zug.groesse) { r.w = Math.min(r.w, W - r.x); r.h = Math.min(r.h, H - r.y); }
+        halte(); zeige(); });
+      const los = () => { zug = null; };
+      rahmen.addEventListener('pointerup', los); rahmen.addEventListener('pointercancel', los);
+      rahmen.addEventListener('keydown', e => {
+        const schritt = Math.max(1, Math.round(Math.min(W, H) / 50)), d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+        if (!d || !W) return; e.preventDefault();
+        if (e.shiftKey) { r.w += d[0] * schritt; r.h += d[1] * schritt; r.w = Math.min(r.w, W - r.x); r.h = Math.min(r.h, H - r.y); } else { r.x += d[0] * schritt; r.y += d[1] * schritt; }
+        halte(); zeige(); });
+      const schicke = crop => sende('MediaCrop/' + encodeURIComponent(BAUM), {xref: XREF}, {media: ckn.dataset.bildcrop, crop}).then(a => {
+        if (!a || a.ok === false) { cfehler.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); cok.disabled = cweg.disabled = false; return; }
+        gemeldet(a, t(crop ? 'Gespeichert.' : 'Entfernt.'));
+      }, err => { cfehler.textContent = t('Das hat nicht geklappt ({0}).', err.message); cok.disabled = cweg.disabled = false; });
+      el('c-form').addEventListener('submit', e => { e.preventDefault(); if (!W) return; cfehler.textContent = ''; cok.disabled = cweg.disabled = true;
+        schicke({top: Math.round(r.y), left: Math.round(r.x), height: Math.round(r.h), width: Math.round(r.w)}); });
+      cweg.addEventListener('click', () => {
+        if (!cweg.dataset.sicher) { cweg.dataset.sicher = '1'; cweg.textContent = t('Wirklich entfernen?'); return; }
+        cok.disabled = cweg.disabled = true; schicke(null);
+      });
+    }
+  }
+
+  // Ort (Ortsseite): Art, GOV-Kennung, Koordinaten und Notiz im GEDCOM-L-Ortsdatensatz _LOC (Place – wird bei Bedarf
+  // angelegt; nur geänderte Teile werden geschickt). Koordinaten auch per Klick in die kleine Karte. Umbenennen bzw.
+  // Zusammenführen mit einem vorhandenen Ort (PlaceRename): erst die Vorschau, dann auf Bestätigung.
+  const ostift = el('ortstift');
+  if (ostift && ortDaten) {
+    const ort = ortDaten, loc = ort.location || {}, notizen = loc.notes || [], eineNot = notizen.length <= 1;
+    if (!el('pbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="pbearb" aria-labelledby="p-titel"><form method="dialog" id="p-form">
+      <h2 id="p-titel">${t('Ort bearbeiten')}</h2>
+      <label>${t('Art des Ortes')}<input id="p-typ" autocomplete="off"><small class="leise">${t('z. B. Dorf, Stadt, Hof, Kirchspiel')}</small></label>
+      <label>${t('GOV-Kennung')}<input id="p-gov" autocomplete="off"><small class="leise">${t('aus dem Geschichtlichen Ortsverzeichnis, z. B. UELZENJO42AX')}</small></label>
+      <div class="b-zwei"><label>${t('Breite')}<input id="p-lat" inputmode="decimal" autocomplete="off"></label><label>${t('Länge')}<input id="p-lng" inputmode="decimal" autocomplete="off"></label></div>
+      ${window.L ? `<div class="b-karte" id="p-karte"></div><small class="leise b-kartenh">${t('Klick in die Karte setzt die Koordinaten.')}</small>` : ''}
+      <label id="p-notizz">${t('Notiz')}<textarea id="p-notiz"></textarea></label>
+      <p class="b-fehler" id="p-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="p-ab">${t('Abbrechen')}</button><button type="submit" id="p-ok">${t('Speichern')}</button></div>
+    </form></dialog>`);
+    const pd = el('pbearb'), pf = el('p-fehler'), pok = el('p-ok'), plat = el('p-lat'), plng = el('p-lng');
+    const zahl = v => { const s = String(v).trim().replace(',', '.'); return s === '' ? null : Number(s); };
+    const alt = {typ: loc.type || '', gov: loc.gov || '', lat: loc.lat ?? '', lng: loc.lng ?? '', notiz: eineNot && notizen.length ? notizen[0] : ''};
+    let pkarte = null, punkt = null;
+    const setzePunkt = () => { if (!pkarte) return; const la = zahl(plat.value), ln = zahl(plng.value);
+      if (la === null || ln === null || isNaN(la) || isNaN(ln)) { if (punkt) { punkt.remove(); punkt = null; } return; }
+      if (!punkt) punkt = L.circleMarker([la, ln], {radius: 9, color: '#fff', weight: 3, fillColor: getComputedStyle(document.body).getPropertyValue('--akzent').trim() || '#A4452C', fillOpacity: 1}).addTo(pkarte); else punkt.setLatLng([la, ln]); };
+    ostift.addEventListener('click', () => {
+      el('p-typ').value = alt.typ; el('p-gov').value = alt.gov; plat.value = alt.lat; plng.value = alt.lng; el('p-notiz').value = alt.notiz;
+      el('p-notizz').hidden = !eineNot; pf.textContent = ''; pok.disabled = false; pd.showModal(); el('p-typ').focus();
+      if (window.L && el('p-karte')) {
+        const mitte = alt.lat !== '' ? [alt.lat, alt.lng] : ort.lat != null ? [ort.lat, ort.lng] : null;
+        if (!pkarte) { pkarte = L.map('p-karte', {scrollWheelZoom: false}); f4wKachel(L, 18).addTo(pkarte);
+          pkarte.on('click', e => { plat.value = e.latlng.lat.toFixed(6); plng.value = e.latlng.lng.toFixed(6); setzePunkt(); }); }
+        pkarte.invalidateSize(); pkarte.setView(mitte || [51, 10], mitte ? 13 : 5); punkt && (punkt.remove(), punkt = null); setzePunkt();
+      }
+    });
+    if (!pd.dataset.bereit) {
+      pd.dataset.bereit = '1';
+      el('p-ab').addEventListener('click', () => pd.close());
+      [plat, plng].forEach(f => f.addEventListener('input', setzePunkt));
+      el('p-form').addEventListener('submit', e => {
+        e.preventDefault(); pf.textContent = '';
+        const rumpf = {name: ort.name}, typ = el('p-typ').value.trim(), gov = el('p-gov').value.trim(), la = zahl(plat.value), ln = zahl(plng.value), notiz = el('p-notiz').value.trim();
+        if ((la === null) !== (ln === null) || (la !== null && (isNaN(la) || isNaN(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180))) { pf.textContent = t('Bitte Breite und Länge als Zahlen angeben (Breite −90 bis 90, Länge −180 bis 180).'); return; }
+        if (typ !== alt.typ) rumpf.type = typ;
+        if (gov !== alt.gov) rumpf.gov = gov;
+        if (la === null ? alt.lat !== '' : la !== Number(alt.lat) || ln !== Number(alt.lng)) { rumpf.lat = la; rumpf.lng = ln; }
+        if (eineNot && notiz !== alt.notiz.trim()) rumpf.note = notiz;
+        if (Object.keys(rumpf).length === 1) { pd.close(); return; }
+        pok.disabled = true;
+        sende('Place/' + encodeURIComponent(BAUM), {}, rumpf).then(a => {
+          if (!a || a.ok === false) { pf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); pok.disabled = false; return; }
+          gemeldet(a, t('Gespeichert.'));
+        }, err => { pf.textContent = t('Das hat nicht geklappt ({0}).', err.message); pok.disabled = false; });
+      });
+    }
+    const oum = el('ortumbenennen');
+    if (oum) {
+      if (!el('ubearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="ubearb" aria-labelledby="u-titel"><form method="dialog" id="u-form">
+        <h2 id="u-titel">${t('Ort umbenennen')}</h2>
+        <label>${t('Neuer Name')}<input id="u-name" list="u-orte" autocomplete="off"><datalist id="u-orte"></datalist><small class="leise">${t('Mit allen übergeordneten Orten, durch Komma getrennt. Gibt es den Ort schon, werden beide zusammengeführt.')}</small></label>
+        <div class="b-vorschau" id="u-vorschau" hidden></div>
+        <p class="b-fehler" id="u-fehler" role="alert"></p>
+        <div class="b-knoepfe"><button type="button" id="u-ab">${t('Abbrechen')}</button><button type="submit" id="u-ok">${t('Prüfen')}</button></div>
+      </form></dialog>`);
+      const ud = el('ubearb'), un = el('u-name'), uv = el('u-vorschau'), uf = el('u-fehler'), uok = el('u-ok');
+      let geprueft = '';
+      const zurueck = () => { geprueft = ''; uv.hidden = true; uok.textContent = t('Prüfen'); };
+      oum.addEventListener('click', () => { un.value = ort.name; uf.textContent = ''; uok.disabled = false; zurueck(); ud.showModal(); un.focus(); un.select(); });
+      if (!ud.dataset.bereit) {
+        ud.dataset.bereit = '1';
+        el('u-ab').addEventListener('click', () => ud.close());
+        let w = 0;
+        un.addEventListener('input', () => { zurueck(); clearTimeout(w); const q = un.value.trim(); if (q.length < 2) return;
+          w = setTimeout(() => api('Places/' + encodeURIComponent(BAUM), {q}).then(a => { el('u-orte').innerHTML = (a.data || a.places || []).slice(0, 20).map(o => `<option value="${h(typeof o === 'string' ? o : o.name || '')}">`).join(''); }, () => {}), 250); });
+        el('u-form').addEventListener('submit', async e => {
+          e.preventDefault(); uf.textContent = '';
+          const to = un.value.trim().replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ');
+          if (!to) { uf.textContent = t('Bitte einen Namen eintragen.'); return; }
+          if (to === ort.name) { ud.close(); return; }
+          uok.disabled = true;
+          try {
+            if (geprueft !== to) {
+              const v = await sende('PlaceRename/' + encodeURIComponent(BAUM), {}, {from: ort.name, to, preview: true});
+              if (!v || v.ok === false) { uf.textContent = t(FEHLERTEXT[v && v.error] || 'Das hat nicht geklappt ({0}).', v && v.error || '?'); return; }
+              uv.innerHTML = [v.merge ? t('Den Ort „{0}“ gibt es schon – beide werden zusammengeführt.', h(to)) : '',
+                t(v.events === 1 ? 'Ein Ereignis {1} bekommt den neuen Namen.' : '{0} Ereignisse {1} bekommen den neuen Namen.', v.events, v.records === 1 ? t('in einem Datensatz') : t('in {0} Datensätzen', v.records)),
+                v.subPlaces ? t(v.subPlaces === 1 ? 'Ein untergeordneter Ort zieht mit.' : '{0} untergeordnete Orte ziehen mit.', v.subPlaces) : '',
+                v.skipped ? t(v.skipped === 1 ? 'Ein Ereignis bleibt, weil Sie es nicht ändern dürfen (gesperrt oder vertraulich).' : '{0} Ereignisse bleiben, weil Sie sie nicht ändern dürfen (gesperrt oder vertraulich).', v.skipped) : '',
+                v.location && (v.location.conflicts || []).length ? t('Die beiden Ortsdatensätze weichen voneinander ab (GOV-Kennung oder Koordinaten); bitte danach prüfen.') : ''].filter(Boolean).map(x => `<p>${x}</p>`).join('');
+              uv.hidden = false; geprueft = to; uok.textContent = v.merge ? t('Zusammenführen') : t('Umbenennen'); return;
+            }
+            const a = await sende('PlaceRename/' + encodeURIComponent(BAUM), {}, {from: ort.name, to});
+            if (!a || a.ok === false) { uf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); return; }
+            try { sessionStorage.setItem('f4w-meldung', a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', t('Umbenannt.')) : t('Umbenannt.')); } catch (err) { /* dann ohne Meldung */ }
+            location.href = a.pending ? location.href : ortSeite(to);
+          } catch (err) { uf.textContent = t('Das hat nicht geklappt ({0}).', err.message); } finally { uok.disabled = false; }
+        });
+      }
+    }
+  }
+
+  // Reihenfolge von Kindern, Ehen, Namen oder Bildern (Reorder), wie die Seiten „Reihenfolge ändern“ von webtrees:
+  // Knöpfe [data-ordnen] (Art) mit data-xref (Datensatz) und data-liste (JSON [{id, label}] in der jetzigen Reihenfolge).
+  // Verschoben wird mit ↑/↓; was die Liste nicht nennt (etwa verborgene Kinder), stellt webtrees ans Ende.
+  const ordKn = [...document.querySelectorAll('[data-ordnen]')];
+  if (ordKn.length) {
+    if (!el('obearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="obearb" aria-labelledby="o-titel"><form method="dialog" id="o-form">
+      <h2 id="o-titel"></h2><ol class="b-ord" id="o-liste"></ol>
+      <p class="b-fehler" id="o-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="o-ab">${t('Abbrechen')}</button><button type="submit" id="o-ok">${t('Speichern')}</button></div>
+    </form></dialog>`);
+    const od = el('obearb'), oliste = el('o-liste'), ofehler = el('o-fehler'), ook = el('o-ok');
+    let okn = null, oAlt = [];
+    const zeichne = (fokus = null) => {
+      const n = oliste.children.length;
+      [...oliste.children].forEach((li, i) => { li.querySelector('[data-hoch]').disabled = i === 0; li.querySelector('[data-runter]').disabled = i === n - 1; });
+      if (fokus) fokus.focus();
+    };
+    ordKn.forEach(k => k.addEventListener('click', () => {
+      okn = k; const liste = JSON.parse(k.dataset.liste || '[]'); oAlt = liste.map(x => x.id);
+      el('o-titel').textContent = k.dataset.titel || t('Reihenfolge ändern'); ofehler.textContent = ''; ook.disabled = false;
+      oliste.innerHTML = liste.map(x => `<li data-id="${h(x.id)}"><span>${h(x.label)}</span><span class="b-pfeile"><button type="button" data-hoch="1" title="${t('{0} nach oben', h(x.label))}" aria-label="${t('{0} nach oben', h(x.label))}">↑</button><button type="button" data-runter="1" title="${t('{0} nach unten', h(x.label))}" aria-label="${t('{0} nach unten', h(x.label))}">↓</button></span></li>`).join('');
+      zeichne(); od.showModal(); ook.focus();
+    }));
+    if (!od.dataset.bereit) {
+      od.dataset.bereit = '1';
+      el('o-ab').addEventListener('click', () => od.close());
+      oliste.addEventListener('click', e => {
+        const k = e.target.closest('button'); if (!k || k.disabled) return;
+        const li = k.closest('li');
+        if (k.dataset.hoch && li.previousElementSibling) { oliste.insertBefore(li, li.previousElementSibling); zeichne(li.querySelector(li.previousElementSibling ? '[data-hoch]' : '[data-runter]')); }
+        else if (k.dataset.runter && li.nextElementSibling) { oliste.insertBefore(li.nextElementSibling, li); zeichne(li.querySelector(li.nextElementSibling ? '[data-runter]' : '[data-hoch]')); }
+      });
+      el('o-form').addEventListener('submit', e => {
+        e.preventDefault(); ofehler.textContent = '';
+        const neu = [...oliste.children].map(li => li.dataset.id);
+        if (neu.join('|') === oAlt.join('|')) { od.close(); return; }
+        ook.disabled = true;
+        sende('Reorder/' + encodeURIComponent(BAUM), {xref: okn.dataset.xref}, {type: okn.dataset.ordnen, order: neu}).then(a => {
+          if (!a || a.ok === false) { ofehler.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); ook.disabled = false; return; }
+          gemeldet(a, t('Gespeichert.'));
+        }, err => { ofehler.textContent = t('Das hat nicht geklappt ({0}).', err.message); ook.disabled = false; });
       });
     }
   }

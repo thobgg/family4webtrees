@@ -2,7 +2,8 @@
 
 Eine moderne Oberfläche für [webtrees](https://webtrees.net/): Startseite, Namensregister, Personen- und
 Familienseiten, Tafeln, Orte, Bilder, Quellen und Suche – gestaltet für den PC-Browser. Bearbeiter können Ereignisse,
-Namen, Notizen, Angehörige, Quellenangaben und Bilder ändern, Moderatoren vorgemerkte Änderungen prüfen. English:
+Namen, Notizen, Angehörige, Paten und Zeugen, Quellenangaben, Bilder und Orte ändern, Moderatoren vorgemerkte
+Änderungen prüfen. English:
 [README.md](README.md).
 
 **Demo:** <https://family.bgg-home.de/> (erfundener Demo-Stammbaum „Familie Falkenrath“, CC0)
@@ -119,6 +120,12 @@ Dazu kommen Quellenangaben an einem Ereignis (anlegen, ändern, entfernen; ein n
 und Dateien (hochladen, lösen, Hauptbild einer Person wählen) und für Moderatoren die Seite „Offene Änderungen“, auf
 der die Änderungen je Datensatz angenommen oder abgelehnt werden. Was sich an einem Datensatz im Einzelnen geändert
 hat, zeigt webtrees; die Seite verweist dorthin.
+
+Außerdem: Paten, Zeugen und andere Beteiligte an einem Ereignis (eine Person verknüpfen oder nur den Namen eintragen),
+die Reihenfolge von Kindern, Ehen, Namen und Bildern, der Ausschnitt eines Bildes, der eine Person zeigt (er wird ihr
+Porträt), und auf der Seite eines Ortes Art, GOV-Kennung, Koordinaten (auch per Klick in eine Karte) und Notiz sowie das
+Umbenennen eines Ortes oder Zusammenführen mit einem anderen, mit Vorschau, was sich ändert. Die Art eines Ereignisses
+ändern (eine Taufe, die eigentlich die Geburt ist, eine Bestattung statt Tod) braucht api4webtrees ab 1.46.0.
 
 ## Datenschutz
 

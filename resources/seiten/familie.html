@@ -179,7 +179,7 @@ function gatte(p, rolle) {
 }
 
 let CSRF = '';            // Sicherheits-Token von webtrees für das Schreiben (aus Info)
-let HOCHLADEN = false, MAXUP = 0;   // darf dieser Benutzer Dateien hochladen, und wie groß höchstens (Info)
+let HOCHLADEN = false, MAXUP = 0, STUFE = 0;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
 let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 function zeige(f, baum) {
   document.getElementById('marke').textContent = baum.title;
@@ -204,8 +204,10 @@ function zeige(f, baum) {
   // Für Bearbeiter: wer zur Familie gehört, mit „lösen“; dazu Kind hinzufügen. Einen fehlenden Ehepartner kann die
   // Schnittstelle nicht in eine bestehende Familie setzen (Partner bekommen dort immer eine neue Familie) – das bleibt bei webtrees.
   const bezug = [a, b].find(x => x && !x.private), glied = (x, rolle) => x && !x.private ? `<li><span><a href="${seite(x.xref)}">${h(glatt(x.name) || t('Name unbekannt'))}</a><small>${rolle}</small></span><button type="button" data-loesen="${h(x.xref)}" data-familie="${h(f.xref)}">${t('aus der Familie lösen')}</button></li>` : '';
+  // Bearbeiter: Reihenfolge der Kinder und Bilder ändern, wo es mehr als einen Eintrag gibt.
+  const ordnen = (art, liste, titel) => liste.length > 1 ? `<button type="button" class="neuknopf" data-ordnen="${art}" data-xref="${h(f.xref)}" data-titel="${h(titel)}" data-liste="${h(JSON.stringify(liste))}">${h(titel)}</button>` : '';
   const verkn = `<h2 class="abschn">${t('Verknüpfungen')}</h2><ul class="loesen">${glied(a, t(a && a.sex === 'F' ? 'Ehefrau' : 'Ehemann'))}${glied(b, t(b && b.sex === 'M' ? 'Ehemann' : 'Ehefrau'))}${kinder.map(k => glied(k, t('Kind'))).join('')}</ul>
-    ${bezug ? `<p class="angzeile"><button type="button" class="neuknopf" data-ang="child" data-zu="${h(bezug.xref)}" data-familie="${h(f.xref)}" data-nachname="${h((a && !a.private ? a : bezug).surname || '')}" data-titel="${t('Kind hinzufügen')}">${t('+ Kind hinzufügen')}</button></p>` : ''}`;
+    ${bezug || offen.length > 1 ? `<p class="angzeile">${bezug ? `<button type="button" class="neuknopf" data-ang="child" data-zu="${h(bezug.xref)}" data-familie="${h(f.xref)}" data-nachname="${h((a && !a.private ? a : bezug).surname || '')}" data-titel="${t('Kind hinzufügen')}">${t('+ Kind hinzufügen')}</button>` : ''}${ordnen('children', offen.map(k => ({id: k.xref, label: [glatt(k.name) || t('Name unbekannt'), glatt(k.lifespan)].filter(Boolean).join(' · ')})), t('Reihenfolge der Kinder'))}</p>` : ''}`;
   document.getElementById('inhalt').innerHTML = `
     <section class="auftakt"><p class="ober">${t('Familie')}</p><h1>${h(titel)}</h1>${satz ? `<p class="satz">${h(satz)}</p>` : ''}</section>
     <div class="inhalt">
@@ -216,13 +218,13 @@ function zeige(f, baum) {
         ${z.zeilen.length ? `<div class="dazu">${z.zeilen.join(' · ')}</div>` : ''}${[...(e.notes || []), ...z.notizen].map(notiz).join('')}${ohneDoppelte([...(e.sources || []), ...z.quellen]).map(quelle).join('')}</div></li>`; }).join('')}</ul>${f.canEdit ? `<p><button type="button" class="neuknopf" id="neuknopf">${t('+ Ereignis hinzufügen')}</button></p>` : ''}` : ''}
       ${notizen.length ? `<h2 class="abschn">${t('Zur Familie')}</h2>${notizen.map(n => `<p>${h(n.value).replace(/\n/g, '<br>')}${n.noteXref && NOTIZSEITE ? ` <a class="gnotiz" href="${zu('notiz', {xref: n.noteXref})}">${t('Gemeinsame Notiz →')}</a>` : ''}${n.pending ? `<span class="wartet">${t('wartet auf Prüfung')}</span>` : ''}${f.canEdit && n.id && !n.noteXref ? `<button type="button" class="stift" data-id="${h(n.id)}" title="${t('Notiz bearbeiten')}" aria-label="${t('Notiz bearbeiten')}">✎</button>` : ''}</p>`).join('')}` : ''}
       ${belege.length ? `<h2 class="abschn">${t('Quellen')}</h2>${ohneDoppelte(belege).map(quelle).join('')}` : ''}
-      ${bilder.length || dateien.length || f.canEdit ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}${f.canEdit ? `<ul class="loesen bildverw">${(f.media || []).map(m => `<li><span><a href="${zu('bild', {xref: m.xref})}">${h(m.title || m.xref)}</a>${m.primary && false ? `<small>${t('Hauptbild')}</small>` : ''}</span><span class="bk">${false && m.isImage && !m.primary ? `<button type="button" class="ruhig" data-bildhaupt="${h(m.xref)}">${t('als Hauptbild')}</button>` : ''}<button type="button" data-bildlos="${h(m.xref)}">${t('lösen')}</button></span></li>`).join('')}</ul>${HOCHLADEN ? `<p class="angzeile"><button type="button" class="neuknopf" data-bildneu="1">${t('+ Bild hinzufügen')}</button></p>` : ''}` : ''}` : ''}
+      ${bilder.length || dateien.length || f.canEdit ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}${f.canEdit ? `<ul class="loesen bildverw">${(f.media || []).map(m => `<li><span><a href="${zu('bild', {xref: m.xref})}">${h(m.title || m.xref)}</a>${m.primary && false ? `<small>${t('Hauptbild')}</small>` : ''}</span><span class="bk">${false && m.isImage && !m.primary ? `<button type="button" class="ruhig" data-bildhaupt="${h(m.xref)}">${t('als Hauptbild')}</button>` : ''}<button type="button" data-bildlos="${h(m.xref)}">${t('lösen')}</button></span></li>`).join('')}</ul>${HOCHLADEN || (f.media || []).length > 1 ? `<p class="angzeile">${HOCHLADEN ? `<button type="button" class="neuknopf" data-bildneu="1">${t('+ Bild hinzufügen')}</button>` : ''}${ordnen('media', (f.media || []).map(m => ({id: m.xref, label: m.title || m.xref})), t('Reihenfolge der Bilder'))}</p>` : ''}` : ''}` : ''}
       ${kinder.length ? `<h2 class="abschn">${t('Kinder')}</h2><ol class="kinder">${offen.map((k, i) => `<li><a class="${k.sex === 'M' ? 'm' : k.sex === 'F' ? 'f' : ''}" href="${seite(k.xref)}"><span class="nr">${i + 1}</span><div><b>${h(glatt(k.name) || t('Name unbekannt'))}</b><span>${h([glatt(k.lifespan), ortKurz(k.birth && k.birth.place)].filter(Boolean).join(' · '))}</span></div></a></li>`).join('')}</ol>
         ${nichtOffen ? `<p class="verborgen">${nichtOffen === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', nichtOffen)}</p>` : ''}` : ''}
       ${aufgaben ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}
       ${f.canEdit ? verkn : ''}
     </div>`;
-  if (f.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: f.xref, typ: 'FAM', fakten: f.facts || [], csrf: CSRF, apiOhne: API, maxUpload: MAXUP});
+  if (f.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: f.xref, typ: 'FAM', fakten: f.facts || [], csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE});
 }
 
 (async () => {
@@ -233,7 +235,7 @@ function zeige(f, baum) {
     const f = await api('Family/' + encodeURIComponent(BAUM), {xref: q.get('xref') || ''});
     if (f.ok === false && f.error === 'private') { document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Familie ist nicht öffentlich.')}</p>`; return; }
     if (f.ok === false) throw new Error(f.error);
-    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!baum.canUpload; MAXUP = info.maxUpload || 0;
+    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!baum.canUpload; MAXUP = info.maxUpload || 0; STUFE = info.api || 0;
     // Family nennt canEdit ab api4webtrees Stufe 62; davor wird das Bearbeiten ab der Rolle Bearbeiter angeboten,
     // und eine gesperrte Familie lehnt der Server beim Speichern ab (not-editable).
     f.canEdit = f.canEdit ?? ['editor', 'moderator', 'manager', 'admin'].includes(baum.role);

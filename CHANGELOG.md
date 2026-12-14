@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 – 2026-12-14
+Editing, third part: working on the record.
+- Godparents, witnesses and others at an event: the form of an event lists them; link an existing individual (as
+  godparent, witness or another relationship) or enter only a name, and remove one. People the editor may not fully
+  see stay untouched; then the list is only shown, and changed in webtrees.
+- Order: children of a family, marriages, names and pictures of an individual, pictures of a family – moved up and
+  down in a small window, like the “Re-order” pages of webtrees.
+- Crop of a picture: the part of a photo that shows an individual, chosen with a frame (mouse or keyboard). The page of
+  the individual shows this portrait at the top when the main picture has a crop.
+- Kind of an event: birth, christening and baptism; death, burial and cremation; marriage, engagement and marriage
+  banns can be changed into each other – date, place, sources and everything else stay. Needs api4webtrees 1.46.0 or
+  later; events with a type of their own (for example a church wedding) keep their kind.
+- Places: on the page of a place, its kind, GOV identifier, coordinates (also by a click on a map) and note, kept in
+  the place record of the tree (GEDCOM-L `_LOC`, created when missing); rename a place or merge it into another one,
+  with a preview of how many events and records change.
+- Known limits: the order lists only what the editor sees, and webtrees puts hidden entries at the end; the note of a
+  place can be changed here only when it has at most one; the portrait at the top of an individual is the 200-pixel
+  image of api4webtrees.
+- Pages of families and individuals: the next heading no longer sticks to the buttons below the pictures.
+
 ## 0.7.2 – 2026-12-14
 - Faster on slow servers: the start page, the individual page, the list of individuals and the list of places now
   request their data at the same time instead of one after the other. The start page waited for up to seven requests

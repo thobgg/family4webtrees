@@ -2,7 +2,8 @@
 
 A modern interface for [webtrees](https://webtrees.net/): start page, index of names, individual and family pages,
 charts, places, pictures, sources and search – laid out for a desktop browser. Editors can change events, names,
-notes, relatives, source citations and pictures, and moderators can review pending changes. German:
+notes, relatives, godparents and witnesses, source citations, pictures and places, and moderators can review pending
+changes. German:
 [README.de.md](README.de.md).
 
 **Demo:** <https://family.bgg-home.de/> (invented demo tree “Familie Falkenrath”, CC0)
@@ -120,6 +121,12 @@ Also there: source citations at an event (add, change, remove; a new title creat
 (upload, unlink, choose the main image of an individual), and for moderators a page “Pending changes” where the
 changes of each record are accepted or rejected. What exactly has changed in a record is shown by webtrees, the page
 links there.
+
+Further: godparents, witnesses and others at an event (link an individual or enter only a name), the order of
+children, marriages, names and pictures, the crop of a picture that shows an individual (used as the portrait), and
+on the page of a place its kind, GOV identifier, coordinates (also by a click on a map) and note, and renaming a place
+or merging it into another one, with a preview of what will change. Changing the kind of an event (a baptism that is
+really the birth, a burial that is really the death) needs api4webtrees 1.46.0 or later.
 
 ## Privacy
 
