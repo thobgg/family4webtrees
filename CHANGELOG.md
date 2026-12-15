@@ -34,7 +34,7 @@ Tools and a page of one's own.
 - Known limits: a message goes out the way its recipient chose in webtrees (internally, by e-mail or both), so members
   who switched contact off cannot be written to; research tasks can be added at individuals here, at families in
   webtrees.
-- Edit forms in English: “Spouse” and “Title” were shown in German.
+- Edit forms in English: “Title” was shown in German.
 
 ## 0.8.0 – 2026-12-14
 Editing, third part: working on the record.
