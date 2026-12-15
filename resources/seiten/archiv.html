@@ -71,6 +71,10 @@ main{max-width:none;padding:0 0 3rem}
 .auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
 .stil-b .auftakt .weiter a,.stil-b .auftakt .erreichbar a{color:#E3A08C}
 .notiz{overflow-wrap:anywhere;font-family:var(--serif);font-size:1.08rem;max-width:46rem;margin:0 0 2rem}
+.notizsatz{margin:0 0 1.3rem}.notizsatz .notiz{margin:0 0 .3rem}
+.notizkn{margin:0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.9rem}
+.m-knopf{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline}
+.m-knopf.weg{color:#A32020}
 .qliste{list-style:none;margin:0;padding:0}
 .qliste li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,16rem);gap:1.5rem;padding:.75rem 0;border-bottom:1px solid var(--linie);align-items:baseline}
 .qliste a{font-family:var(--serif);font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
@@ -144,14 +148,18 @@ const zeile = s => `<li><span><a href="${zu('quelle', {xref: s.xref})}">${h(s.ti
     document.title = `${d.name} – ${baum.title}`;
     const quellen = d.sources || [], zahl = new Intl.NumberFormat(LOKAL).format(quellen.length);
     const erreichbar = [d.phone ? h(d.phone) : '', d.email ? `<a href="mailto:${h(d.email)}">${h(d.email)}</a>` : '', d.www ? netz(d.www) : ''].filter(Boolean);
+    const NEU = info.api >= 66 && Array.isArray(d.noteFacts), nf = NEU ? d.noteFacts : [], ROH = info.api >= 66 && ['manager', 'admin'].includes(baum.role) && !!baum.showGedcom;
+    const notizZeile = n => `<div class="notizsatz"><p class="notiz">${h(n.text || '').replace(/\n/g, '<br>')}</p>${n.xref || n.canEdit ? `<p class="notizkn">${n.xref ? `<a href="${zu('notiz', {xref: n.xref})}">${t('Gemeinsame Notiz')} →</a>` : ''}${n.canEdit && !n.xref ? `<button type="button" class="m-knopf" data-nstift="${h(n.factId)}">${t('ändern')}</button>` : ''}${n.canEdit ? `<button type="button" class="m-knopf weg" data-nweg="${h(n.factId)}">${t('entfernen')}</button>` : ''}</p>` : ''}</div>`;
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Archiv')}</p><h1>${h(d.name || d.xref)}</h1>
         ${d.address ? `<p class="anschrift">${h(d.address)}</p>` : ''}
         ${erreichbar.length ? `<p class="erreichbar">${erreichbar.map(e => `<span>${e}</span>`).join('')}</p>` : ''}
         ${F4W && F4W.seiten.archive === null ? '' : `<p class="weiter"><a href="${zu('archive')}">${t('Alle Archive →')}</a></p>`}</section>
       <div class="inhalt"><p class="b-meldung" id="b-meldung" hidden></p>
-        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Archiv bearbeiten')}</button><button type="button" class="neuknopf weg" id="satzweg">${t('Archiv löschen')}</button></p>` : ''}
-        ${(d.notes || []).map(n => `<p class="notiz">${h(typeof n === 'string' ? n : (n && n.text) || '').replace(/\n/g, '<br>')}</p>`).join('')}
+        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Archiv bearbeiten')}</button>${ROH ? `<button type="button" class="neuknopf" id="satzroh">${t('GEDCOM-Rohdaten bearbeiten')}</button>` : ''}<button type="button" class="neuknopf weg" id="satzweg">${t('Archiv löschen')}</button></p>` : ''}
+        ${NEU ? (nf.length || d.canEdit ? `<h2 class="abschn">${t('Notizen')}</h2>${nf.map(notizZeile).join('')}
+          ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="notizneu">${t('+ Notiz')}</button><button type="button" class="neuknopf" id="notizgem">${t('+ Gemeinsame Notiz')}</button></p>` : ''}` : '')
+          : (d.notes || []).map(n => `<p class="notiz">${h(typeof n === 'string' ? n : (n && n.text) || '').replace(/\n/g, '<br>')}</p>`).join('')}
         <h2 class="abschn">${quellen.length ? t(quellen.length === 1 ? 'Eine Quelle in diesem Archiv' : '{0} Quellen in diesem Archiv', zahl) : t('Quellen')}</h2>
         ${quellen.length ? `<ul class="qliste">${quellen.map(zeile).join('')}</ul>` : `<p class="verborgen">${t('Zu diesem Archiv sind keine Quellen freigegeben.')}</p>`}
         ${d.moreSources ? `<p class="verborgen">${t('Weitere {0} Quellen sind hier nicht aufgeführt.', d.moreSources)}</p>` : ''}
@@ -165,6 +173,8 @@ const zeile = s => `<li><span><a href="${zu('quelle', {xref: s.xref})}">${h(s.ti
         {id: 'phone', label: t('Telefon'), wert: alt.phone}, {id: 'email', label: t('E-Mail'), wert: alt.email}, {id: 'www', label: t('Internetadresse'), wert: alt.www}],
         speichern: w => { const rumpf = {}; for (const k in alt) if (w[k] !== alt[k]) rumpf[k] = w[k]; return Object.keys(rumpf).length ? {aktion: 'Repository', p: {xref: d.xref}, rumpf} : null; }}));
       form.loesche(document.getElementById('satzweg'), d.xref, zu('archive'));
+      if (document.getElementById('satzroh')) form.roh(document.getElementById('satzroh'), d.xref);
+      if (NEU) form.notizen(d.xref, nf);
     }
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Das Archiv kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;

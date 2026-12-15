@@ -126,6 +126,8 @@ main{max-width:none;padding:0 0 3rem}
 .m-stern{color:#B8860B;margin-right:.3rem}
 /* Zusammenführen */
 .z-wahl{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:0 0 1.2rem}
+.z-arten{margin:1rem 0 0;font-size:.95rem}
+.stil-b .auftakt .z-arten a{color:#E8B7A6}
 @media (max-width:760px){.z-wahl{grid-template-columns:1fr}}
 .z-wahl select{min-height:8rem}
 .z-wahl .m-leise{margin:.3rem 0 0}
@@ -196,27 +198,36 @@ const sende = async (aktion, p, rumpf) => {
   }
 };
 const FEHLER = {'same-record': 'Das ist zweimal dieselbe Person.', 'not-found': 'Diese Person gibt es nicht.', 'pending-deletion': 'Eine der beiden Personen ist zum Löschen vorgemerkt.', 'private': 'Eine der beiden Personen ist nicht öffentlich.', 'not-editable': 'Eine der beiden Personen kann nicht bearbeitet werden.', 'not-manager': 'das dürfen nur Verwalter dieses Stammbaums', 'already-undone': 'Das wurde schon rückgängig gemacht.', 'history-missing': 'Die Änderungsgeschichte dazu fehlt, rückgängig machen geht nicht mehr.', 'changed-since': 'Seitdem wurde etwas daran geändert, rückgängig machen geht nicht mehr.', 'xref-missing': 'Bitte zwei Personen wählen.'};
-const fehlerText = a => FEHLER[a && a.error] ? t(FEHLER[a.error]) : t('Das hat nicht geklappt ({0}).', a && a.error || '?');
+// Ab api4webtrees Stufe 66 auch zwei Quellen oder zwei Archive (?art=SOUR|REPO); die Texte dazu ohne das Wort „Person“.
+let ART = ['SOUR', 'REPO'].includes(q.get('art')) ? q.get('art') : 'INDI';
+const FEHLER2 = {'same-record': 'Das ist zweimal derselbe Eintrag.', 'not-found': 'Diesen Eintrag gibt es nicht, oder er lässt sich nicht zusammenführen.', 'pending-deletion': 'Einer der beiden Einträge ist zum Löschen vorgemerkt.', 'private': 'Einer der beiden Einträge ist nicht öffentlich.', 'not-editable': 'Einer der beiden Einträge kann nicht bearbeitet werden.', 'xref-missing': 'Bitte zwei Einträge wählen.', 'different-types': 'Die beiden Einträge sind nicht von derselben Art.'};
+const fehlerText = a => { const f = ART !== 'INDI' && FEHLER2[a && a.error] || FEHLER[a && a.error] || FEHLER2[a && a.error]; return f ? t(f) : t('Das hat nicht geklappt ({0}).', a && a.error || '?'); };
+const WORT = {INDI: ['Personen zusammenführen', 'Zwei Einträge derselben Person werden zu einem. Was auf die zweite zeigt, zeigt danach auf die erste.', 'Diese Person bleibt', 'Diese Person geht darin auf', 'Name oder Kennung', 'Bitte auf beiden Seiten eine Person wählen.'],
+  SOUR: ['Quellen zusammenführen', 'Zwei Einträge derselben Quelle werden zu einem. Was die zweite belegt, belegt danach die erste.', 'Diese Quelle bleibt', 'Diese Quelle geht darin auf', 'Titel oder Kennung', 'Bitte auf beiden Seiten eine Quelle wählen.'],
+  REPO: ['Archive zusammenführen', 'Zwei Einträge desselben Archivs werden zu einem. Quellen des zweiten liegen danach im ersten.', 'Dieses Archiv bleibt', 'Dieses Archiv geht darin auf', 'Name oder Kennung', 'Bitte auf beiden Seiten ein Archiv wählen.']};
+const satzZeile = r => `<a href="${zu(SEITE[r.type] || 'person', {xref: r.xref})}">${h(r.name || r.xref)}</a> <small class="m-leise">${h(r.xref)}</small>`;
 const fertig = text => { try { sessionStorage.setItem('f4w-meldung', text); } catch (e) { /* dann ohne Meldung */ } location.reload(); };
 const wann = s => { const d = new Date(s || ''); return isNaN(d) ? h(s || '') : d.toLocaleString(LOKAL, {dateStyle: 'medium', timeStyle: 'short'}); };
 const SEITE = {INDI: 'person', FAM: 'familie', SOUR: 'quelle', NOTE: 'notiz', OBJE: 'bild', REPO: 'archiv'};
 const ROLLE = {father: 'Väter', mother: 'Mütter', spouse: 'Ehepartner', child: 'Kinder'};
 const personZeile = p => `<a href="${zu('person', {xref: p.xref})}">${h(p.name || p.xref)}</a> <small class="m-leise">${h(p.xref)}${p.lifespan ? ' · ' + h(p.lifespan) : ''}</small>`;
 
-function zeige(baum, merges) {
+function zeige(baum, merges, stufe) {
+  const W = WORT[ART]; let listen = null;
   let meldung = ''; try { meldung = sessionStorage.getItem('f4w-meldung') || ''; sessionStorage.removeItem('f4w-meldung'); } catch (e) { /* ohne Speicher keine Meldung */ }
-  document.title = `${t('Zusammenführen')} – ${baum.title}`;
+  document.title = `${t(W[0])} – ${baum.title}`;
   document.getElementById('inhalt').innerHTML = `
-    <section class="auftakt"><p class="ober">${h(baum.title)}</p><h1>${t('Personen zusammenführen')}</h1>
-      <p class="satz">${t('Zwei Einträge derselben Person werden zu einem. Was auf die zweite zeigt, zeigt danach auf die erste.')}</p></section>
+    <section class="auftakt"><p class="ober">${h(baum.title)}</p><h1>${t(W[0])}</h1>
+      <p class="satz">${t(W[1])}</p>
+      ${stufe >= 66 ? `<p class="z-arten">${[['INDI', 'Personen'], ['SOUR', 'Quellen'], ['REPO', 'Archive']].map(([a, n]) => a === ART ? `<b>${t(n)}</b>` : `<a href="${zu('zusammen', a === 'INDI' ? {} : {art: a})}">${t(n)}</a>`).join(' · ')}</p>` : ''}</section>
     <div class="inhalt">${meldung ? `<p class="m-meldung">${h(meldung)}</p>` : ''}
       <section class="block"><form class="m-form" id="z-form"><div class="z-wahl">
-        ${[1, 2].map(n => `<div><label>${t(n === 1 ? 'Diese Person bleibt' : 'Diese Person geht darin auf')}<input id="z-such${n}" autocomplete="off" placeholder="${t('Name oder Kennung')}"></label>
+        ${[1, 2].map(n => `<div><label>${t(W[n + 1])}<input id="z-such${n}" autocomplete="off" placeholder="${t(W[4])}"></label>
           <label>${t('Treffer')}<select id="z-treffer${n}" size="5"></select></label></div>`).join('')}</div>
         <p class="m-fehler" id="z-fehler" role="alert"></p><p class="m-knoepfe"><button type="submit" id="z-vor">${t('Vorschau')}</button></p></form>
         <div id="z-vorschau"></div></section>
       <section class="block"><h2 class="abschn">${t('Bisher zusammengeführt')}</h2>
-        ${merges.length ? `<ul class="m-liste">${merges.map(m => `<li><div class="m-zeile"><span><a href="${zu('person', {xref: m.xref})}">${h(m.name || m.xref)}</a> ← <span class="${m.undone ? '' : 'z-weg'}">${h(m.removedName || m.removed)}</span> <small>${h(m.removed)}</small></span>
+        ${merges.length ? `<ul class="m-liste">${merges.map(m => `<li><div class="m-zeile"><span><a href="${zu(SEITE[m.type] || 'person', {xref: m.xref})}">${h(m.name || m.xref)}</a> ← <span class="${m.undone ? '' : 'z-weg'}">${h(m.removedName || m.removed)}</span> <small>${h(m.removed)}</small></span>
           ${m.undone ? `<small>${t('rückgängig gemacht am {0}', wann(m.undone))}</small>` : `<button type="button" class="m-knopf" data-zurueck="${h(m.id)}">${t('Rückgängig')}</button>`}</div>
           <div class="m-leise">${wann(m.time)} · ${h(m.user || '')} · ${m.records === 1 ? t('ein Datensatz geändert') : t('{0} Datensätze geändert', m.records)}</div><p class="m-fehler" role="alert"></p></li>`).join('')}</ul>` : `<p class="m-leise">${t('Noch nichts zusammengeführt.')}</p>`}</section></div>`;
 
@@ -225,6 +236,14 @@ function zeige(baum, merges) {
     let warte = 0, nr = 0; const such = document.getElementById('z-such' + n), tr = document.getElementById('z-treffer' + n);
     such.addEventListener('input', () => {
       clearTimeout(warte); const q = such.value.trim(), meine = ++nr; if (q.length < 2) { tr.innerHTML = ''; return; }
+      // Quellen und Archive: die Liste des Baums einmal holen und nach Titel, Name oder Kennung filtern.
+      if (ART !== 'INDI') { warte = setTimeout(async () => {
+        if (!listen) listen = ART === 'SOUR' ? api('Sources/' + encodeURIComponent(BAUM)).then(a => (a.sources || []).map(x => ({xref: x.xref, name: x.title || x.xref})))
+          : api('Repositories/' + encodeURIComponent(BAUM)).then(a => (a.repositories || []).map(x => ({xref: x.xref, name: x.name || x.xref})));
+        let l = []; try { l = await listen; } catch (err) { listen = null; }
+        if (meine !== nr) return; const worte = schlicht(q).split(/\s+/).filter(Boolean);
+        tr.innerHTML = l.filter(x => x.xref.toLowerCase() === q.toLowerCase() || worte.every(w => schlicht(x.name).includes(w))).slice(0, 50).map(x => `<option value="${h(x.xref)}">${h(x.name)} · ${h(x.xref)}</option>`).join('');
+        if (tr.options.length === 1) tr.selectedIndex = 0; }, 200); return; }
       // Eine Kennung (I123) holt die Person direkt; die Namenssuche der Schnittstelle kennt keine Kennungen.
       if (/^[A-Za-z]{0,3}\d+$/.test(q)) { warte = setTimeout(() => api('Individual/' + encodeURIComponent(BAUM), {xref: q.toUpperCase()}).then(a => { if (meine !== nr) return;
         const x = a && a.ok !== false && a.person && !a.person.private ? a.person : null;
@@ -242,19 +261,19 @@ function zeige(baum, merges) {
   document.getElementById('z-form').addEventListener('submit', async e => {
     e.preventDefault(); zf.textContent = ''; vorschau.innerHTML = '';
     const x1 = document.getElementById('z-treffer1').value, x2 = document.getElementById('z-treffer2').value;
-    if (!x1 || !x2) { zf.textContent = t('Bitte auf beiden Seiten eine Person wählen.'); return; }
-    if (x1 === x2) { zf.textContent = t(FEHLER['same-record']); return; }
+    if (!x1 || !x2) { zf.textContent = t(W[5]); return; }
+    if (x1 === x2) { zf.textContent = fehlerText({error: 'same-record'}); return; }
     const vor = document.getElementById('z-vor'); vor.disabled = true;
     let a; try { a = await sende('Merge/' + encodeURIComponent(BAUM), {}, {xref1: x1, xref2: x2, preview: true}); } catch (err) { a = {ok: false, error: err.message}; }
     vor.disabled = false;
     if (!a || a.ok === false) { zf.textContent = fehlerText(a); return; }
     const fakt = (f, n) => `<label class="z-fakt${f.same && n === 2 ? ' gleich' : ''}"><input type="checkbox" data-seite="${n}" value="${h(f.id)}"${f.keep || f.link ? ' checked' : ''}${f.link ? ' disabled' : ''}><span><b>${h(f.label || f.tag)}</b> ${h(f.text || '')}${f.link ? ` <small>${t('bleibt immer')}</small>` : f.same && n === 2 ? ` <small>${t('gleich wie links')}</small>` : ''}</span></label>`;
-    const links = a.links || [], vorschl = a.suggestions || [];
+    const links = a.links || [], vorschl = a.suggestions || [], istP = !!(a.person1 && a.person2), r1 = a.record1 || a.person1, r2 = a.record2 || a.person2;
     vorschau.innerHTML = `<div class="m-form"><div class="z-fakten">
-        <div><h3>${personZeile(a.person1)}</h3>${(a.facts1 || []).map(f => fakt(f, 1)).join('')}</div>
-        <div><h3>${personZeile(a.person2)}</h3>${(a.facts2 || []).map(f => fakt(f, 2)).join('')}</div></div>
-      <p class="m-leise">${t('Angehakt bleibt; Familien und Bilder beider Personen bleiben immer.')}</p>
-      ${links.length ? `<p class="m-leise">${t('Danach zeigen auf {0}:', h(a.person1.name || a.person1.xref))} ${links.map(l => SEITE[l.type] ? `<a href="${zu(SEITE[l.type], {xref: l.xref})}">${h(l.name || l.xref)}</a>` : h(l.name || l.xref)).join(', ')}</p>` : ''}
+        <div><h3>${istP ? personZeile(a.person1) : satzZeile(r1)}</h3>${(a.facts1 || []).map(f => fakt(f, 1)).join('')}</div>
+        <div><h3>${istP ? personZeile(a.person2) : satzZeile(r2)}</h3>${(a.facts2 || []).map(f => fakt(f, 2)).join('')}</div></div>
+      <p class="m-leise">${t(istP ? 'Angehakt bleibt; Familien und Bilder beider Personen bleiben immer.' : 'Angehakt bleibt.')}</p>
+      ${links.length ? `<p class="m-leise">${t('Danach zeigen auf {0}:', h(r1.name || r1.xref))} ${links.map(l => SEITE[l.type] ? `<a href="${zu(SEITE[l.type], {xref: l.xref})}">${h(l.name || l.xref)}</a>` : h(l.name || l.xref)).join(', ')}</p>` : ''}
       ${vorschl.length ? `<p class="m-leise">${t('Wahrscheinlich ebenfalls doppelt:')} ${vorschl.map(v => `<button type="button" class="m-knopf" data-paar="${h(v.xref1)} ${h(v.xref2)}">${t(ROLLE[v.role] || v.role)}: ${h(v.name1)} / ${h(v.name2)}</button>`).join(', ')}</p>` : ''}
       <p class="m-fehler" id="z-fehler2" role="alert"></p>
       <p class="m-knoepfe"><button type="button" id="z-ab">${t('Abbrechen')}</button><button type="submit" id="z-los">${t('Zusammenführen')}</button></p></div>`;
@@ -265,9 +284,9 @@ function zeige(baum, merges) {
       if (!los.dataset.sicher) { los.dataset.sicher = '1'; los.textContent = t('Wirklich zusammenführen?'); return; }
       const keep = n => [...vorschau.querySelectorAll(`input[data-seite="${n}"]:checked:not(:disabled)`)].map(i => i.value);
       los.disabled = true;
-      let b; try { b = await sende('Merge/' + encodeURIComponent(BAUM), {}, {xref1: a.person1.xref, xref2: a.person2.xref, keep1: keep(1), keep2: keep(2)}); } catch (err) { b = {ok: false, error: err.message}; }
+      let b; try { b = await sende('Merge/' + encodeURIComponent(BAUM), {}, {xref1: r1.xref, xref2: r2.xref, keep1: keep(1), keep2: keep(2)}); } catch (err) { b = {ok: false, error: err.message}; }
       if (!b || b.ok === false) { document.getElementById('z-fehler2').textContent = fehlerText(b); los.disabled = false; return; }
-      fertig(t('{0} ist jetzt Teil von {1}.', a.person2.name || a.person2.xref, a.person1.name || a.person1.xref) + (b.pending ? ' ' + t('Die Änderung wartet auf Prüfung durch einen Moderator.') : ''));
+      fertig(t('{0} ist jetzt Teil von {1}.', r2.name || r2.xref, r1.name || r1.xref) + (b.pending ? ' ' + t('Die Änderung wartet auf Prüfung durch einen Moderator.') : ''));
     });
   });
   // Rückgängig: erster Klick prüft (preview), zweiter macht es.
@@ -289,7 +308,8 @@ function zeige(baum, merges) {
     if ((info.api || 0) < 29) throw new Error(t('api4webtrees ab Stufe {0} nötig', 29));
     if (!m || m.ok === false) throw new Error(fehlerText(m));
     document.getElementById('marke').textContent = baum.title; CSRF = info.csrf || '';
-    zeige(baum, m.merges || []);
+    if ((info.api || 0) < 66) ART = 'INDI';
+    zeige(baum, m.merges || [], info.api || 0);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Zusammenführen ist hier nicht möglich ({0}).', h(e.message))}</p>`;
   }

@@ -135,7 +135,9 @@ individual and tick them off. Managers of the tree can merge two individuals, wi
 Whole records: editors add, change and delete sources and repositories, change title and type of a media object, add an
 individual without relatives and delete an individual or a family. Members set their start person and collect
 individuals and families in a clippings cart, which “My page” downloads as a GEDCOM file; ancestors and descendants
-of an individual can be added there. Managers can edit the raw GEDCOM of an event.
+of an individual can be added there. Managers can edit the raw GEDCOM of an event. With api4webtrees 1.47.0 or later:
+notes of sources and repositories, shared notes, linking an existing media object, merging sources and repositories,
+and the raw GEDCOM of a whole record for managers.
 
 ## Privacy
 

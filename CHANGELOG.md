@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 – 2026-12-15
+What api4webtrees 1.47.0 added. With an older api4webtrees these parts stay hidden.
+- Notes of a source and of a repository: add, change and remove each note on its page.
+- Shared notes: add one on the list of notes; on its page change the text or delete it. “+ Shared note” attaches an
+  existing shared note to an individual, a family, a source or a repository.
+- “+ Link existing media object” at individuals, families and sources: search the media objects of the tree by title
+  or file name and link one, instead of uploading the file again.
+- Merge: also two sources or two repositories, with the same preview and undo as for individuals.
+- Raw GEDCOM of a whole record for managers: “Edit the raw GEDCOM” on the pages of an individual, family, source,
+  repository and shared note. Offered only where webtrees shows the manager the GEDCOM text.
+- The portrait in the header of an individual is loaded in 400 instead of 200 pixels.
+
 ## 0.10.1 – 2026-12-15
 - Raw GEDCOM of an event: managers of a tree get “Edit the raw GEDCOM” in the form of an event, on the pages of an
   individual and of a family. Offered only where webtrees shows the manager the GEDCOM text (administrators, or the

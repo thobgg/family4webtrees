@@ -85,6 +85,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -137,7 +138,12 @@ const zeile = n => `<li data-such="${h(schlicht(n.title || ''))}"><a href="${zu(
       <section class="auftakt"><p class="ober">${t('Notizen')}</p><h1>${t('Gemeinsame Notizen')}</h1>
         <p class="satz">${notizen.length ? t(notizen.length === 1 ? 'Eine Notiz, die an mehreren Stellen des Stammbaums stehen kann.' : '{0} Notizen, die an mehreren Stellen des Stammbaums stehen können.', new Intl.NumberFormat(LOKAL).format(notizen.length)) : t('Es sind keine gemeinsamen Notizen freigegeben.')}</p>
         ${notizen.length > 10 ? `<input id="filter" type="search" placeholder="${t('Titel eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">` : ''}</section>
-      <div class="inhalt"><p class="treffer" id="treffer" hidden></p><ul class="nliste" id="liste">${notizen.map(zeile).join('')}</ul></div>`;
+      <div class="inhalt"><p class="b-meldung" id="b-meldung" hidden></p>${info.api >= 66 && baum.canEdit && window.f4wFormular ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzneu">${t('+ Notiz anlegen')}</button></p>` : ''}<p class="treffer" id="treffer" hidden></p><ul class="nliste" id="liste">${notizen.map(zeile).join('')}</ul></div>`;
+    const neu = document.getElementById('satzneu');
+    if (neu) { const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API});
+      neu.addEventListener('click', () => form.oeffne({titel: t('Notiz anlegen'), fehler: {'invalid-value': 'Eine Notiz darf nicht nur aus einem Verweis (@…@) bestehen.'},
+        felder: [{id: 'text', label: t('Text'), art: 'area', zeilen: 10, pflicht: true, hinweis: t('Die erste Zeile ist der Titel der Notiz.')}],
+        speichern: w => ({aktion: 'Note', rumpf: {text: w.text}}), nach: a => a.pending ? null : zu('notiz', {xref: a.xref})})); }
     const feld = document.getElementById('filter'), treffer = document.getElementById('treffer');
     if (feld) feld.addEventListener('input', () => {
       const worte = schlicht(feld.value).split(/\s+/).filter(Boolean);

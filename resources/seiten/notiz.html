@@ -91,6 +91,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -138,16 +139,27 @@ const block = (titel, zeilen, mehr) => zeilen.length || mehr ? `<section class="
     document.title = `${d.title} – ${baum.title}`;
     // Die erste Zeile ist der Titel; der Wortlaut darunter beginnt mit der zweiten, wenn der Titel sie ganz wiedergibt.
     const zeilen = String(d.text || '').split('\n'), rest = zeilen[0].trim() === String(d.title || '').trim() ? zeilen.slice(1).join('\n').replace(/^\n+/, '') : d.text || '';
+    // Bearbeiter: Text ändern (api4webtrees POST Note, ab Stufe 66) und Notiz löschen; Verwalter auch die Rohdaten.
+    const darf = info.api >= 66 && d.canEdit && window.f4wFormular, ROH = darf && ['manager', 'admin'].includes(baum.role) && !!baum.showGedcom;
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Notiz')}</p><h1>${h(d.title || d.xref)}</h1>
         ${F4W && F4W.seiten.notizen === null ? '' : `<p class="weiter"><a href="${zu('notizen')}">${t('Alle Notizen →')}</a></p>`}</section>
-      <div class="inhalt">
+      <div class="inhalt"><p class="b-meldung" id="b-meldung" hidden></p>
+        ${darf ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Text ändern')}</button>${ROH ? `<button type="button" class="neuknopf" id="satzroh">${t('GEDCOM-Rohdaten bearbeiten')}</button>` : ''}<button type="button" class="neuknopf weg" id="satzweg">${t('Notiz löschen')}</button></p>` : ''}
         ${rest ? `<p class="wortlaut">${h(rest).replace(/\n/g, '<br>')}</p>` : ''}
         ${block(t('Personen'), (d.individuals || []).filter(p => !p.private).map(p => karte(zu('person', {xref: p.xref}), p.name, (p.lifespan || '').replace(/^…–…?$/, ''), p.sex)), d.moreIndividuals)}
         ${block(t('Familien'), (d.families || []).map(f => karte(zu('familie', {xref: f.xref}), String(f.name || f.xref).replace(' + ', ' ∞ '))), d.moreFamilies)}
         ${block(t('Quellen'), (d.sources || []).map(s => karte(zu('quelle', {xref: s.xref}), s.title || s.xref)), d.moreSources)}
         ${block(t('Bilder'), (d.media || []).map(m => karte(zu('bild', {xref: m.xref}), m.title || m.xref)), d.moreMedia)}
       </div>`;
+    if (darf) {
+      const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API}), alt = String(d.text || '');
+      document.getElementById('satzstift').addEventListener('click', () => form.oeffne({titel: t('Text ändern'), fehler: {'invalid-value': 'Eine Notiz darf nicht nur aus einem Verweis (@…@) bestehen.'},
+        felder: [{id: 'text', label: t('Text'), art: 'area', zeilen: 10, wert: alt, pflicht: true, hinweis: t('Die erste Zeile ist der Titel der Notiz.')}],
+        speichern: w => w.text === alt.trim() ? null : {aktion: 'Note', p: {xref: d.xref}, rumpf: {text: w.text}}}));
+      form.loesche(document.getElementById('satzweg'), d.xref, zu('notizen'));
+      if (ROH) form.roh(document.getElementById('satzroh'), d.xref);
+    }
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Die Notiz kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

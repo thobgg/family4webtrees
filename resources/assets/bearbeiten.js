@@ -33,6 +33,13 @@ dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .bearb textarea{min-height:5rem;resize:vertical}
 .bearb.roh{width:min(46rem,calc(100vw - 2rem))}
 .bearb.roh textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;line-height:1.45;white-space:pre;overflow:auto}
+.v-liste{max-height:22rem;overflow:auto;border:1px solid var(--linie);border-radius:8px;margin:.2rem 0 .6rem}
+.v-liste:empty{display:none}
+.bearb .v-liste label{display:flex;gap:.7rem;align-items:center;margin:0;padding:.45rem .6rem;border-bottom:1px solid var(--linie);cursor:pointer;color:var(--text)}
+.bearb .v-liste label:last-child{border-bottom:0}
+.bearb .v-liste input{display:inline-block;width:auto;margin:0;flex:none}
+.v-liste img,.v-liste .v-ohne{width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--akzent-hell,#eee)}
+.v-liste span{min-width:0;overflow-wrap:anywhere}.v-liste b{display:block;font-weight:600}.v-liste small{display:block;color:var(--text2)}
 .b-rohz{margin:.9rem 0 0}
 .b-rohz .neuknopf{margin:0}
 .bearb small{display:block;margin-top:.2rem;font-size:.82rem}
@@ -858,7 +865,7 @@ window.f4wFormular = ({api, h, t, baum, csrf, apiOhne}) => {
       CSRF = (await api('Info')).csrf;
     }
   };
-  const fehlerText = a => t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?');
+  const fehlerText = (a, eigene) => t((eigene || {})[a && a.error] || FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?');
   const mb = document.getElementById('b-meldung');
   try { const m = sessionStorage.getItem('f4w-meldung'); if (m && mb) { mb.textContent = m; mb.hidden = false; sessionStorage.removeItem('f4w-meldung'); } } catch (e) { /* ohne Speicher keine Meldung */ }
   const melde = (a, text, ziel) => { try { sessionStorage.setItem('f4w-meldung', a && a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', text) : text); } catch (e) { /* dann ohne Meldung */ }
@@ -880,14 +887,14 @@ window.f4wFormular = ({api, h, t, baum, csrf, apiOhne}) => {
       if (!auftrag) { fd.close(); return; }
       fok.disabled = true;
       sende(auftrag.aktion + '/' + encodeURIComponent(baum), auftrag.p || {}, auftrag.rumpf).then(a => {
-        if (!a || a.ok === false) { ff.textContent = fehlerText(a); fok.disabled = false; return; }
+        if (!a || a.ok === false) { ff.textContent = fehlerText(a, fd._o.fehler); fok.disabled = false; return; }
         melde(a, t('Gespeichert.'), fd._o.nach ? fd._o.nach(a) : null);
       }, err => { ff.textContent = t('Das hat nicht geklappt ({0}).', err.message); fok.disabled = false; });
     });
   }
   const oeffne = o => {
-    fd._o = o; fd._felder = o.felder; el('f-titel').textContent = o.titel; ff.textContent = ''; fok.disabled = false;
-    el('f-felder').innerHTML = o.felder.map(f => `<label>${h(f.label)}${f.art === 'area' ? `<textarea id="f-${f.id}" rows="${f.zeilen || 3}"></textarea>`
+    fd._o = o; fd._felder = o.felder; el('f-titel').textContent = o.titel; ff.textContent = ''; fok.disabled = false; fd.classList.toggle('roh', !!o.breit);
+    el('f-felder').innerHTML = o.felder.map(f => `<label>${h(f.label)}${f.art === 'area' ? `<textarea id="f-${f.id}" rows="${f.zeilen || 3}"${f.roh ? ' spellcheck="false" wrap="off"' : ''}></textarea>${f.hinweis ? `<small class="leise">${h(f.hinweis)}</small>` : ''}`
       : f.art === 'select' ? `<select id="f-${f.id}">${f.optionen.map(([w, x]) => `<option value="${h(w)}">${h(x)}</option>`).join('')}</select>` : `<input id="f-${f.id}" autocomplete="off">`}</label>`).join('');
     for (const f of o.felder) el('f-' + f.id).value = f.wert || '';
     fd.showModal(); el('f-' + o.felder[0].id).focus();
@@ -900,6 +907,82 @@ window.f4wFormular = ({api, h, t, baum, csrf, apiOhne}) => {
       melde(a, t('Gelöscht.'), a.pending ? null : ziel);
     }, err => { knopf.disabled = false; knopf.textContent = t('Das hat nicht geklappt ({0}).', err.message); });
   });
-  return {oeffne, loesche, sende, melde, fehlerText};
+  const enc = encodeURIComponent, zeige = text => { if (mb) { mb.textContent = text; mb.hidden = false; mb.scrollIntoView({block: 'nearest'}); } };
+  // GEDCOM-Rohdaten des ganzen Datensatzes (api4webtrees GET/POST Gedcom, ab Stufe 66). Die Seite zeigt den Knopf nur Verwaltern.
+  const ROHFEHLER = {'invalid-gedcom': 'Das ist kein gültiger GEDCOM-Text: Die erste Zeile muss bleiben, jede weitere Zeile braucht Ebene und Kennwort, und die Ebene darf höchstens um eins steigen.',
+    'hidden-links': 'Im Text fehlt ein Verweis auf einen Datensatz, den Sie nicht sehen dürfen. Es wurde nichts geändert.'};
+  const roh = (knopf, xref) => knopf.addEventListener('click', async () => {
+    knopf.disabled = true;
+    try {
+      const a = await api('Gedcom/' + enc(baum), {xref});
+      if (!a || a.ok === false) throw new Error(fehlerText(a));
+      const alt = String(a.gedcom || '').replace(/\r/g, '').trim();
+      oeffne({titel: t('GEDCOM-Rohdaten bearbeiten'), breit: true, fehler: ROHFEHLER, felder: [{id: 'gedcom', label: t('GEDCOM-Text'), art: 'area', roh: true, pflicht: true, wert: alt, zeilen: Math.min(24, Math.max(8, alt.split('\n').length + 1)),
+        hinweis: t('Der ganze Datensatz, wie webtrees ihn speichert. Die erste Zeile muss bleiben. Was die Zeilen bedeuten, wird nicht geprüft.')}],
+        speichern: w => w.gedcom.replace(/\r/g, '') === alt ? null : {aktion: 'Gedcom', p: {xref}, rumpf: {gedcom: w.gedcom.replace(/\r/g, '')}}});
+    } catch (e) { zeige(e.message); }
+    knopf.disabled = false;
+  });
+  // Notizen eines Datensatzes ohne Ereignis-Formular (Quelle, Archiv; gemeinsame Notiz auch an Person und Familie):
+  // Knöpfe [data-nstift] und [data-nweg] mit der Fakt-Kennung, #notizneu, #notizgem. Geschrieben wird mit Fact und gedcom.
+  const notizGed = text => text.replace(/\r/g, '').split('\n').map((z, i) => (i ? '2 CONT' : '1 NOTE') + (z ? ' ' + z : '')).join('\n');
+  const notizen = (xref, fakten = []) => {
+    const NF = {'invalid-value': 'Eine Notiz darf nicht nur aus einem Verweis (@…@) bestehen.', 'invalid-gedcom': 'Diese Notiz lässt sich so nicht speichern.'};
+    document.querySelectorAll('[data-nstift]').forEach(k => k.addEventListener('click', () => { const f = fakten.find(x => x.factId === k.dataset.nstift); if (!f) return;
+      oeffne({titel: t('Notiz ändern'), fehler: NF, felder: [{id: 'text', label: t('Notiz'), art: 'area', zeilen: 7, wert: f.text || '', pflicht: true}],
+        speichern: w => w.text === String(f.text || '').trim() ? null : {aktion: 'Fact', p: {xref}, rumpf: {factId: f.factId, gedcom: notizGed(w.text)}}}); }));
+    document.querySelectorAll('[data-nweg]').forEach(k => k.addEventListener('click', () => {
+      if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich entfernen?'); return; }
+      k.disabled = true;
+      sende('DeleteFact/' + enc(baum), {xref}, {factId: k.dataset.nweg}).then(a => { if (!a || a.ok === false) { k.disabled = false; k.textContent = fehlerText(a); delete k.dataset.sicher; return; } melde(a, t('Gelöscht.')); },
+        err => { k.disabled = false; k.textContent = t('Das hat nicht geklappt ({0}).', err.message); });
+    }));
+    const neu = el('notizneu'), gem = el('notizgem');
+    if (neu) neu.addEventListener('click', () => oeffne({titel: t('Notiz hinzufügen'), fehler: NF, felder: [{id: 'text', label: t('Notiz'), art: 'area', zeilen: 7, pflicht: true}],
+      speichern: w => ({aktion: 'Fact', p: {xref}, rumpf: {gedcom: notizGed(w.text)}})}));
+    if (gem) gem.addEventListener('click', async () => {
+      gem.disabled = true;
+      try {
+        const a = await api('Notes/' + enc(baum)); if (!a || a.ok === false) throw new Error(fehlerText(a));
+        const da = new Set(fakten.map(f => f.xref).filter(Boolean)), liste = (a.notes || []).filter(n => !da.has(n.xref));
+        if (!liste.length) throw new Error(t('Es gibt keine gemeinsame Notiz, die hier noch nicht steht. Auf der Seite „Notizen“ lässt sich eine anlegen.'));
+        oeffne({titel: t('Gemeinsame Notiz anhängen'), felder: [{id: 'note', label: t('Gemeinsame Notiz'), art: 'select', pflicht: true, optionen: liste.map(n => [n.xref, n.title || n.xref])}],
+          speichern: w => ({aktion: 'Fact', p: {xref}, rumpf: {gedcom: '1 NOTE @' + w.note + '@'}})});
+      } catch (e) { zeige(e.message); }
+      gem.disabled = false;
+    });
+  };
+  // Ein Bild, das es im Stammbaum schon gibt, an diesen Datensatz hängen (POST Media mit {media}, Suche MediaList?q= ab Stufe 66).
+  const bildDa = (knopf, xref) => {
+    if (!el('vbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="vbearb" aria-labelledby="v-titel"><form method="dialog" id="v-form">
+      <h2 id="v-titel">${t('Vorhandenes Bild verknüpfen')}</h2>
+      <label>${t('Suche nach Titel oder Dateiname')}<input id="v-such" type="search" autocomplete="off"></label>
+      <div class="v-liste" id="v-treffer" role="radiogroup" aria-label="${t('Bild')}"></div>
+      <p class="leise" id="v-zahl"></p><p class="b-fehler" id="v-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="v-ab">${t('Abbrechen')}</button><button type="submit" id="v-ok">${t('Verknüpfen')}</button></div></form></dialog>`);
+    const vd = el('vbearb'), such = el('v-such'), treffer = el('v-treffer'), vf = el('v-fehler'), vok = el('v-ok'); let nr = 0, warte = 0;
+    const suche = () => { const meine = ++nr, q = such.value.trim();
+      api('MediaList/' + enc(baum), q ? {q} : {}).then(a => { if (meine !== nr) return; const l = a && a.data || [];
+        treffer.innerHTML = l.map(m => `<label><input type="radio" name="v-bild" value="${h(m.xref)}">${m.isImage && m.thumb ? `<img src="${h(m.thumb)}" alt="" loading="lazy">` : '<span class="v-ohne" aria-hidden="true"></span>'}<span><b>${h(m.title || m.path || m.xref)}</b><small>${h([m.title && m.path ? m.path : '', (m.people || []).map(x => x.name || '').filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></span></label>`).join('');
+        el('v-zahl').textContent = l.length ? (a.nextPage ? t('Die ersten {0} Treffer; die Suche grenzt weiter ein.', l.length) : '') : t('Kein Bild gefunden.'); }, () => {}); };
+    knopf.addEventListener('click', () => { vd._xref = xref; el('v-form').reset(); treffer.innerHTML = ''; vf.textContent = ''; vok.disabled = false; vd.showModal(); such.focus(); suche(); });
+    if (vd.dataset.bereit) return;
+    vd.dataset.bereit = '1';
+    el('v-ab').addEventListener('click', () => vd.close());
+    such.addEventListener('input', () => { clearTimeout(warte); warte = setTimeout(suche, 250); });
+    such.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(warte); suche(); } });
+    el('v-form').addEventListener('submit', e => {
+      e.preventDefault(); vf.textContent = '';
+      const wahl = treffer.querySelector('input:checked');
+      if (!wahl) { vf.textContent = t('Bitte ein Bild auswählen.'); return; }
+      vok.disabled = true;
+      sende('Media/' + enc(baum), {xref: vd._xref}, {media: wahl.value}).then(a => {
+        if (!a || a.ok === false) { vf.textContent = fehlerText(a); vok.disabled = false; return; }
+        if (a.alreadyLinked) { vf.textContent = t('Dieses Bild ist hier schon verknüpft.'); vok.disabled = false; return; }
+        melde(a, t('Gespeichert.'));
+      }, err => { vf.textContent = t('Das hat nicht geklappt ({0}).', err.message); vok.disabled = false; });
+    });
+  };
+  return {oeffne, loesche, sende, melde, fehlerText, roh, notizen, bildDa};
 };
 })();

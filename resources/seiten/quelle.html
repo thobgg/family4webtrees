@@ -76,6 +76,10 @@ main{max-width:none;padding:0 0 3rem}
 .verborgen{color:var(--text2);margin:0 0 2rem}
 .block{margin:0 0 2.4rem}
 .notiz{overflow-wrap:anywhere;font-family:var(--serif);font-size:1.08rem;max-width:46rem}
+.notizsatz{margin:0 0 1.3rem}.notizsatz .notiz{margin:0 0 .3rem}
+.notizkn{margin:0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.9rem}
+.m-knopf{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline}
+.m-knopf.weg{color:#A32020}
 /* Quellenseite */
 .angaben{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:.45rem 1.6rem;max-width:52rem}
 .angaben dt{color:var(--text2)}
@@ -157,17 +161,23 @@ const verborgen = n => n ? `<p class="verborgen">${n === 1 ? t('Eine weitere Per
     const leute = (d.individuals || []).filter(p => !p.private), gesperrt = (d.individuals || []).length - leute.length;
     const notizen = (d.notes || []).map(notizText).filter(Boolean);
     const zahl = leute.length + (d.families || []).length;
+    // Ab api4webtrees Stufe 66: Notizen einzeln (noteFacts) zum Ändern und Entfernen, vorhandene Bilder verknüpfen, Rohdaten.
+    const NEU = info.api >= 66 && Array.isArray(d.noteFacts), nf = NEU ? d.noteFacts : [], ROH = info.api >= 66 && ['manager', 'admin'].includes(baum.role) && !!baum.showGedcom;
+    const notizZeile = n => `<div class="notizsatz"><p class="notiz">${absatz(n.text || '')}</p>${n.xref || n.canEdit ? `<p class="notizkn">${n.xref ? `<a href="${zu('notiz', {xref: n.xref})}">${t('Gemeinsame Notiz')} →</a>` : ''}${n.canEdit && !n.xref ? `<button type="button" class="m-knopf" data-nstift="${h(n.factId)}">${t('ändern')}</button>` : ''}${n.canEdit ? `<button type="button" class="m-knopf weg" data-nweg="${h(n.factId)}">${t('entfernen')}</button>` : ''}</p>` : ''}</div>`;
     document.getElementById('inhalt').innerHTML = `
       <section class="auftakt"><p class="ober">${t('Quelle')}</p><h1>${h(d.title)}</h1>
         <p class="satz">${[d.author, zahl ? t(zahl === 1 ? 'Belegt einen Eintrag des Stammbaums.' : 'Belegt {0} Einträge des Stammbaums.', zahl) : ''].filter(Boolean).map((s, i) => i ? s : h(s)).join(' · ')}</p></section>
       <div class="inhalt">
         ${F4W && F4W.seiten.quellen === null ? '' : `<p class="zurueck"><a href="${zu('quellen')}">← ${t('Alle Quellen')}</a></p>`}
         <p class="b-meldung" id="b-meldung" hidden></p>
-        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Quelle bearbeiten')}</button><button type="button" class="neuknopf weg" id="satzweg">${t('Quelle löschen')}</button></p>` : ''}
+        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Quelle bearbeiten')}</button>${ROH ? `<button type="button" class="neuknopf" id="satzroh">${t('GEDCOM-Rohdaten bearbeiten')}</button>` : ''}<button type="button" class="neuknopf weg" id="satzweg">${t('Quelle löschen')}</button></p>` : ''}
         ${angaben.length ? `<section class="block"><h2 class="abschn">${t('Angaben zur Quelle')}</h2><dl class="angaben">${angaben.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>` : ''}
         ${d.text ? `<section class="block"><h2 class="abschn">${t('Wortlaut')}</h2><blockquote class="wortlaut">${absatz(d.text)}</blockquote></section>` : ''}
-        ${notizen.length ? `<section class="block"><h2 class="abschn">${t('Notizen')}</h2>${notizen.map(n => `<p class="notiz">${absatz(n)}</p>`).join('')}</section>` : ''}
-        ${(d.media || []).length ? `<section class="block"><h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${d.media.map(medium).join('')}</div></section>` : ''}
+        ${NEU ? (nf.length || d.canEdit ? `<section class="block"><h2 class="abschn">${t('Notizen')}</h2>${nf.map(notizZeile).join('')}
+          ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="notizneu">${t('+ Notiz')}</button><button type="button" class="neuknopf" id="notizgem">${t('+ Gemeinsame Notiz')}</button></p>` : ''}</section>` : '')
+          : notizen.length ? `<section class="block"><h2 class="abschn">${t('Notizen')}</h2>${notizen.map(n => `<p class="notiz">${absatz(n)}</p>`).join('')}</section>` : ''}
+        ${(d.media || []).length || d.canEdit && NEU ? `<section class="block"><h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${(d.media || []).map(medium).join('')}</div>
+          ${d.canEdit && NEU ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="bildda">${t('+ Vorhandenes Bild verknüpfen')}</button></p>` : ''}</section>` : ''}
         ${leute.length || gesperrt ? `<section class="block"><h2 class="abschn">${t('Personen, die diese Quelle belegt')}</h2><ul class="leute">${leute.map(person).join('')}</ul>${verborgen(gesperrt)}
           ${d.moreIndividuals ? `<p class="verborgen">${t('Es gibt weitere Personen; gezeigt werden die ersten {0}.', leute.length)}</p>` : ''}</section>` : ''}
         ${(d.families || []).length ? `<section class="block"><h2 class="abschn">${t('Familien, die diese Quelle belegt')}</h2><ul class="leute">${d.families.map(familie).join('')}</ul>
@@ -187,6 +197,8 @@ const verborgen = n => n ? `<p class="verborgen">${n === 1 ? t('Eine weitere Per
           speichern: w => { const rumpf = {}; for (const k in alt) if (w[k] !== alt[k]) rumpf[k] = w[k]; return Object.keys(rumpf).length ? {aktion: 'Source', p: {xref: d.xref}, rumpf} : null; }});
       });
       form.loesche(document.getElementById('satzweg'), d.xref, zu('quellen'));
+      if (document.getElementById('satzroh')) form.roh(document.getElementById('satzroh'), d.xref);
+      if (NEU) { form.notizen(d.xref, nf); form.bildDa(document.getElementById('bildda'), d.xref); }
     }
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Quelle kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;

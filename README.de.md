@@ -136,6 +136,8 @@ Ganze Datensätze: Bearbeiter legen Quellen und Archive an, ändern und löschen
 legen eine Person ohne Angehörige an und löschen eine Person oder Familie. Mitglieder setzen ihre Startperson und
 sammeln Personen und Familien in einer Sammelmappe, die „Meine Seite“ als GEDCOM-Datei herunterlädt; Vorfahren und
 Nachkommen einer Person lassen sich dort dazunehmen. Verwalter können die GEDCOM-Rohdaten eines Ereignisses bearbeiten.
+Mit api4webtrees ab 1.47.0: Notizen an Quellen und Archiven, gemeinsame Notizen, ein vorhandenes Bild verknüpfen,
+Quellen und Archive zusammenführen und für Verwalter die GEDCOM-Rohdaten eines ganzen Datensatzes.
 
 ## Datenschutz
 
