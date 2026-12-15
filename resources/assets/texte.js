@@ -817,6 +817,20 @@
     'Mit Bildern geht es auf diesem Server nicht (PHP ohne zip).': 'Media files are not possible on this server (PHP without zip).',
     '+ Person anlegen': '+ Add individual',
     'Person anlegen': 'Add individual',
+    'GEDCOM-Rohdaten bearbeiten': 'Edit the raw GEDCOM',
+    '{0}: GEDCOM-Rohdaten': '{0}: raw GEDCOM',
+    'GEDCOM-Text': 'GEDCOM text',
+    'Die erste Zeile beginnt mit 1, Unterzeilen mit 2 bis 9. Verknüpfungen zu Familien und Bildern lassen sich hier nicht ändern.': 'The first line starts with 1, the lines below it with 2 to 9. Links to families and media objects cannot be changed here.',
+    'Der GEDCOM-Text dieses Ereignisses ließ sich nicht finden.': 'The GEDCOM text of this event could not be found.',
+    'webtrees zeigt Ihnen den GEDCOM-Text in diesem Stammbaum nicht.': 'webtrees does not show you the GEDCOM text in this tree.',
+    'Das ist kein gültiger GEDCOM-Text für ein Ereignis: eine Zeile mit 1, darunter nur Zeilen mit 2 bis 9 und einem Kennwort.': 'This is not valid GEDCOM for one event: one line with level 1, below it only lines with level 2 to 9 and a tag.',
+    'Verknüpfungen (Familie, Bild) lassen sich so nicht ändern.': 'Links (family, media object) cannot be changed this way.',
+    '+ Vorfahren': '+ ancestors',
+    '+ Nachkommen': '+ descendants',
+    '{0} Vorfahren dazugenommen (bis zu 12 Generationen).': '{0} ancestors added (up to 12 generations).',
+    '{0} Nachkommen und Ehepartner dazugenommen (bis zu 10 Generationen).': '{0} descendants and spouses added (up to 10 generations).',
+    'Alle sind schon in der Sammelmappe.': 'All of them are in the clippings cart already.',
+    '{0} Datensätze in der Sammelmappe.': '{0} records in the clippings cart.',
     'Diese Notiz gibt es nicht.': 'This note does not exist.',
     '+ ein weiterer': '+ one more',
     '+ {0} weitere': '+ {0} more',
@@ -1142,5 +1156,6 @@ window.f4wMappe = baum => {
   const lies = () => { try { const l = JSON.parse(localStorage.getItem(ort) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.xref) : []; } catch (e) { return []; } };
   const schreib = l => { try { localStorage.setItem(ort, JSON.stringify(l)); } catch (e) { /* ohne Speicher keine Mappe */ } };
   return {liste: lies, hat: x => lies().some(e => e.xref === x), dazu: e => { const l = lies(); if (!l.some(x => x.xref === e.xref)) { l.push(e); schreib(l); } },
+    dazuAlle: es => { const l = lies(), da = new Set(l.map(x => x.xref)); for (const e of es) if (e && e.xref && !da.has(e.xref)) { da.add(e.xref); l.push(e); } schreib(l); },
     weg: x => schreib(lies().filter(e => e.xref !== x)), leer: () => schreib([])};
 };

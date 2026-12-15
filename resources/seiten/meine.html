@@ -110,6 +110,8 @@ main{max-width:none;padding:0 0 3rem}
 .m-liste .m-text{margin:.4rem 0 0;white-space:pre-wrap}
 .m-knopf{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline}
 .m-knopf.weg{color:#A32020}
+.m-liste.mp-viele{max-height:26rem;overflow:auto;border:1px solid var(--linie);border-radius:10px;padding:.2rem .9rem}
+.mp-kn{display:flex;flex-wrap:wrap;gap:.2rem 1rem;justify-content:flex-end}
 .m-knopf:disabled{opacity:.5;cursor:default}
 .m-neu{font:inherit;font-size:.9rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.2rem .9rem;color:var(--text2);cursor:pointer}
 .m-neu:hover{border-color:var(--akzent);color:var(--akzent)}
@@ -272,9 +274,11 @@ function zeige(info, baum, fav, post, aufgaben) {
   if (mi) {
     const mappe = f4wMappe(BAUM);
     const stufen = [['visitor', 'wie ein Besucher sie sieht'], ['member', 'wie ein Mitglied sie sieht'], ...(verwalter ? [['manager', 'wie ein Verwalter sie sieht']] : []), ...(u.isAdmin ? [['none', 'alles, ohne Datenschutz']] : [])];
+    let hinweis = '';
     const zeichne = () => {
       const l = mappe.liste();
-      mi.innerHTML = l.length ? `<ul class="m-liste">${l.map(e => `<li><div class="m-zeile"><span>${verweis(e.typ, e.xref, e.name)} <small>${h(e.xref)}</small></span><button type="button" class="m-knopf weg" data-mpweg="${h(e.xref)}">${t('entfernen')}</button></div></li>`).join('')}</ul>
+      mi.innerHTML = l.length ? `<ul class="m-liste${l.length > 30 ? ' mp-viele' : ''}">${l.map(e => `<li><div class="m-zeile"><span>${verweis(e.typ, e.xref, e.name)} <small>${h(e.xref)}</small></span><span class="mp-kn">${e.typ === 'INDI' ? `<button type="button" class="m-knopf" data-mpvor="${h(e.xref)}">${t('+ Vorfahren')}</button><button type="button" class="m-knopf" data-mpnach="${h(e.xref)}">${t('+ Nachkommen')}</button>` : ''}<button type="button" class="m-knopf weg" data-mpweg="${h(e.xref)}">${t('entfernen')}</button></span></div></li>`).join('')}</ul>
+        <p class="m-leise" id="mp-hinweis" role="status">${h(hinweis || (l.length > 30 ? t('{0} Datensätze in der Sammelmappe.', l.length) : ''))}</p>
         <div class="m-form"><label>${t('Datenschutz der Datei')}<select id="mp-stufe">${stufen.map(([w, x]) => `<option value="${w}">${t(x)}</option>`).join('')}</select></label>
           <label class="m-haken"><input type="checkbox" id="mp-bilder"> ${t('mit Bildern (GEDZIP)')}</label>
           <p class="m-leise">${t('Dazu kommen die Familien, die diese Personen verbinden, und ihre Quellen, Notizen und Bilder.')}</p>
@@ -285,8 +289,23 @@ function zeige(info, baum, fav, post, aufgaben) {
     zeichne();
     mi.addEventListener('click', async e => {
       const k = e.target.closest('button'); if (!k) return; e.stopPropagation();
-      if (k.dataset.mpweg) { mappe.weg(k.dataset.mpweg); zeichne(); return; }
-      if (k.id === 'mp-leer') { if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich leeren?'); return; } mappe.leer(); zeichne(); return; }
+      if (k.dataset.mpweg) { mappe.weg(k.dataset.mpweg); hinweis = ''; zeichne(); return; }
+      // Vorfahren (Pedigree, bis 12 Generationen) oder Nachkommen mit Ehepartnern (Descendants, bis 10) einer Person dazu.
+      if (k.dataset.mpvor || k.dataset.mpnach) {
+        const x = k.dataset.mpvor || k.dataset.mpnach, vor = !!k.dataset.mpvor, leute = []; k.disabled = true;
+        try {
+          const a = await api((vor ? 'Pedigree/' : 'Descendants/') + encodeURIComponent(BAUM), {xref: x, generations: vor ? 12 : 10});
+          if (!a || a.ok === false) throw new Error(t('Das hat nicht geklappt ({0}).', a && a.error || '?'));
+          const nimm = p => { if (p && p.xref && !p.private) leute.push(p); };
+          const ab = k2 => { if (!k2) return; nimm(k2.person); for (const f of k2.families || []) { nimm(f.spouse); for (const c of f.children || []) ab(c); } };
+          if (vor) (a.ancestors || []).forEach(v => nimm(v.person)); else ab(a.tree);
+          const vorher = mappe.liste().length; mappe.dazuAlle(leute.map(p => ({xref: p.xref, typ: 'INDI', name: p.name})));
+          const neu = mappe.liste().length - vorher;
+          hinweis = neu ? t(vor ? '{0} Vorfahren dazugenommen (bis zu 12 Generationen).' : '{0} Nachkommen und Ehepartner dazugenommen (bis zu 10 Generationen).', neu) : t('Alle sind schon in der Sammelmappe.');
+        } catch (err) { hinweis = err.message; }
+        zeichne(); return;
+      }
+      if (k.id === 'mp-leer') { if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich leeren?'); return; } mappe.leer(); hinweis = ''; zeichne(); return; }
       if (k.id !== 'mp-los') return;
       const mf2 = document.getElementById('mp-fehler'); mf2.textContent = ''; k.disabled = true;
       try {

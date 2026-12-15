@@ -363,7 +363,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.10.0';
+        return '0.10.1';
     }
 
     public function boot(): void

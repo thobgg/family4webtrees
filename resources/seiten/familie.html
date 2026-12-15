@@ -231,7 +231,7 @@ function zeige(f, baum) {
   const mp = document.getElementById('mappepille');
   if (mp) { const m = f4wMappe(BAUM), setze = () => { const an = m.hat(f.xref); mp.setAttribute('aria-pressed', an ? 'true' : 'false'); mp.textContent = (an ? '★ ' : '☆ ') + t(an ? 'In der Sammelmappe' : 'Familie in die Sammelmappe'); };
     setze(); mp.addEventListener('click', () => { if (m.hat(f.xref)) m.weg(f.xref); else { m.dazu({xref: f.xref, typ: 'FAM', name: titel}); for (const x of [a, b, ...offen]) if (x && !x.private && x.xref) m.dazu({xref: x.xref, typ: 'INDI', name: glatt(x.name)}); } setze(); }); }
-  if (f.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: f.xref, typ: 'FAM', fakten: f.facts || [], csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE});
+  if (f.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: f.xref, typ: 'FAM', fakten: f.facts || [], csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE, roh: ['manager', 'admin'].includes(baum.role) && !!baum.showGedcom});
 }
 
 (async () => {

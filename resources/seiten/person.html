@@ -583,7 +583,7 @@ function zeige(d, baumTitel) {
     pille('mappepille', ['In die Sammelmappe', 'In der Sammelmappe', 'Für einen GEDCOM-Auszug vormerken (Meine Seite)', 'Aus der Sammelmappe nehmen'], () => f4wMappe(BAUM).hat(XREF), an => { const m = f4wMappe(BAUM); if (an) m.dazu({xref: XREF, typ: 'INDI', name: p.name}); else m.weg(XREF); return m.hat(XREF); });
   }
   if (document.getElementById('satzweg')) f4wFormular({api, h, t, baum: BAUM, csrf: CSRF, apiOhne: API}).loesche(document.getElementById('satzweg'), XREF, zu('register'));
-  if (d.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: XREF, typ: 'INDI', fakten: d.facts, csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE, weitere: d.spouseFamilies.map(f => ({xref: f.xref, typ: 'FAM', fakten: f.facts || []})),
+  if (d.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: XREF, typ: 'INDI', fakten: d.facts, csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE, roh: ['manager', 'admin'].includes(BAUMINFO.role) && !!BAUMINFO.showGedcom, weitere: d.spouseFamilies.map(f => ({xref: f.xref, typ: 'FAM', fakten: f.facts || []})),
     nachname: ((d.facts.find(f => f.tag === 'NAME') || {}).nameParts || {}).surname || '', sexSelbst: p.sex || ''});
   if (ortListe.length && window.L) {
     const karte = L.map('karte', {scrollWheelZoom: false});

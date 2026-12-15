@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 – 2026-12-15
+- Raw GEDCOM of an event: managers of a tree get “Edit the raw GEDCOM” in the form of an event, on the pages of an
+  individual and of a family. Offered only where webtrees shows the manager the GEDCOM text (administrators, or the
+  tree preference that allows it). One event at a time; links to families and media objects cannot be changed there.
+- Clippings cart on “My page”: “+ ancestors” (up to 12 generations) and “+ descendants” (with spouses, up to 10
+  generations) next to each individual. A long cart scrolls.
+
 ## 0.10.0 – 2026-12-15
 Whole records, and more for members.
 - Sources: add a source on the list of sources; on the page of a source change title, author, publication,

@@ -31,6 +31,10 @@ const STIL = `.stift{font:inherit;font-size:.95rem;line-height:1;background:none
 dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .bearb input,.bearb select,.bearb textarea{display:block;width:100%;box-sizing:border-box;margin-top:.2rem;font:inherit;font-size:1rem;color:var(--text);background:#fff;border:1px solid var(--linie);border-radius:8px;padding:.45rem .6rem}
 .bearb textarea{min-height:5rem;resize:vertical}
+.bearb.roh{width:min(46rem,calc(100vw - 2rem))}
+.bearb.roh textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;line-height:1.45;white-space:pre;overflow:auto}
+.b-rohz{margin:.9rem 0 0}
+.b-rohz .neuknopf{margin:0}
 .bearb small{display:block;margin-top:.2rem;font-size:.82rem}
 .bearb [hidden]{display:none}
 .held .stift{color:inherit;opacity:.7;font-size:1.3rem;vertical-align:middle}
@@ -96,9 +100,30 @@ function datumGed(eingabe) {
   if (m) return ({um: 'ABT', ca: 'ABT', circa: 'ABT', etwa: 'ABT', vor: 'BEF', nach: 'AFT', von: 'FROM', seit: 'FROM', ab: 'FROM', bis: 'TO'})[m[1].toLowerCase().replace('.', '')] + ' ' + tag(m[2]);
   return tag(s);
 }
-const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.', 'invalid-tag': 'In diese Art lässt sich das Ereignis nicht ändern.', 'text-missing': 'Bitte einen Text eintragen.', 'not-a-task': 'Das ist keine Forschungsaufgabe.'};
-window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0, stufe = 0, ort: ortDaten = null, ortSeite = n => n}) => {
-  const STUFE = stufe;
+const FEHLERTEXT = {'invalid-gedcom': 'Das ist kein gültiger GEDCOM-Text für ein Ereignis: eine Zeile mit 1, darunter nur Zeilen mit 2 bis 9 und einem Kennwort.', 'link-tag-not-allowed': 'Verknüpfungen (Familie, Bild) lassen sich so nicht ändern.', 'gedcom-hidden': 'webtrees zeigt Ihnen den GEDCOM-Text in diesem Stammbaum nicht.', 'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.', 'invalid-tag': 'In diese Art lässt sich das Ereignis nicht ändern.', 'text-missing': 'Bitte einen Text eintragen.', 'not-a-task': 'Das ist keine Forschungsaufgabe.'};
+// MD5 eines Textes (UTF-8), als Hex: so bildet webtrees die Kennung eines Ereignisses aus dessen GEDCOM-Text.
+const md5 = text => {
+  const b = new TextEncoder().encode(text), n = b.length, w = new Uint32Array((((n + 8) >> 6) + 1) * 16);
+  for (let i = 0; i < n; i++) w[i >> 2] |= b[i] << (i % 4 * 8);
+  w[n >> 2] |= 0x80 << (n % 4 * 8); w[w.length - 2] = (n * 8) >>> 0; w[w.length - 1] = Math.floor(n / 536870912);
+  const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (let o = 0; o < w.length; o += 16) {
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      const r = i >> 4; let F, g;
+      if (r === 0) { F = (B & C) | (~B & D); g = i; } else if (r === 1) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (r === 2) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      F = (F + A + Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) + w[o + g]) >>> 0;
+      const s = S[r * 4 + i % 4]; A = D; D = C; C = B; B = (B + ((F << s) | (F >>> (32 - s)))) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  return [a0, b0, c0, d0].map(x => [0, 8, 16, 24].map(v => ((x >>> v) & 255).toString(16).padStart(2, '0')).join('')).join('');
+};
+window.f4wMd5 = md5;
+window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0, stufe = 0, roh = false, ort: ortDaten = null, ortSeite = n => n}) => {
+  const STUFE = stufe, ROH = roh;
   const F4W = window.F4W || null, BAUM = baum, XREF = xref, API = apiOhne; let CSRF = csrf;
   if (!document.getElementById('b-stil')) document.head.insertAdjacentHTML('beforeend', `<style id="b-stil">${STIL}</style>`);
   // Schreiben geht als POST mit dem Token aus Info. Lehnt webtrees das Token ab, wird es einmal neu geholt.
@@ -125,6 +150,7 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       <div class="b-qu" id="b-quz" hidden><p>${t('Quellen')}</p><ul id="b-qliste"></ul><button type="button" class="neuknopf" id="b-qneu">${t('+ Quelle angeben')}</button></div>
       <div class="b-qu" id="b-asz" hidden><p>${t('Paten und Zeugen')}</p><ul id="b-asliste"></ul><p class="leise" id="b-ashin" hidden></p><button type="button" class="neuknopf" id="b-asneu">${t('+ Pate oder Zeuge')}</button></div>
       <p class="b-fehler" id="b-fehler" role="alert"></p>
+      <p class="b-rohz" id="b-rohz" hidden><button type="button" class="neuknopf" id="b-roh">${t('GEDCOM-Rohdaten bearbeiten')}</button></p>
       <div class="b-knoepfe"><button type="button" id="b-weg">${t('Löschen')}</button><button type="button" id="b-ab">${t('Abbrechen')}</button><button type="submit" id="b-ok">${t('Speichern')}</button></div>
     </form></dialog>`);
     dlg = document.getElementById('bearb');
@@ -164,6 +190,7 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     // Quellenangaben gibt es an einem vorhandenen Ereignis (nicht an Notizen und nicht am allgemeinen Verweis).
     el('b-quz').hidden = !f || f.tag === 'NOTE' || f.tag === 'SOUR';
     zeugenListe(f);
+    el('b-rohz').hidden = !(ROH && f);
     el('b-qliste').innerHTML = (f && f.sources || []).map((q, i) => `<li><span>${h(q.title || q.xref || '')}${q.page ? `<small>${h(q.page)}</small>` : ''}</span><button type="button" data-qi="${q.index ?? i}" data-qn="${i}">${t('ändern')}</button></li>`).join('');
     felder(); dlg.showModal(); (f ? (f.tag === 'NOTE' ? notiz : el('b-wertz').hidden ? datum : wert) : art).focus();
   };
@@ -197,6 +224,45 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     ort.addEventListener('input', () => {
       clearTimeout(warten); const q = ort.value.trim(); if (q.length < 2) return;
       warten = setTimeout(() => api('Places/' + encodeURIComponent(BAUM), {q}).then(a => { el('b-orte').innerHTML = (a.data || a.places || []).slice(0, 20).map(o => `<option value="${h(typeof o === 'string' ? o : o.name || '')}">`).join(''); }, () => {}), 250);
+    });
+  }
+  // GEDCOM roh bearbeiten, nur wenn die Seite es erlaubt (roh: Verwalter, und webtrees gibt ihm den GEDCOM-Text).
+  // Der Text des Ereignisses kommt aus GET Gedcom: webtrees bildet die Kennung eines Ereignisses als MD5 seines Textes
+  // (GedcomRecord::parseFacts), daran wird der Abschnitt wiedergefunden. Geschrieben wird mit POST Fact {factId, gedcom}.
+  if (!el('rbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb roh" id="rbearb" aria-labelledby="r-titel"><form method="dialog" id="r-form">
+    <h2 id="r-titel"></h2>
+    <label>${t('GEDCOM-Text')}<textarea id="r-text" spellcheck="false" autocomplete="off" wrap="off"></textarea><small class="leise">${t('Die erste Zeile beginnt mit 1, Unterzeilen mit 2 bis 9. Verknüpfungen zu Familien und Bildern lassen sich hier nicht ändern.')}</small></label>
+    <p class="b-fehler" id="r-fehler" role="alert"></p>
+    <div class="b-knoepfe"><button type="button" id="r-ab">${t('Abbrechen')}</button><button type="submit" id="r-ok">${t('Speichern')}</button></div>
+  </form></dialog>`);
+  const rd = el('rbearb'), rt = el('r-text'), rf = el('r-fehler'), rok = el('r-ok');
+  const rohAuf = async () => {
+    const f = dlg.fakt, z = dlg.ziel; rd._fakt = f; rd._ziel = z; rd._alt = null;
+    el('r-titel').textContent = t('{0}: GEDCOM-Rohdaten', f.typeLabel || f.label); rf.textContent = ''; rt.value = ''; rt.disabled = rok.disabled = true;
+    dlg.close(); rd.showModal();
+    try {
+      const a = await api('Gedcom/' + encodeURIComponent(BAUM), {xref: z.xref});
+      if (!a || a.ok === false) throw new Error(t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'));
+      const block = String(a.gedcom || '').replace(/\r/g, '').split(/\n(?=1)/).slice(1).find(x => md5(x) === f.id);
+      if (block === undefined) throw new Error(t('Der GEDCOM-Text dieses Ereignisses ließ sich nicht finden.'));
+      rd._alt = block; rt.value = block; rt.rows = Math.min(18, Math.max(5, block.split('\n').length + 1)); rt.disabled = rok.disabled = false; rt.focus();
+    } catch (e) { rf.textContent = e.message; }
+  };
+  if (!rd.dataset.bereit) {
+    rd.dataset.bereit = '1';
+    el('b-roh').addEventListener('click', rohAuf);
+    el('r-ab').addEventListener('click', () => rd.close());
+    el('r-form').addEventListener('submit', e => {
+      e.preventDefault(); rf.textContent = '';
+      const neu = rt.value.replace(/\r/g, '').replace(/\s+$/, '');
+      if (rd._alt === null) return;
+      if (neu === rd._alt) { rd.close(); return; }
+      if (!neu.trim()) { rf.textContent = t('Bitte etwas eintragen.'); return; }
+      rok.disabled = true;
+      const ende = a => { if (!a || a.ok === false) { rf.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); rok.disabled = false; return; }
+        try { sessionStorage.setItem('f4w-meldung', a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', t('Gespeichert.')) : t('Gespeichert.')); } catch (e2) { /* dann ohne Meldung */ }
+        location.reload(); };
+      sende('Fact/' + encodeURIComponent(BAUM), {xref: rd._ziel.xref}, {factId: rd._fakt.id, gedcom: neu}).then(ende, err => ende({ok: false, error: err.message}));
     });
   }
   // Quellenangabe an einem Ereignis (Citation): Quelle aus der Liste des Baums, Fundstelle, Qualität, Text. Ein Titel,
