@@ -89,6 +89,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -145,7 +146,10 @@ const zeile = a => `<li data-such="${h(schlicht([a.name, a.address].join(' ')))}
         <p class="satz">${archive.length ? t(archive.length === 1 ? 'Ein Archiv, mit der Zahl der Quellen, die dort liegen.' : '{0} Archive, mit der Zahl der Quellen, die dort liegen.', new Intl.NumberFormat(LOKAL).format(archive.length)) : t('Es sind keine Archive freigegeben.')}</p>
         ${archive.length > 10 ? `<input id="filter" type="search" placeholder="${t('Name oder Ort eingeben')}" aria-label="${t('Liste filtern')}" autocomplete="off">` : ''}
         ${zu('quellen') !== '#gesperrt' || einsender ? `<p class="weiter">${zu('quellen') !== '#gesperrt' ? `<a href="${zu('quellen')}">${t('Alle Quellen →')}</a>` : ''}${einsender ? `<a href="${zu('einsender')}">${t('Einsender →')}</a>` : ''}</p>` : ''}</section>
-      <div class="inhalt"><p class="treffer" id="treffer" hidden></p><ul class="aliste" id="liste">${archive.map(zeile).join('')}</ul></div>`;
+      <div class="inhalt"><p class="b-meldung" id="b-meldung" hidden></p>${baum.canEdit && SEITE ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzneu">${t('+ Archiv anlegen')}</button></p>` : ''}<p class="treffer" id="treffer" hidden></p><ul class="aliste" id="liste">${archive.map(zeile).join('')}</ul></div>`;
+    const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API}), neu = document.getElementById('satzneu');
+    if (neu) neu.addEventListener('click', () => form.oeffne({titel: t('Archiv anlegen'), felder: [{id: 'name', label: t('Name'), pflicht: true}, {id: 'address', label: t('Anschrift'), art: 'area'}, {id: 'phone', label: t('Telefon')}, {id: 'email', label: t('E-Mail')}, {id: 'www', label: t('Internetadresse')}],
+      speichern: w => ({aktion: 'Repository', rumpf: Object.fromEntries(Object.entries(w).filter(([, v]) => v))}), nach: a => a.pending ? null : zu('archiv', {xref: a.xref})}));
     const feld = document.getElementById('filter'), treffer = document.getElementById('treffer');
     const filtern = () => {
       const worte = schlicht(feld.value).split(/\s+/).filter(Boolean);

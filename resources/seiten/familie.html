@@ -179,7 +179,7 @@ function gatte(p, rolle) {
 }
 
 let CSRF = '';            // Sicherheits-Token von webtrees für das Schreiben (aus Info)
-let HOCHLADEN = false, MAXUP = 0, STUFE = 0;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
+let HOCHLADEN = false, MAXUP = 0, STUFE = 0, ANGEMELDET = false;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
 let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 function zeige(f, baum) {
   document.getElementById('marke').textContent = baum.title;
@@ -195,7 +195,9 @@ function zeige(f, baum) {
     kinder.length ? (kinder.length === 1 ? t('Ein Kind.') : t('{0} Kinder.', kinder.length)) : ''].filter(Boolean).join(' ');
   const belege = (f.facts || []).filter(x => x.tag === 'SOUR').flatMap(x => x.sources || []);
   const bilder = (f.media || []).filter(m => m.isImage), dateien = (f.media || []).filter(m => !m.isImage);
-  const aufgaben = (f.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
+  const AUFGABE_NEU = f.canEdit && STUFE >= 30;
+  const aufgabeKnopf = a => AUFGABE_NEU && a.factId && !a.pending ? ` <button type="button" class="stift" data-aufgabe="1" data-xref="${h(f.xref)}" data-fact="${h(a.factId)}" data-text="${h(a.text || '')}" data-datum="${h(a.date && a.date.gedcom || '')}" data-notiz="${h(a.note || '')}" title="${t('Forschungsaufgabe bearbeiten')}" aria-label="${t('Forschungsaufgabe bearbeiten')}">✎</button>` : '';
+  const aufgaben = (f.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${aufgabeKnopf(a)}${a.pending ? ` <span class="wo">${t('wartet auf Prüfung')}</span>` : ''}${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
     ${[a.description, a.note, a.solution ? t('Ergebnis: {0}', a.solution) : '', a.repository && a.repository.name ? t('Archiv: {0}', a.repository.name) : ''].filter(Boolean).map(x => `<p>${h(x)}</p>`).join('')}</li>`).join('');
   // Jahr, in dem ein Datum beginnt: year der API ist bei Zeiträumen die Mitte, sortiert wird nach dem Beginn (wie person.html).
   const jahrVon = d => { if (!d) return null; const m = /(\d{4})/.exec(d.gedcom || ''); return m ? +m[1] : (d.year || null); };
@@ -221,9 +223,14 @@ function zeige(f, baum) {
       ${bilder.length || dateien.length || f.canEdit ? `<h2 class="abschn">${t('Bilder')}</h2><div class="bilder">${bilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dateien.length ? `<p class="fund">${t('Weitere Dateien:')} ${dateien.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}${f.canEdit ? `<ul class="loesen bildverw">${(f.media || []).map(m => `<li><span><a href="${zu('bild', {xref: m.xref})}">${h(m.title || m.xref)}</a>${m.primary && false ? `<small>${t('Hauptbild')}</small>` : ''}</span><span class="bk">${false && m.isImage && !m.primary ? `<button type="button" class="ruhig" data-bildhaupt="${h(m.xref)}">${t('als Hauptbild')}</button>` : ''}<button type="button" data-bildlos="${h(m.xref)}">${t('lösen')}</button></span></li>`).join('')}</ul>${HOCHLADEN || (f.media || []).length > 1 ? `<p class="angzeile">${HOCHLADEN ? `<button type="button" class="neuknopf" data-bildneu="1">${t('+ Bild hinzufügen')}</button>` : ''}${ordnen('media', (f.media || []).map(m => ({id: m.xref, label: m.title || m.xref})), t('Reihenfolge der Bilder'))}</p>` : ''}` : ''}` : ''}
       ${kinder.length ? `<h2 class="abschn">${t('Kinder')}</h2><ol class="kinder">${offen.map((k, i) => `<li><a class="${k.sex === 'M' ? 'm' : k.sex === 'F' ? 'f' : ''}" href="${seite(k.xref)}"><span class="nr">${i + 1}</span><div><b>${h(glatt(k.name) || t('Name unbekannt'))}</b><span>${h([glatt(k.lifespan), ortKurz(k.birth && k.birth.place)].filter(Boolean).join(' · '))}</span></div></a></li>`).join('')}</ol>
         ${nichtOffen ? `<p class="verborgen">${nichtOffen === 1 ? t('Ein weiteres Kind ist nicht öffentlich.') : t('{0} weitere Kinder sind nicht öffentlich.', nichtOffen)}</p>` : ''}` : ''}
-      ${aufgaben ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}
+      ${aufgaben || AUFGABE_NEU ? `<h2 class="abschn">${t('Forschungsaufgaben')}</h2>${aufgaben ? `<ul class="mehr">${aufgaben}</ul>` : ''}${AUFGABE_NEU ? `<p class="angzeile"><button type="button" class="neuknopf" data-aufgabe="1" data-xref="${h(f.xref)}">${t('+ Forschungsaufgabe')}</button></p>` : ''}` : ''}
       ${f.canEdit ? verkn : ''}
+      ${ANGEMELDET && STUFE >= 50 || f.canEdit ? `<p class="datensatzknoepfe satzende">${ANGEMELDET && STUFE >= 50 ? `<button type="button" class="neuknopf" id="mappepille" aria-pressed="false"></button>` : ''}${f.canEdit ? `<button type="button" class="neuknopf weg" id="satzweg">${t('Familie löschen')}</button>` : ''}</p>` : ''}
     </div>`;
+  if (document.getElementById('satzweg')) f4wFormular({api, h, t, baum: BAUM, csrf: CSRF, apiOhne: API}).loesche(document.getElementById('satzweg'), f.xref, zu('familien'));
+  const mp = document.getElementById('mappepille');
+  if (mp) { const m = f4wMappe(BAUM), setze = () => { const an = m.hat(f.xref); mp.setAttribute('aria-pressed', an ? 'true' : 'false'); mp.textContent = (an ? '★ ' : '☆ ') + t(an ? 'In der Sammelmappe' : 'Familie in die Sammelmappe'); };
+    setze(); mp.addEventListener('click', () => { if (m.hat(f.xref)) m.weg(f.xref); else { m.dazu({xref: f.xref, typ: 'FAM', name: titel}); for (const x of [a, b, ...offen]) if (x && !x.private && x.xref) m.dazu({xref: x.xref, typ: 'INDI', name: glatt(x.name)}); } setze(); }); }
   if (f.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: f.xref, typ: 'FAM', fakten: f.facts || [], csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE});
 }
 
@@ -235,7 +242,7 @@ function zeige(f, baum) {
     const f = await api('Family/' + encodeURIComponent(BAUM), {xref: q.get('xref') || ''});
     if (f.ok === false && f.error === 'private') { document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Familie ist nicht öffentlich.')}</p>`; return; }
     if (f.ok === false) throw new Error(f.error);
-    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!baum.canUpload; MAXUP = info.maxUpload || 0; STUFE = info.api || 0;
+    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!baum.canUpload; MAXUP = info.maxUpload || 0; STUFE = info.api || 0; ANGEMELDET = !!(info.user && info.user.loggedIn);
     // Family nennt canEdit ab api4webtrees Stufe 62; davor wird das Bearbeiten ab der Rolle Bearbeiter angeboten,
     // und eine gesperrte Familie lehnt der Server beim Speichern ab (not-editable).
     f.canEdit = f.canEdit ?? ['editor', 'moderator', 'manager', 'admin'].includes(baum.role);

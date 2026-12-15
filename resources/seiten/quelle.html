@@ -101,6 +101,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -161,6 +162,8 @@ const verborgen = n => n ? `<p class="verborgen">${n === 1 ? t('Eine weitere Per
         <p class="satz">${[d.author, zahl ? t(zahl === 1 ? 'Belegt einen Eintrag des Stammbaums.' : 'Belegt {0} Einträge des Stammbaums.', zahl) : ''].filter(Boolean).map((s, i) => i ? s : h(s)).join(' · ')}</p></section>
       <div class="inhalt">
         ${F4W && F4W.seiten.quellen === null ? '' : `<p class="zurueck"><a href="${zu('quellen')}">← ${t('Alle Quellen')}</a></p>`}
+        <p class="b-meldung" id="b-meldung" hidden></p>
+        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Quelle bearbeiten')}</button><button type="button" class="neuknopf weg" id="satzweg">${t('Quelle löschen')}</button></p>` : ''}
         ${angaben.length ? `<section class="block"><h2 class="abschn">${t('Angaben zur Quelle')}</h2><dl class="angaben">${angaben.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>` : ''}
         ${d.text ? `<section class="block"><h2 class="abschn">${t('Wortlaut')}</h2><blockquote class="wortlaut">${absatz(d.text)}</blockquote></section>` : ''}
         ${notizen.length ? `<section class="block"><h2 class="abschn">${t('Notizen')}</h2>${notizen.map(n => `<p class="notiz">${absatz(n)}</p>`).join('')}</section>` : ''}
@@ -170,6 +173,21 @@ const verborgen = n => n ? `<p class="verborgen">${n === 1 ? t('Eine weitere Per
         ${(d.families || []).length ? `<section class="block"><h2 class="abschn">${t('Familien, die diese Quelle belegt')}</h2><ul class="leute">${d.families.map(familie).join('')}</ul>
           ${d.moreFamilies ? `<p class="verborgen">${t('Es gibt weitere Familien; gezeigt werden die ersten {0}.', d.families.length)}</p>` : ''}</section>` : ''}
       </div>`;
+    // Bearbeiter: Angaben der Quelle ändern (api4webtrees Source) und die Quelle löschen. Gesendet wird nur, was sich ändert.
+    const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API});
+    if (d.canEdit) {
+      const erstes = (d.repositories || [])[0] || {}, alt = {title: d.title || '', author: d.author || '', publication: d.publication || '', abbreviation: d.abbreviation || '', text: d.text || '', repository: erstes.xref || '', callNumber: erstes.callNumber || d.callNumber || ''};
+      document.getElementById('satzstift').addEventListener('click', async () => {
+        const liste = await api('Repositories/' + encodeURIComponent(BAUM)).then(a => (a.repositories || []).slice().sort((x, y) => x.name.localeCompare(y.name, LOKAL)), () => []);
+        form.oeffne({titel: t('Quelle bearbeiten'), felder: [
+          {id: 'title', label: t('Titel'), wert: alt.title, pflicht: true}, {id: 'author', label: t('Verfasser'), wert: alt.author},
+          {id: 'publication', label: t('Veröffentlichung'), art: 'area', wert: alt.publication}, {id: 'abbreviation', label: t('Abkürzung'), wert: alt.abbreviation},
+          {id: 'repository', label: t('Archiv'), art: 'select', wert: alt.repository, optionen: [['', t('(keines)')], ...liste.map(r => [r.xref, r.name])]},
+          {id: 'callNumber', label: t('Signatur'), wert: alt.callNumber}, {id: 'text', label: t('Wortlaut'), art: 'area', zeilen: 6, wert: alt.text}],
+          speichern: w => { const rumpf = {}; for (const k in alt) if (w[k] !== alt[k]) rumpf[k] = w[k]; return Object.keys(rumpf).length ? {aktion: 'Source', p: {xref: d.xref}, rumpf} : null; }});
+      });
+      form.loesche(document.getElementById('satzweg'), d.xref, zu('quellen'));
+    }
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Diese Quelle kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

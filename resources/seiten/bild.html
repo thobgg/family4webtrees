@@ -103,6 +103,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -167,6 +168,8 @@ const person = (p, i) => `<li><a class="${klasse(p.sex)}" data-feld="${i}" href=
         <p class="satz">${leute.length ? leute.slice(0, 3).map(p => h(p.name)).join(', ') + (leute.length > 3 ? ' …' : '') : h(((d.sources || [])[0] || {}).title || ((d.families || [])[0] || {}).name || '')}</p></section>
       <div class="inhalt">
         ${F4W && F4W.seiten.bilder === null ? '' : `<p class="zurueck"><a href="${zu('bilder')}">← ${t('Alle Bilder')}</a></p>`}
+        <p class="b-meldung" id="b-meldung" hidden></p>
+        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Titel und Art ändern')}</button><button type="button" class="neuknopf weg" id="satzweg">${t('Bild löschen')}</button></p>` : ''}
         <div class="bildseite"><div class="dateien">${dateien.map(datei).join('')}</div>
           <div>${leute.length || gesperrt ? `<section class="block"><h2 class="abschn">${t(erste.isImage && erste.type === 'photo' ? 'Auf dem Bild' : 'Personen')}</h2><ul class="leute eng">${leute.map(person).join('')}</ul>
             ${gesperrt ? `<p class="verborgen">${gesperrt === 1 ? t('Eine weitere Person ist aus Gründen des Datenschutzes nicht öffentlich.') : t('{0} weitere Personen sind aus Gründen des Datenschutzes nicht öffentlich.', gesperrt)}</p>` : ''}</section>` : ''}
@@ -174,6 +177,15 @@ const person = (p, i) => `<li><a class="${klasse(p.sex)}" data-feld="${i}" href=
             ${(d.sources || []).length ? `<section class="block"><h2 class="abschn">${t('Quellen')}</h2><ul class="leute eng">${d.sources.map(s => `<li><a href="${zu('quelle', {xref: s.xref})}"><span><b>${h(s.title || s.xref)}</b></span></a></li>`).join('')}</ul></section>` : ''}</div>
         </div>
       </div>`;
+    // Bearbeiter: Titel und Art der ersten Datei ändern (api4webtrees MediaObject), Medienobjekt löschen.
+    const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API});
+    if (d.canEdit) {
+      const alt = {title: erste.title || d.title || '', type: erste.type || ''};
+      document.getElementById('satzstift').addEventListener('click', () => form.oeffne({titel: t('Titel und Art ändern'), felder: [
+        {id: 'title', label: t('Titel'), wert: alt.title}, {id: 'type', label: t('Art'), art: 'select', wert: alt.type, optionen: [['', t('(keine Angabe)')], ...['photo', 'document', 'certificate', 'book', 'newspaper', 'card', 'map', 'tombstone', 'audio', 'video', 'electronic', 'film', 'fiche', 'magazine', 'manuscript', 'painting', 'other'].map(k => [k, t(ART[k] || k)])]}],
+        speichern: w => { const rumpf = {}; for (const k in alt) if (w[k] !== alt[k]) rumpf[k] = w[k]; return Object.keys(rumpf).length ? {aktion: 'MediaObject', p: {xref: d.xref}, rumpf} : null; }}));
+      form.loesche(document.getElementById('satzweg'), d.xref, zu('bilder'));
+    }
     // Wo ein Ausschnitt gepflegt ist, zeigt ein Rahmen auf dem Bild, wer wo zu sehen ist - beim Überfahren des Namens.
     const gross = document.getElementById('gross');
     if (gross && leute.some(p => p.crop)) {

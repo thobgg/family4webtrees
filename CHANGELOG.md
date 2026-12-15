@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.0 – 2026-12-15
+Whole records, and more for members.
+- Sources: add a source on the list of sources; on the page of a source change title, author, publication,
+  abbreviation, repository, call number and text, or delete the source.
+- Repositories: add one on the list; on its page change name, address, phone, e-mail and web address, or delete it.
+- Media objects: change title and type on the page of a picture, or delete the media object.
+- Individuals and families: add an individual without relatives on the list of individuals; delete an individual or a
+  family at the bottom of its page. Deleting asks twice and removes the links to the record, as webtrees does.
+- Research tasks also at families.
+- For members, on the page of an individual: make it the own start person; add it to the clippings cart. Managers can
+  also add it to the favourites of the tree and remove one there on “My page”.
+- Clippings cart on “My page”: the individuals and families collected, downloaded as a GEDCOM file or, with media
+  files, as GEDZIP, with the privacy level chosen. The families that link the individuals and their sources, notes and
+  media objects are added, as in webtrees. The cart is kept in the browser.
+- The buttons for members in the header of an individual were hard to read on the dark background.
+- Known limits: the notes of a source or repository are changed in webtrees; the cart has no “add ancestors” or “add
+  descendants”; a media object for a file that already lies in the media folder is created in webtrees.
+
 ## 0.9.0 – 2026-12-15
 Tools and a page of one's own.
 - “My page” for signed-in members, reached through the name in the header: the inbox of webtrees (read, write to

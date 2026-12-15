@@ -92,6 +92,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);
@@ -148,12 +149,23 @@ const zeile = s => `<li><span><a href="${zu('quelle', {xref: s.xref})}">${h(s.ti
         ${d.address ? `<p class="anschrift">${h(d.address)}</p>` : ''}
         ${erreichbar.length ? `<p class="erreichbar">${erreichbar.map(e => `<span>${e}</span>`).join('')}</p>` : ''}
         ${F4W && F4W.seiten.archive === null ? '' : `<p class="weiter"><a href="${zu('archive')}">${t('Alle Archive →')}</a></p>`}</section>
-      <div class="inhalt">
+      <div class="inhalt"><p class="b-meldung" id="b-meldung" hidden></p>
+        ${d.canEdit ? `<p class="datensatzknoepfe"><button type="button" class="neuknopf" id="satzstift">${t('Archiv bearbeiten')}</button><button type="button" class="neuknopf weg" id="satzweg">${t('Archiv löschen')}</button></p>` : ''}
         ${(d.notes || []).map(n => `<p class="notiz">${h(typeof n === 'string' ? n : (n && n.text) || '').replace(/\n/g, '<br>')}</p>`).join('')}
         <h2 class="abschn">${quellen.length ? t(quellen.length === 1 ? 'Eine Quelle in diesem Archiv' : '{0} Quellen in diesem Archiv', zahl) : t('Quellen')}</h2>
         ${quellen.length ? `<ul class="qliste">${quellen.map(zeile).join('')}</ul>` : `<p class="verborgen">${t('Zu diesem Archiv sind keine Quellen freigegeben.')}</p>`}
         ${d.moreSources ? `<p class="verborgen">${t('Weitere {0} Quellen sind hier nicht aufgeführt.', d.moreSources)}</p>` : ''}
       </div>`;
+    // Bearbeiter: Name, Anschrift und Erreichbarkeit ändern (api4webtrees Repository), Archiv löschen.
+    const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API});
+    if (d.canEdit) {
+      const alt = {name: d.name || '', address: d.address || '', phone: d.phone || '', email: d.email || '', www: d.www || ''};
+      document.getElementById('satzstift').addEventListener('click', () => form.oeffne({titel: t('Archiv bearbeiten'), felder: [
+        {id: 'name', label: t('Name'), wert: alt.name, pflicht: true}, {id: 'address', label: t('Anschrift'), art: 'area', wert: alt.address},
+        {id: 'phone', label: t('Telefon'), wert: alt.phone}, {id: 'email', label: t('E-Mail'), wert: alt.email}, {id: 'www', label: t('Internetadresse'), wert: alt.www}],
+        speichern: w => { const rumpf = {}; for (const k in alt) if (w[k] !== alt[k]) rumpf[k] = w[k]; return Object.keys(rumpf).length ? {aktion: 'Repository', p: {xref: d.xref}, rumpf} : null; }}));
+      form.loesche(document.getElementById('satzweg'), d.xref, zu('archive'));
+    }
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Das Archiv kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

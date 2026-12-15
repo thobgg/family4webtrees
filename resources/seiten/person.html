@@ -176,6 +176,10 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 .stil-c .hinweis{grid-column:1/-1;max-width:none;border-radius:8px}
 .held .weiter{margin:1rem 0 0;font-weight:600;display:flex;gap:1.6rem;flex-wrap:wrap}
 .stil-b .held .weiter a{color:#F0B9A8}
+.stil-b .held .favstern{color:#E8ECEF;border-color:#8A97A2;background:rgba(0,0,0,.25)}
+.stil-b .held .favstern:hover,.stil-b .held .favstern:focus-visible{color:#fff;border-color:#fff}
+.stil-b .held .favstern[aria-pressed=true]{color:#F5D27A;border-color:#F5D27A}
+main .datensatzknoepfe.satzende{max-width:1222px;margin:2rem auto 0;padding:0 1.25rem}
 .zur{font-family:var(--serif);font-size:1.2rem;line-height:1.55;margin:0 0 .8rem;max-width:40rem}
 .verborgen{color:var(--text2);font-size:.9rem;margin:1rem 0 0}
 .lauf li.undatiert .punkt{border-style:dashed}
@@ -223,7 +227,8 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 /* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
 .stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
 .gnotiz{font-family:var(--sans);font-size:.92rem;white-space:nowrap}
-.favstern{font:inherit;font-size:.85rem;vertical-align:middle;margin-left:.6rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.1rem .75rem;color:var(--text2);cursor:pointer}
+.pillen{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
+.favstern{font:inherit;font-size:.85rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.1rem .75rem;color:var(--text2);cursor:pointer}
 .favstern:hover,.favstern:focus-visible{border-color:#B8860B;color:#8A6408}
 .favstern[aria-pressed=true]{color:#8A6408;border-color:#B8860B}
 </style>
@@ -352,7 +357,7 @@ function glaetten(x) {
 }
 
 let CSRF = '';           // Sicherheits-Token von webtrees für das Schreiben (aus Info)
-let HOCHLADEN = false, MAXUP = 0, STUFE = 0, ANGEMELDET = false;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
+let HOCHLADEN = false, MAXUP = 0, STUFE = 0, ANGEMELDET = false, BAUMINFO = {};   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
 let BERICHTE = false;     // Berichte von webtrees: ab api4webtrees Stufe 61 und nur, wenn dem Benutzer welche freigegeben sind
 let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 // Text einer Geschichte: Der Verwalter schreibt sie in webtrees als HTML. Hier kommt nur der Text auf die Seite, in Absätzen;
@@ -510,7 +515,8 @@ function zeige(d, baumTitel) {
   document.getElementById('inhalt').innerHTML = `
     <section class="held">${kopfOrt ? '<div id="kopfkarte" aria-hidden="true"></div>' : ''}${bild}<div>
       <h1>${h(p.name)}${d.canEdit ? ` <button type="button" class="stift" id="namestift" title="${t('Name und Geschlecht bearbeiten')}" aria-label="${t('Name und Geschlecht bearbeiten')}">✎</button>` : ''}</h1>
-      <p class="spanne">${h(p.lifespan || '')}${ANGEMELDET ? ` <button type="button" class="favstern" id="favstern" aria-pressed="false" hidden>☆ ${t('Favorit')}</button>` : ''}</p>
+      <p class="spanne">${h(p.lifespan || '')}</p>
+      ${ANGEMELDET ? `<p class="pillen"><button type="button" class="favstern" id="favstern" aria-pressed="false" hidden></button>${BAUMINFO.role === 'manager' && STUFE >= 30 ? `<button type="button" class="favstern" id="baumstern" aria-pressed="false" hidden></button>` : ''}${STUFE >= 24 ? `<button type="button" class="favstern" id="startpille" aria-pressed="false"></button>` : ''}${STUFE >= 50 ? `<button type="button" class="favstern" id="mappepille" aria-pressed="false"></button>` : ''}</p>` : ''}
       ${nameZeilen.length ? `<p class="namen">${nameZeilen.join(' · ')}${namenOrdnen}</p>` : ''}
       ${teile.length ? `<p class="satz">${teile.join(', ')}.</p>` : ''}
       ${marken ? `<ul class="marken">${marken}</ul>` : ''}
@@ -532,6 +538,7 @@ function zeige(d, baumTitel) {
         <section class="karte s-familie"><h2>${t('Familie')}</h2>${VAR >= 1 ? ftafel : block(t('Eltern'), eltern) + block(t('Geschwister'), geschw) + block(t('Verheiratet mit'), partner) + block(t('Kinder'), kinder)}${stief ? `<div class="geschw"><h3>${t('Stief- und Halbverwandte')}</h3><div class="leute">${stief}</div></div>` : ''}${verborgen ? `<p class="verborgen">${verborgen === 1 ? t('Eine weitere Person ist aus Gründen des Datenschutzes nicht öffentlich.') : t('{0} weitere Personen sind aus Gründen des Datenschutzes nicht öffentlich.', verborgen)}</p>` : ''}${d.canEdit ? `<p class="angzeile"><button type="button" class="neuknopf" data-ang="" data-zu="${h(p.xref)}" data-familien="${h(JSON.stringify(d.spouseFamilies.map(f => ({xref: f.xref, label: f.spouse && !f.spouse.private ? t('mit {0}', f.spouse.name) : t('ohne bekannten Partner')}))))}">${t('+ Angehörigen hinzufügen')}</button>${ordnen('families', d.spouseFamilies.map(f => ({id: f.xref, label: f.spouse && !f.spouse.private ? t('mit {0}', f.spouse.name) : t('ohne bekannten Partner')})), t('Reihenfolge der Ehen'))}</p>` : ''}</section>
       </div>
     </div>
+    ${d.canEdit && STUFE >= 4 ? `<p class="datensatzknoepfe satzende"><button type="button" class="neuknopf weg" id="satzweg">${t('Person löschen')}</button></p>` : ''}
     ${F4W && !F4W.kontakt ? '' : `<p class="hinweis"><b>${t('Fragen, Ergänzungen und Korrekturen')}</b> ${t('zu {0}:', h(p.name))} <a href="${F4W ? h(F4W.kontakt) : '#'}" rel="nofollow"${F4W ? '' : ` title="${t('In der Probe ohne Funktion')}"`}>${t('Hinweis an die Familie schicken')}</a></p>`}`;
 
   if (STIL === 'c') {   // Entwurf C: links Kopf und Familie, rechts Karte, Lebenslauf, Bilder
@@ -558,20 +565,24 @@ function zeige(d, baumTitel) {
     setze(aus);
     zk.addEventListener('click', () => { aus = !aus; setze(aus); try { localStorage.setItem('f4w-zeit', aus ? 'aus' : 'an'); } catch (e) { /* dann eben nur für diese Seite */ } });
   }
-  // Favorit (api4webtrees Bookmarks): der Stern erscheint, sobald bekannt ist, ob die Person schon dabei ist.
-  const stern = document.getElementById('favstern');
-  if (stern) {
-    const setze = an => { stern.setAttribute('aria-pressed', an ? 'true' : 'false'); stern.textContent = (an ? '★ ' : '☆ ') + t(an ? 'Favorit' : 'Als Favorit merken'); stern.title = t(an ? 'Aus den Favoriten entfernen' : 'Zu „Meine Seite“ hinzufügen'); stern.hidden = false; };
-    api('Bookmarks/' + encodeURIComponent(BAUM)).then(a => { if (a && a.ok !== false) setze((a.data || []).some(x => x.xref === XREF)); }, () => {});
-    stern.addEventListener('click', async () => {
-      const an = stern.getAttribute('aria-pressed') !== 'true'; stern.disabled = true;
-      try {
-        const r = await fetch(F4W ? F4W.api('Bookmarks/' + encodeURIComponent(BAUM), {}) : API + 'Bookmarks/' + encodeURIComponent(BAUM), {method: 'POST', headers: {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify({xref: XREF, add: an})});
-        const a = await f4wJson(r); if (a && a.ok !== false) setze((a.data || []).some(x => x.xref === XREF));
-      } catch (e) { /* bleibt wie es war */ }
-      stern.disabled = false;
-    });
+  // Für Angemeldete: Favorit (eigener und, für Verwalter, der des Stammbaums – api4webtrees Bookmarks), Startperson
+  // (StartPerson) und Sammelmappe (im Browser gemerkt, Meine Seite lädt sie als GEDCOM herunter).
+  const schreibe = async (aktion, rumpf) => f4wJson(await fetch(F4W ? F4W.api(aktion + '/' + encodeURIComponent(BAUM), {}) : API + aktion + '/' + encodeURIComponent(BAUM), {method: 'POST', headers: {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify(rumpf)}));
+  const pille = (id, texte, hole, tue) => {
+    const k = document.getElementById(id); if (!k) return;
+    const setze = an => { k.setAttribute('aria-pressed', an ? 'true' : 'false'); k.textContent = (an ? '★ ' : '☆ ') + t(texte[an ? 1 : 0]); k.title = t(texte[an ? 3 : 2]); k.hidden = false; };
+    Promise.resolve(hole()).then(an => { if (an !== null) setze(an); }, () => {});
+    k.addEventListener('click', async () => { const an = k.getAttribute('aria-pressed') !== 'true'; k.disabled = true; try { const neu = await tue(an); if (neu !== null) setze(neu); } catch (e) { /* bleibt wie es war */ } k.disabled = false; });
+  };
+  if (ANGEMELDET) {
+    const fav = api('Bookmarks/' + encodeURIComponent(BAUM)).catch(() => null);
+    const drin = (a, feld) => a && a.ok !== false ? (a[feld] || []).some(x => x.xref === XREF) : null;
+    pille('favstern', ['Als Favorit merken', 'Favorit', 'Zu „Meine Seite“ hinzufügen', 'Aus den Favoriten entfernen'], async () => drin(await fav, 'data'), async an => drin(await schreibe('Bookmarks', {xref: XREF, add: an}), 'data'));
+    pille('baumstern', ['Als Favorit des Stammbaums', 'Favorit des Stammbaums', 'Für alle als Favorit des Stammbaums zeigen', 'Aus den Favoriten des Stammbaums entfernen'], async () => drin(await fav, 'treeFavorites'), async an => drin(await schreibe('Bookmarks', {xref: XREF, add: an, forTree: true}), 'treeFavorites'));
+    pille('startpille', ['Als meine Startperson', 'Meine Startperson', 'Tafeln und Start beginnen für mich mit dieser Person', 'Nicht mehr meine Startperson'], () => BAUMINFO.defaultXref === XREF, async an => { const a = await schreibe('StartPerson', {xref: an ? XREF : ''}); return a && a.ok !== false ? a.defaultXref === XREF : null; });
+    pille('mappepille', ['In die Sammelmappe', 'In der Sammelmappe', 'Für einen GEDCOM-Auszug vormerken (Meine Seite)', 'Aus der Sammelmappe nehmen'], () => f4wMappe(BAUM).hat(XREF), an => { const m = f4wMappe(BAUM); if (an) m.dazu({xref: XREF, typ: 'INDI', name: p.name}); else m.weg(XREF); return m.hat(XREF); });
   }
+  if (document.getElementById('satzweg')) f4wFormular({api, h, t, baum: BAUM, csrf: CSRF, apiOhne: API}).loesche(document.getElementById('satzweg'), XREF, zu('register'));
   if (d.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: XREF, typ: 'INDI', fakten: d.facts, csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE, weitere: d.spouseFamilies.map(f => ({xref: f.xref, typ: 'FAM', fakten: f.facts || []})),
     nachname: ((d.facts.find(f => f.tag === 'NAME') || {}).nameParts || {}).surname || '', sexSelbst: p.sex || ''});
   if (ortListe.length && window.L) {
@@ -593,7 +604,7 @@ Promise.all([api('Info'), api('Individual/' + encodeURIComponent(BAUM), {xref: X
   .then(([info, d]) => {
     if (!d || d.ok === false || !d.person) throw new Error(d && d.error || t('keine Daten'));
     const baum = (info.trees || []).find(t => t.name === BAUM);
-    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!(baum && baum.canUpload); MAXUP = info.maxUpload || 0; STUFE = info.api || 0; ANGEMELDET = !!(info.user && info.user.loggedIn);
+    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!(baum && baum.canUpload); MAXUP = info.maxUpload || 0; STUFE = info.api || 0; ANGEMELDET = !!(info.user && info.user.loggedIn); BAUMINFO = baum || {};
     zeige(d, baum ? baum.title : BAUM);
   })
   .catch(e => { document.getElementById('inhalt').innerHTML = `<p class="melde">${e.message === 'private' ? t('Diese Person ist nicht öffentlich.') : t('Diese Person kann nicht angezeigt werden ({0}).', h(e.message))}</p>`; });

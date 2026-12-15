@@ -8,6 +8,14 @@ const STIL = `.stift{font:inherit;font-size:.95rem;line-height:1;background:none
 .wartet{display:inline-block;margin-left:.5rem;font-size:.8rem;font-weight:500;color:#8A5A00;background:#FFF3D6;border-radius:999px;padding:.05rem .6rem}
 .neuknopf{font:inherit;font-size:.9rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.15rem .8rem;color:var(--text2);cursor:pointer;margin:1rem 0 0}
 .neuknopf:hover{border-color:var(--akzent);color:var(--akzent)}
+.neuknopf.weg{color:#A32020}
+.neuknopf.weg:hover{border-color:#A32020;color:#A32020}
+.datensatzknoepfe{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.4rem}
+.datensatzknoepfe .neuknopf{margin:0}
+.datensatzknoepfe.satzende{margin:2.2rem 0 0}
+.stil-b .auftakt .neuknopf{color:#D5DCE1;border-color:#5A6772}
+.stil-b .auftakt .neuknopf:hover{color:#fff;border-color:#fff}
+.auftakt .b-meldung{max-width:32rem}
 .ereig+p{margin:-1.4rem 0 2.2rem}
 .angzeile{margin:1rem 0 0;display:flex;flex-wrap:wrap;gap:.5rem}
 .loesen{list-style:none;margin:0 0 2.2rem;padding:0}
@@ -766,5 +774,66 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
     }
   }
 
+};
+// Formular für ganze Datensätze (Quelle, Archiv, Bild …) und das Löschen eines Datensatzes (api4webtrees DeleteRecord).
+// f4wFormular({api, h, t, baum, csrf, apiOhne}) liefert {oeffne, loesche, sende, melde}:
+//   oeffne({titel, felder: [{id, label, art: 'text'|'area'|'select', wert, optionen: [[wert, text]], pflicht}],
+//           speichern: werte => ({aktion, p, rumpf}) oder null (nichts geändert), nach: antwort => Adresse oder null})
+//   loesche(knopf, xref, nachAdresse) – der Knopf braucht einen zweiten Klick.
+window.f4wFormular = ({api, h, t, baum, csrf, apiOhne}) => {
+  const F4W = window.F4W || null; let CSRF = csrf;
+  if (!document.getElementById('b-stil')) document.head.insertAdjacentHTML('beforeend', `<style id="b-stil">${STIL}</style>`);
+  const sende = async (aktion, p, rumpf) => {
+    const adresse = F4W ? F4W.api(aktion, p) : apiOhne + aktion + '&' + new URLSearchParams(p);
+    for (let versuch = 0; ; versuch++) {
+      const r = await fetch(adresse, {method: 'POST', headers: {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify(rumpf)});
+      const a = (r.headers.get('Content-Type') || '').includes('application/json') ? await f4wJson(r) : null;
+      if (a && !(a.ok === false && a.error === 'not-found') || versuch >= 1) return a || {ok: false, error: 'HTTP ' + r.status};
+      CSRF = (await api('Info')).csrf;
+    }
+  };
+  const fehlerText = a => t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?');
+  const mb = document.getElementById('b-meldung');
+  try { const m = sessionStorage.getItem('f4w-meldung'); if (m && mb) { mb.textContent = m; mb.hidden = false; sessionStorage.removeItem('f4w-meldung'); } } catch (e) { /* ohne Speicher keine Meldung */ }
+  const melde = (a, text, ziel) => { try { sessionStorage.setItem('f4w-meldung', a && a.pending ? t('{0} Die Änderung wartet auf Prüfung durch einen Moderator.', text) : text); } catch (e) { /* dann ohne Meldung */ }
+    if (ziel) location.href = ziel; else location.reload(); };
+  const el = id => document.getElementById(id);
+  if (!el('fbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="fbearb" aria-labelledby="f-titel"><form method="dialog" id="f-form">
+    <h2 id="f-titel"></h2><div id="f-felder"></div><p class="b-fehler" id="f-fehler" role="alert"></p>
+    <div class="b-knoepfe"><button type="button" id="f-ab">${t('Abbrechen')}</button><button type="submit" id="f-ok">${t('Speichern')}</button></div></form></dialog>`);
+  const fd = el('fbearb'), ff = el('f-fehler'), fok = el('f-ok'); let jetzt = null;
+  if (!fd.dataset.bereit) {
+    fd.dataset.bereit = '1';
+    el('f-ab').addEventListener('click', () => fd.close());
+    el('f-form').addEventListener('submit', e => {
+      e.preventDefault(); ff.textContent = '';
+      const werte = {}; for (const f of fd._felder) werte[f.id] = el('f-' + f.id).value.trim();
+      const fehlt = fd._felder.find(f => f.pflicht && !werte[f.id]);
+      if (fehlt) { ff.textContent = t('Bitte „{0}“ ausfüllen.', fehlt.label); el('f-' + fehlt.id).focus(); return; }
+      const auftrag = fd._o.speichern(werte);
+      if (!auftrag) { fd.close(); return; }
+      fok.disabled = true;
+      sende(auftrag.aktion + '/' + encodeURIComponent(baum), auftrag.p || {}, auftrag.rumpf).then(a => {
+        if (!a || a.ok === false) { ff.textContent = fehlerText(a); fok.disabled = false; return; }
+        melde(a, t('Gespeichert.'), fd._o.nach ? fd._o.nach(a) : null);
+      }, err => { ff.textContent = t('Das hat nicht geklappt ({0}).', err.message); fok.disabled = false; });
+    });
+  }
+  const oeffne = o => {
+    fd._o = o; fd._felder = o.felder; el('f-titel').textContent = o.titel; ff.textContent = ''; fok.disabled = false;
+    el('f-felder').innerHTML = o.felder.map(f => `<label>${h(f.label)}${f.art === 'area' ? `<textarea id="f-${f.id}" rows="${f.zeilen || 3}"></textarea>`
+      : f.art === 'select' ? `<select id="f-${f.id}">${f.optionen.map(([w, x]) => `<option value="${h(w)}">${h(x)}</option>`).join('')}</select>` : `<input id="f-${f.id}" autocomplete="off">`}</label>`).join('');
+    for (const f of o.felder) el('f-' + f.id).value = f.wert || '';
+    fd.showModal(); el('f-' + o.felder[0].id).focus();
+  };
+  const loesche = (knopf, xref, ziel) => knopf.addEventListener('click', () => {
+    if (!knopf.dataset.sicher) { knopf.dataset.sicher = '1'; knopf.dataset.alt = knopf.textContent; knopf.textContent = t('Wirklich löschen? Das entfernt auch alle Verknüpfungen.'); return; }
+    knopf.disabled = true;
+    sende('DeleteRecord/' + encodeURIComponent(baum), {xref}, {}).then(a => {
+      if (!a || a.ok === false) { knopf.disabled = false; knopf.textContent = fehlerText(a); delete knopf.dataset.sicher; return; }
+      melde(a, t('Gelöscht.'), a.pending ? null : ziel);
+    }, err => { knopf.disabled = false; knopf.textContent = t('Das hat nicht geklappt ({0}).', err.message); });
+  });
+  return {oeffne, loesche, sende, melde, fehlerText};
 };
 })();

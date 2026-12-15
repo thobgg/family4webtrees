@@ -113,6 +113,7 @@ main{max-width:none;padding:0 0 3rem}
 <p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
 
 <script src="texte.js"></script>
+<script src="bearbeiten.js"></script>
 <script>
 let ZWEIGE = false;
 'use strict';
@@ -245,6 +246,17 @@ function zeigeGross(namen, gesamt, baum, mitFamilien) {
     if (f) { oeffne(f); f.scrollIntoView({block: 'start'}); } else { feld.value = start; suche(); } }
 }
 
+// Bearbeiter: eine Person ohne Verbindung anlegen (api4webtrees AddIndividual mit relation none); verknüpft wird auf ihrer Seite.
+function personNeu(info, baum) {
+  const kopf = document.querySelector('.auftakt');
+  if (!baum.canEdit || !kopf || !window.f4wFormular) return;
+  kopf.insertAdjacentHTML('beforeend', `<p class="b-meldung" id="b-meldung" hidden></p><p class="datensatzknoepfe" style="margin:1.1rem 0 0"><button type="button" class="neuknopf" id="satzneu">${t('+ Person anlegen')}</button></p>`);
+  const form = f4wFormular({api, h, t, baum: BAUM, csrf: info.csrf || '', apiOhne: API});
+  document.getElementById('satzneu').addEventListener('click', () => form.oeffne({titel: t('Person anlegen'), felder: [{id: 'given', label: t('Vornamen')}, {id: 'surname', label: t('Nachname')},
+    {id: 'sex', label: t('Geschlecht'), art: 'select', wert: 'U', optionen: [['U', t('unbekannt')], ['M', t('männlich')], ['F', t('weiblich')]]}],
+    speichern: w => ({aktion: 'AddIndividual', rumpf: {relation: 'none', given: w.given, surname: w.surname, sex: w.sex}}),
+    nach: a => a.pending || !a.xref ? null : zu('person', {xref: a.xref})}));
+}
 (async () => {
   try {
     // Info und Namensliste gleichzeitig: auf langsamen Servern kostet jede Runde nacheinander Sekunden.
@@ -257,10 +269,10 @@ function zeigeGross(namen, gesamt, baum, mitFamilien) {
     ZWEIGE = !!(info.api >= 61 && F4W && F4W.seiten.zweige);   // Zweige: api4webtrees ab Stufe 61, und nur wenn webtrees die Liste freigibt
     const mitFamilien = info.api >= 56 && F4W && F4W.seiten.familien;   // Familienliste: api4webtrees ab Stufe 56
     const namen = await namenAbruf;
-    if (namen.total > GRENZE) { zeigeGross(namen.surnames || [], namen.total, baum, mitFamilien); return; }
+    if (namen.total > GRENZE) { zeigeGross(namen.surnames || [], namen.total, baum, mitFamilien); personNeu(info, baum); return; }
     const leute = [];
     for (let seite = 1; seite; ) { const d = await api('Individuals/' + encodeURIComponent(BAUM), {page: seite}); leute.push(...(d.data || []).filter(p => !p.private)); seite = d.nextPage; }
-    zeige(leute, baum, mitFamilien);
+    zeige(leute, baum, mitFamilien); personNeu(info, baum);
   } catch (e) {
     document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Das Register kann nicht angezeigt werden ({0}).', h(e.message))}</p>`;
   }

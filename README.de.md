@@ -132,6 +132,10 @@ Forschungsaufgaben, Favoriten – gesetzt mit dem Stern auf der Seite einer Pers
 legen Forschungsaufgaben auf der Seite einer Person an und haken sie ab. Verwalter des Stammbaums können zwei Personen
 zusammenführen, mit Vorschau, und ein Zusammenführen rückgängig machen.
 
+Ganze Datensätze: Bearbeiter legen Quellen und Archive an, ändern und löschen sie, ändern Titel und Art eines Bildes,
+legen eine Person ohne Angehörige an und löschen eine Person oder Familie. Mitglieder setzen ihre Startperson und
+sammeln Personen und Familien in einer Sammelmappe, die „Meine Seite“ als GEDCOM-Datei herunterlädt.
+
 ## Datenschutz
 
 Seiten, Skripte und die Kartenbibliothek liefert das eigene webtrees aus. Kartenkacheln kommen vom Kartenanbieter,

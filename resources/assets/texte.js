@@ -767,8 +767,56 @@
     'Seitdem wurde etwas daran geändert, rückgängig machen geht nicht mehr.': 'Something has been changed since, it can no longer be undone.',
     'Bitte zwei Personen wählen.': 'Please choose two individuals.',
     'Das ist keine Forschungsaufgabe.': 'This is not a research task.',
-    'Ehepartner': 'Spouse',
     'Titel': 'Title',
+    'Archiv bearbeiten': 'Edit repository',
+    'Archiv löschen': 'Delete repository',
+    'Internetadresse': 'Web address',
+    '+ Archiv anlegen': '+ Add repository',
+    'Archiv anlegen': 'Add repository',
+    'Bitte „{0}“ ausfüllen.': 'Please fill in “{0}”.',
+    'Wirklich löschen? Das entfernt auch alle Verknüpfungen.': 'Really delete? This also removes all links.',
+    'Titel und Art ändern': 'Change title and type',
+    'Bild löschen': 'Delete media object',
+    '(keine Angabe)': '(not specified)',
+    'Familie löschen': 'Delete family',
+    'Sammelmappe': 'Clippings cart',
+    'Datenschutz der Datei': 'Privacy of the file',
+    'mit Bildern (GEDZIP)': 'with media files (GEDZIP)',
+    'Dazu kommen die Familien, die diese Personen verbinden, und ihre Quellen, Notizen und Bilder.': 'The families that link these individuals and their sources, notes and media objects are added.',
+    'Leeren': 'Empty',
+    'Die Sammelmappe ist leer. Auf der Seite einer Person oder Familie lässt sie sich füllen.': 'The clippings cart is empty. Fill it on the page of an individual or family.',
+    'Wirklich leeren?': 'Really empty?',
+    'Person löschen': 'Delete individual',
+    'Quelle bearbeiten': 'Edit source',
+    'Quelle löschen': 'Delete source',
+    '(keines)': '(none)',
+    'Signatur': 'Call number',
+    '+ Quelle anlegen': '+ Add source',
+    'Quelle anlegen': 'Add source',
+    'Als Favorit des Stammbaums': 'Add to the tree’s favourites',
+    'Favorit des Stammbaums': 'Favourite of the tree',
+    'Für alle als Favorit des Stammbaums zeigen': 'Show to everyone as a favourite of the family tree',
+    'Aus den Favoriten des Stammbaums entfernen': 'Remove from the favourites of the family tree',
+    'Als meine Startperson': 'Make my start person',
+    'Meine Startperson': 'My start person',
+    'Tafeln und Start beginnen für mich mit dieser Person': 'Charts and the home page start with this individual for me',
+    'Nicht mehr meine Startperson': 'No longer my start person',
+    'In die Sammelmappe': 'Add to clippings cart',
+    'In der Sammelmappe': 'In the clippings cart',
+    'Für einen GEDCOM-Auszug vormerken (Meine Seite)': 'Mark for a GEDCOM extract (My page)',
+    'Aus der Sammelmappe nehmen': 'Remove from the clippings cart',
+    'Familie in die Sammelmappe': 'Add family to clippings cart',
+    'wie ein Besucher sie sieht': 'as a visitor sees it',
+    'wie ein Mitglied sie sieht': 'as a member sees it',
+    'wie ein Verwalter sie sieht': 'as a manager sees it',
+    'alles, ohne Datenschutz': 'everything, without privacy',
+    'Die Sammelmappe ist leer.': 'The clippings cart is empty.',
+    'Das sind zu viele Datensätze für eine Datei.': 'These are too many records for one file.',
+    'Diese Stufe des Datenschutzes dürfen Sie nicht wählen.': 'You may not choose this privacy level.',
+    'Davon dürfen Sie nichts herunterladen.': 'You may not download any of this.',
+    'Mit Bildern geht es auf diesem Server nicht (PHP ohne zip).': 'Media files are not possible on this server (PHP without zip).',
+    '+ Person anlegen': '+ Add individual',
+    'Person anlegen': 'Add individual',
     'Diese Notiz gibt es nicht.': 'This note does not exist.',
     '+ ein weiterer': '+ one more',
     '+ {0} weitere': '+ {0} more',
@@ -1086,4 +1134,13 @@ window.f4wTeile = (t, h, seite, zu) => {
     return {zeilen, notizen, quellen};
   };
   return {text, notiz, quelle, zusatz, kenne: (xref, name) => { if (xref && name) namen.set(xref, name); }};
+};
+
+// Sammelmappe: vorgemerkte Datensätze je Stammbaum, im Browser gemerkt (localStorage); Meine Seite lädt sie als GEDCOM.
+window.f4wMappe = baum => {
+  const ort = 'f4w-mappe-' + baum;
+  const lies = () => { try { const l = JSON.parse(localStorage.getItem(ort) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.xref) : []; } catch (e) { return []; } };
+  const schreib = l => { try { localStorage.setItem(ort, JSON.stringify(l)); } catch (e) { /* ohne Speicher keine Mappe */ } };
+  return {liste: lies, hat: x => lies().some(e => e.xref === x), dazu: e => { const l = lies(); if (!l.some(x => x.xref === e.xref)) { l.push(e); schreib(l); } },
+    weg: x => schreib(lies().filter(e => e.xref !== x)), leer: () => schreib([])};
 };

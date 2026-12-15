@@ -132,6 +132,10 @@ Signed-in members have “My page” (the name in the header leads there): messa
 with the star on the page of an individual – and the display name. Editors add research tasks on the page of an
 individual and tick them off. Managers of the tree can merge two individuals, with a preview, and undo a merge.
 
+Whole records: editors add, change and delete sources and repositories, change title and type of a media object, add an
+individual without relatives and delete an individual or a family. Members set their start person and collect
+individuals and families in a clippings cart, which “My page” downloads as a GEDCOM file.
+
 ## Privacy
 
 Pages, scripts and the map library are served by your own webtrees. Map tiles come from the map provider that

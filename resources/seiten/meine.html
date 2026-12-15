@@ -124,6 +124,8 @@ main{max-width:none;padding:0 0 3rem}
 .m-fehler:empty{display:none}
 .m-meldung{margin:0 0 1.2rem;padding:.5rem .8rem;border-radius:8px;background:#E8F3EA;color:#1E5631}
 .m-stern{color:#B8860B;margin-right:.3rem}
+.m-form label.m-haken{display:flex;gap:.5rem;align-items:center;color:var(--text);font-size:1rem}
+.m-form .m-haken input{display:inline-block;width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -182,6 +184,7 @@ const sende = async (aktion, p, rumpf) => {
   }
 };
 const FEHLER = {'missing-to': 'Bitte einen Empfänger wählen.', 'missing-body': 'Bitte einen Text schreiben.', 'unknown-user': 'Diesen Empfänger gibt es nicht.', 'contact-none': 'Dieser Empfänger nimmt keine Nachrichten an.', 'send-failed': 'Die Nachricht konnte nicht verschickt werden.'};
+const MPFEHLER = {'missing-xrefs': 'Die Sammelmappe ist leer.', 'too-many': 'Das sind zu viele Datensätze für eine Datei.', 'privacy-not-allowed': 'Diese Stufe des Datenschutzes dürfen Sie nicht wählen.', 'not-found': 'Davon dürfen Sie nichts herunterladen.', 'zip-unavailable': 'Mit Bildern geht es auf diesem Server nicht (PHP ohne zip).'};
 const fehlerText = a => t(FEHLER[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?');
 const fertig = text => { try { sessionStorage.setItem('f4w-meldung', text); } catch (e) { /* dann ohne Meldung */ } location.reload(); };
 const wann = s => { const d = new Date(String(s || '').replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s || '') ? '' : 'Z')); return isNaN(d) ? h(s || '') : d.toLocaleString(LOKAL, {dateStyle: 'medium', timeStyle: 'short'}); };
@@ -191,7 +194,8 @@ const verweis = (typ, xref, name) => SEITE[typ] && xref ? `<a href="${zu(SEITE[t
 function zeige(info, baum, fav, post, aufgaben) {
   const u = info.user || {}, darfAendern = ['editor', 'moderator', 'manager', 'admin'].includes(baum.role);
   let meldung = ''; try { meldung = sessionStorage.getItem('f4w-meldung') || ''; sessionStorage.removeItem('f4w-meldung'); } catch (e) { /* ohne Speicher keine Meldung */ }
-  const person = (p, eigen) => `<li><div class="m-zeile"><span><span class="m-stern" aria-hidden="true">★</span>${verweis('INDI', p.xref, p.name)}${p.lifespan ? ` <small>${h(p.lifespan)}</small>` : ''}</span>${eigen ? `<button type="button" class="m-knopf weg" data-favweg="${h(p.xref)}">${t('entfernen')}</button>` : ''}</div>${p.note ? `<p class="m-text m-leise">${h(p.note)}</p>` : ''}</li>`;
+  const verwalter = baum.role === 'manager', darfMappe = (info.api || 0) >= 50;
+  const person = (p, eigen) => `<li><div class="m-zeile"><span><span class="m-stern" aria-hidden="true">★</span>${verweis('INDI', p.xref, p.name)}${p.lifespan ? ` <small>${h(p.lifespan)}</small>` : ''}</span>${eigen || verwalter ? `<button type="button" class="m-knopf weg" data-favweg="${h(p.xref)}"${eigen ? '' : ' data-baum="1"'}>${t('entfernen')}</button>` : ''}</div>${p.note ? `<p class="m-text m-leise">${h(p.note)}</p>` : ''}</li>`;
   const eigene = fav.data || [], baumFav = fav.treeFavorites || [];
   const nachrichten = post.messages || [], empf = post.recipients || [];
   const nachricht = m => `<li data-id="${m.id}"><div class="m-zeile"><b>${h(m.subject || t('(ohne Betreff)'))}</b><small>${wann(m.created)}</small></div>
@@ -219,6 +223,7 @@ function zeige(info, baum, fav, post, aufgaben) {
       <section class="block"><h2 class="abschn">${t('Meine Favoriten')}</h2>
         ${eigene.length ? `<ul class="m-liste">${eigene.map(p => person(p, true)).join('')}</ul>` : `<p class="m-leise">${t('Noch keine Favoriten. Der Stern auf der Seite einer Person setzt sie hierher.')}</p>`}
         ${baumFav.length ? `<h3 class="m-leise">${t('Favoriten des Stammbaums')}</h3><ul class="m-liste">${baumFav.map(p => person(p, false)).join('')}</ul>` : ''}</section>
+      ${darfMappe ? `<section class="block" id="mappe"><h2 class="abschn">${t('Sammelmappe')}</h2><div id="mp-inhalt"></div></section>` : ''}
       <section class="block"><h2 class="abschn">${t('Konto')}</h2>
         <form class="m-form" id="k-form"><label>${t('Anzeigename')}<input id="k-name" autocomplete="name" value="${h(u.realName || '')}"></label>
           <p class="m-fehler" id="k-fehler" role="alert"></p><p class="m-knoepfe"><button type="submit" id="k-ok">${t('Speichern')}</button></p></form>
@@ -246,7 +251,7 @@ function zeige(info, baum, fav, post, aufgaben) {
     if (k.dataset.antwort) { const m = nachrichten.find(x => String(x.id) === k.dataset.antwort); oeffne(m.senderUser, /^(re|aw):/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || '')); form.scrollIntoView({block: 'nearest'}); return; }
     let aktion = null, p = {}, rumpf = null, text = '';
     if (k.dataset.postweg) { aktion = 'MessageDelete'; rumpf = {ids: [+k.dataset.postweg]}; text = t('Gelöscht.'); }
-    else if (k.dataset.favweg) { aktion = 'Bookmarks'; rumpf = {xref: k.dataset.favweg, add: false}; text = t('Entfernt.'); }
+    else if (k.dataset.favweg) { aktion = 'Bookmarks'; rumpf = {xref: k.dataset.favweg, add: false, ...(k.dataset.baum ? {forTree: true} : {})}; text = t('Entfernt.'); }
     else if (k.dataset.erledigt) { aktion = 'DeleteFact'; p = {xref: k.dataset.record}; rumpf = {factId: k.dataset.erledigt}; text = t('Als erledigt abgehakt.'); }
     else return;
     if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.dataset.alt = k.textContent; k.textContent = t(k.dataset.erledigt ? 'Wirklich erledigt?' : k.dataset.postweg ? 'Wirklich löschen?' : 'Wirklich entfernen?'); return; }
@@ -262,6 +267,40 @@ function zeige(info, baum, fav, post, aufgaben) {
       document.getElementById('m-post').insertAdjacentHTML('beforeend', (d.messages || []).map(nachricht).join(''));
       if (d.nextPage) { mehr.dataset.seite = d.nextPage; mehr.disabled = false; } else mehr.remove(); } catch (err) { mehr.disabled = false; }
   });
+  // Sammelmappe: was auf den Seiten von Personen und Familien vorgemerkt wurde, als GEDCOM-Datei (api4webtrees Extract).
+  const mi = document.getElementById('mp-inhalt');
+  if (mi) {
+    const mappe = f4wMappe(BAUM);
+    const stufen = [['visitor', 'wie ein Besucher sie sieht'], ['member', 'wie ein Mitglied sie sieht'], ...(verwalter ? [['manager', 'wie ein Verwalter sie sieht']] : []), ...(u.isAdmin ? [['none', 'alles, ohne Datenschutz']] : [])];
+    const zeichne = () => {
+      const l = mappe.liste();
+      mi.innerHTML = l.length ? `<ul class="m-liste">${l.map(e => `<li><div class="m-zeile"><span>${verweis(e.typ, e.xref, e.name)} <small>${h(e.xref)}</small></span><button type="button" class="m-knopf weg" data-mpweg="${h(e.xref)}">${t('entfernen')}</button></div></li>`).join('')}</ul>
+        <div class="m-form"><label>${t('Datenschutz der Datei')}<select id="mp-stufe">${stufen.map(([w, x]) => `<option value="${w}">${t(x)}</option>`).join('')}</select></label>
+          <label class="m-haken"><input type="checkbox" id="mp-bilder"> ${t('mit Bildern (GEDZIP)')}</label>
+          <p class="m-leise">${t('Dazu kommen die Familien, die diese Personen verbinden, und ihre Quellen, Notizen und Bilder.')}</p>
+          <p class="m-fehler" id="mp-fehler" role="alert"></p>
+          <p class="m-knoepfe"><button type="button" id="mp-leer">${t('Leeren')}</button><button type="submit" id="mp-los">${t('Herunterladen')}</button></p></div>`
+        : `<p class="m-leise">${t('Die Sammelmappe ist leer. Auf der Seite einer Person oder Familie lässt sie sich füllen.')}</p>`;
+    };
+    zeichne();
+    mi.addEventListener('click', async e => {
+      const k = e.target.closest('button'); if (!k) return; e.stopPropagation();
+      if (k.dataset.mpweg) { mappe.weg(k.dataset.mpweg); zeichne(); return; }
+      if (k.id === 'mp-leer') { if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich leeren?'); return; } mappe.leer(); zeichne(); return; }
+      if (k.id !== 'mp-los') return;
+      const mf2 = document.getElementById('mp-fehler'); mf2.textContent = ''; k.disabled = true;
+      try {
+        const zip = document.getElementById('mp-bilder').checked, name = BAUM + (zip ? '.gdz' : '.ged');
+        const hole = () => fetch(F4W ? F4W.api('Extract/' + encodeURIComponent(BAUM), {}) : API + 'Extract/' + encodeURIComponent(BAUM), {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify({xrefs: mappe.liste().map(x => x.xref), privacy: document.getElementById('mp-stufe').value, media: zip, filename: name})});
+        let r = await hole();
+        if ((r.headers.get('Content-Type') || '').includes('application/json')) { let a = await f4wJson(r); if (a && a.error === 'not-found') { CSRF = (await api('Info')).csrf; r = await hole(); a = (r.headers.get('Content-Type') || '').includes('application/json') ? await f4wJson(r) : null; }
+          if (a) throw new Error(t(MPFEHLER[a.error] || 'Das hat nicht geklappt ({0}).', a.error || '?')); }
+        if (!r.ok) throw new Error(t('Das hat nicht geklappt ({0}).', 'HTTP ' + r.status));
+        const adresse = URL.createObjectURL(await r.blob()), l = document.createElement('a'); l.href = adresse; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(adresse), 10000);
+      } catch (err) { mf2.textContent = err.message; }
+      k.disabled = false;
+    });
+  }
   // Konto
   document.getElementById('k-form').addEventListener('submit', async e => {
     e.preventDefault(); const kf = document.getElementById('k-fehler'), name = document.getElementById('k-name').value.trim(); kf.textContent = '';
