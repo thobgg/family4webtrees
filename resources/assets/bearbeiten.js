@@ -32,7 +32,7 @@ dialog.bearb{max-height:calc(100vh - 2rem);overflow:auto}
 .bearb .b-knoepfe{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end}
 .bearb .b-knoepfe button{font:inherit;border:1px solid var(--linie);border-radius:999px;padding:.4rem 1.1rem;background:none;color:var(--text);cursor:pointer}
 .bearb .b-knoepfe button[type=submit]{background:var(--akzent);border-color:var(--akzent);color:#fff}
-.bearb .b-knoepfe #b-weg{margin-right:auto;color:#A32020}
+.bearb .b-knoepfe #b-weg,.bearb .b-knoepfe #t-weg{margin-right:auto;color:#A32020}
 .bearb .b-knoepfe button:disabled{opacity:.5;cursor:default}
 .ereig .stift{font-family:var(--sans,inherit)}
 .loesen .bk{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
@@ -88,7 +88,7 @@ function datumGed(eingabe) {
   if (m) return ({um: 'ABT', ca: 'ABT', circa: 'ABT', etwa: 'ABT', vor: 'BEF', nach: 'AFT', von: 'FROM', seit: 'FROM', ab: 'FROM', bis: 'TO'})[m[1].toLowerCase().replace('.', '')] + ' ' + tag(m[2]);
   return tag(s);
 }
-const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.', 'invalid-tag': 'In diese Art lässt sich das Ereignis nicht ändern.'};
+const FEHLERTEXT = {'not-editable': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'invalid-date': 'Dieses Datum versteht webtrees nicht.', 'invalid-value': 'Diese Angabe ist nicht zulässig.', 'last-name': 'Der letzte Name kann nicht gelöscht werden.', 'invalid-name': 'Dieser Name ist so nicht zulässig.', 'link-exists': 'Diese Verknüpfung gibt es schon.', 'parent-exists': 'Diese Person hat schon einen solchen Elternteil.', 'family-locked': 'Diese Familie ist gesperrt.', 'fact-locked': 'Dieses Ereignis ist gesperrt.', 'not-editor': 'Sie dürfen diesen Datensatz nicht bearbeiten.', 'name-required': 'Bitte einen Namen eintragen.', 'not-found': 'Das Ereignis gibt es nicht mehr. Bitte die Seite neu laden.', 'source-missing': 'Bitte eine Quelle angeben.', 'source-not-found': 'Diese Quelle gibt es nicht.', 'citation-not-found': 'Diese Quellenangabe gibt es nicht mehr. Bitte die Seite neu laden.', 'title-missing': 'Bitte eine Quelle angeben.', 'upload-not-allowed': 'Sie dürfen keine Dateien hochladen.', 'upload-failed': 'Die Datei konnte nicht hochgeladen werden.', 'media-not-found': 'Diese Datei gibt es nicht.', 'link-not-found': 'Diese Verknüpfung gibt es nicht mehr. Bitte die Seite neu laden.', 'invalid-tag': 'In diese Art lässt sich das Ereignis nicht ändern.', 'text-missing': 'Bitte einen Text eintragen.', 'not-a-task': 'Das ist keine Forschungsaufgabe.'};
 window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weitere = [], nachname = '', sexSelbst = '', maxUpload = 0, stufe = 0, ort: ortDaten = null, ortSeite = n => n}) => {
   const STUFE = stufe;
   const F4W = window.F4W || null, BAUM = baum, XREF = xref, API = apiOhne; let CSRF = csrf;
@@ -718,5 +718,53 @@ window.f4wBearbeiten = ({api, h, t, baum, xref, typ, fakten, csrf, apiOhne, weit
       location.reload();
     });
   }
+  // Forschungsaufgaben (_TODO): anlegen und ändern (api4webtrees Task), erledigt = löschen (DeleteFact).
+  // Knöpfe [data-aufgabe] mit data-xref, beim Ändern zusätzlich data-fact, data-text, data-datum, data-notiz.
+  const aufKn = [...document.querySelectorAll('[data-aufgabe]')];
+  if (aufKn.length) {
+    if (!el('tbearb')) document.body.insertAdjacentHTML('beforeend', `<dialog class="bearb" id="tbearb" aria-labelledby="t-titel"><form method="dialog" id="t-form">
+      <h2 id="t-titel"></h2>
+      <label>${t('Aufgabe')}<textarea id="t-text" rows="3"></textarea></label>
+      <label>${t('Fällig ab (leer: heute)')}<input id="t-datum" autocomplete="off" placeholder="${t('z. B. 1 JAN 2027')}"></label>
+      <label>${t('Notiz')}<textarea id="t-notiz" rows="2"></textarea></label>
+      <p class="b-fehler" id="t-fehler" role="alert"></p>
+      <div class="b-knoepfe"><button type="button" id="t-weg" class="b-weg">${t('Erledigt')}</button><button type="button" id="t-ab">${t('Abbrechen')}</button><button type="submit" id="t-ok">${t('Speichern')}</button></div>
+    </form></dialog>`);
+    const td = el('tbearb'), tfehler = el('t-fehler'), tok = el('t-ok'), tweg = el('t-weg');
+    let tkn = null;
+    aufKn.forEach(k => k.addEventListener('click', () => {
+      tkn = k; const neu = !k.dataset.fact;
+      el('t-titel').textContent = t(neu ? 'Forschungsaufgabe hinzufügen' : 'Forschungsaufgabe bearbeiten');
+      el('t-text').value = k.dataset.text || ''; el('t-datum').value = k.dataset.datum || ''; el('t-notiz').value = k.dataset.notiz || '';
+      tfehler.textContent = ''; tok.disabled = false; tweg.disabled = false; tweg.hidden = neu; delete tweg.dataset.sicher; tweg.textContent = t('Erledigt');
+      td.showModal(); el('t-text').focus();
+    }));
+    if (!td.dataset.bereit) {
+      td.dataset.bereit = '1';
+      el('t-ab').addEventListener('click', () => td.close());
+      const fehler = a => { tfehler.textContent = t(FEHLERTEXT[a && a.error] || 'Das hat nicht geklappt ({0}).', a && a.error || '?'); tok.disabled = false; tweg.disabled = false; };
+      tweg.addEventListener('click', () => {
+        if (!tweg.dataset.sicher) { tweg.dataset.sicher = '1'; tweg.textContent = t('Wirklich als erledigt löschen?'); return; }
+        tweg.disabled = true; tok.disabled = true;
+        sende('DeleteFact/' + encodeURIComponent(BAUM), {xref: tkn.dataset.xref}, {factId: tkn.dataset.fact}).then(a => {
+          if (!a || a.ok === false) return fehler(a);
+          gemeldet(a, t('Als erledigt abgehakt.'));
+        }, err => fehler({error: err.message}));
+      });
+      el('t-form').addEventListener('submit', e => {
+        e.preventDefault(); tfehler.textContent = '';
+        const rumpf = {text: el('t-text').value.trim(), note: el('t-notiz').value.trim()}, datum = el('t-datum').value.trim();
+        if (!rumpf.text) { tfehler.textContent = t('Bitte einen Text eintragen.'); return; }
+        if (datum) rumpf.date = datum;
+        if (tkn.dataset.fact) rumpf.factId = tkn.dataset.fact;
+        tok.disabled = true;
+        sende('Task/' + encodeURIComponent(BAUM), {xref: tkn.dataset.xref}, rumpf).then(a => {
+          if (!a || a.ok === false) return fehler(a);
+          gemeldet(a, t('Gespeichert.'));
+        }, err => fehler({error: err.message}));
+      });
+    }
+  }
+
 };
 })();

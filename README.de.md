@@ -127,6 +127,11 @@ Porträt), und auf der Seite eines Ortes Art, GOV-Kennung, Koordinaten (auch per
 Umbenennen eines Ortes oder Zusammenführen mit einem anderen, mit Vorschau, was sich ändert. Die Art eines Ereignisses
 ändern (eine Taufe, die eigentlich die Geburt ist, eine Bestattung statt Tod) braucht api4webtrees ab 1.46.0.
 
+Angemeldete Mitglieder haben „Meine Seite“ (der Name in der Kopfleiste führt dorthin): Nachrichten, offene
+Forschungsaufgaben, Favoriten – gesetzt mit dem Stern auf der Seite einer Person – und der Anzeigename. Bearbeiter
+legen Forschungsaufgaben auf der Seite einer Person an und haken sie ab. Verwalter des Stammbaums können zwei Personen
+zusammenführen, mit Vorschau, und ein Zusammenführen rückgängig machen.
+
 ## Datenschutz
 
 Seiten, Skripte und die Kartenbibliothek liefert das eigene webtrees aus. Kartenkacheln kommen vom Kartenanbieter,

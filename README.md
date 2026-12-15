@@ -128,6 +128,10 @@ on the page of a place its kind, GOV identifier, coordinates (also by a click on
 or merging it into another one, with a preview of what will change. Changing the kind of an event (a baptism that is
 really the birth, a burial that is really the death) needs api4webtrees 1.46.0 or later.
 
+Signed-in members have “My page” (the name in the header leads there): messages, open research tasks, favourites – set
+with the star on the page of an individual – and the display name. Editors add research tasks on the page of an
+individual and tick them off. Managers of the tree can merge two individuals, with a preview, and undo a merge.
+
 ## Privacy
 
 Pages, scripts and the map library are served by your own webtrees. Map tiles come from the map provider that

@@ -11,6 +11,9 @@ use Fisharebest\Webtrees\Http\RequestHandlers\HomePage;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginAction;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\PendingChanges;
+use Fisharebest\Webtrees\Http\RequestHandlers\MergeRecordsPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\UserPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\AccountEdit;
 use Fisharebest\Webtrees\Http\RequestHandlers\Logout;
 use Fisharebest\Webtrees\Http\RequestHandlers\PasswordRequestPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\RegisterPage;
@@ -115,6 +118,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Geschichten'            => 'Stories',
         'Häufige Fragen'         => 'Frequently asked questions',
         'Offene Änderungen'      => 'Pending changes',
+        'Meine Seite'            => 'My page',
+        'Zusammenführen'         => 'Merge',
         'Lebensspannen'          => 'Lifespans',
         'Zeitstrahl'             => 'Timeline of events',
         'Suche'                  => 'Search',
@@ -172,6 +177,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Geschichten' => 'geschichten',
         'Faq' => 'faq',
         'Aenderungen' => 'aenderungen',
+        'Meine'    => 'meine',
+        'Zusammenfuehren' => 'zusammen',
         'Notiz'    => 'notiz',
         'Lebensspannen' => 'lebensspannen',
         'Zeitstrahl' => 'zeitstrahl',
@@ -249,6 +256,15 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         // Vorgemerkte Aenderungen pruefen darf, wer in webtrees Moderator dieses Baums ist.
         if ($action === 'Aenderungen') {
             return Auth::isModerator($tree);
+        }
+
+        // Meine Seite gibt es fuer Angemeldete, Zusammenfuehren wie in webtrees nur fuer Verwalter des Baums.
+        if ($action === 'Meine') {
+            return Auth::check();
+        }
+
+        if ($action === 'Zusammenfuehren') {
+            return Auth::isManager($tree);
         }
 
         if (!isset(self::CORE_MODULES[$action])) {
@@ -347,7 +363,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.8.0';
+        return '0.9.0';
     }
 
     public function boot(): void
@@ -508,6 +524,16 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return $this->page('Aenderungen', $request);
     }
 
+    public function getMeineAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Meine', $request);
+    }
+
+    public function getZusammenfuehrenAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->page('Zusammenfuehren', $request);
+    }
+
     public function getEinsenderAction(ServerRequestInterface $request): ResponseInterface
     {
         return $this->page('Einsender', $request);
@@ -635,6 +661,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             return redirect($this->pageUrl($action, $tree, $parameters), 302);
         }
 
+        // Meine Seite ohne Anmeldung: erst anmelden, dann zurueck hierher.
+        if ($action === 'Meine' && !Auth::check()) {
+            return redirect($this->pageUrl('Anmelden', $tree, ['url' => $this->pageUrl('Meine', $tree)]), 302);
+        }
+
         if (!$this->allowed($action, $tree)) {
             throw new HttpAccessDeniedException();
         }
@@ -754,6 +785,12 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         } elseif ($action === 'Aenderungen') {
             $title   = $this->text('Offene Änderungen') . ' – ' . $tree->title();
             $classic = route(PendingChanges::class, ['tree' => $tree->name()]);
+        } elseif ($action === 'Meine') {
+            $title   = $this->text('Meine Seite') . ' – ' . $tree->title();
+            $classic = route(UserPage::class, ['tree' => $tree->name()]);
+        } elseif ($action === 'Zusammenfuehren') {
+            $title   = $this->text('Zusammenführen') . ' – ' . $tree->title();
+            $classic = route(MergeRecordsPage::class, ['tree' => $tree->name()]);
         } elseif ($action === 'Personen' || $action === 'Orte' || $action === 'Bilder' || $action === 'Quellen' || $action === 'Archive' || $action === 'Familien' || $action === 'Notizen' || $action === 'Kalender' || $action === 'Statistik' || $action === 'Berichte' || $action === 'Zweige' || $action === 'Einsender' || $action === 'Geschichten' || $action === 'Faq' || $action === 'Lebensspannen' || $action === 'Zeitstrahl' || $action === 'Suche') {
             $title = $this->text($action === 'Faq' ? 'Häufige Fragen' : $action) . ' – ' . $tree->title();
         }
@@ -776,6 +813,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             'lokal'   => $this->language() === 'de' ? 'de-DE' : $this->apiLanguage(),
             'seiten'  => $pages,
             'klassisch' => $classic,
+            'meinKonto' => $action === 'Meine' ? route(AccountEdit::class, ['tree' => $tree->name()]) : null,
             'apiBaum' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'tree' => 'BAUMX', 'lang' => $this->apiLanguage()]),
             'apiOhne' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'lang' => $this->apiLanguage()]),
         ];
@@ -828,7 +866,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
         // Anmelden bzw. Name und Abmelden, ebenfalls in der Kopfleiste. Nach dem Anmelden geht es zurueck auf diese Seite.
         if (Auth::check()) {
-            $account = '<span>' . e(Auth::user()->realName()) . '</span>'
+            $account = '<a href="' . e($this->pageUrl('Meine', $tree)) . '" title="' . e($this->text('Meine Seite')) . '">' . e(Auth::user()->realName()) . '</a>'
                 . '<form method="post" action="' . e($this->pageUrl('Abmelden', $tree)) . '" style="display:inline;margin:0">' . csrf_field()
                 . '<button type="submit" style="font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline">' . e($this->text('Abmelden')) . '</button></form>';
         } elseif ($action === 'Anmelden') {

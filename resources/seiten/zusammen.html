@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zusammenführen – Probe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Alle Farben und Maße an einer Stelle. */
+:root{
+  --akzent:#1F6F78; --akzent-hell:#E3EFF0; --grund:#F6F1E7; --karte:#FFFFFF; --linie:#E2DACB;
+  --text:#22262A; --text2:#5B6268; --mann:#4E7FA8; --frau:#B5657F; --unbek:#8A8F94;
+  --schatten:0 1px 2px rgba(40,30,10,.06),0 6px 18px rgba(40,30,10,.07);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--grund);color:var(--text);font-family:var(--sans);line-height:1.55}
+a{color:var(--akzent);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid var(--akzent);outline-offset:2px;border-radius:4px}
+
+.kopfleiste{background:var(--karte);border-bottom:1px solid var(--linie)}
+.kopfleiste .innen{max-width:1120px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.marke{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--text)}
+.kopfleiste nav{display:flex;gap:1.25rem;margin-left:auto;flex-wrap:wrap}
+.kopfleiste nav a{color:var(--text);font-weight:500;padding:.25rem 0}
+.kopfleiste nav a.hier{color:var(--akzent);border-bottom:2px solid var(--akzent)}
+
+main{max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+
+.held{display:flex;gap:2rem;align-items:center;padding:1.5rem 0 2rem;flex-wrap:wrap}
+.held .bild{width:190px;height:230px;border-radius:14px;object-fit:cover;background:var(--akzent-hell);box-shadow:var(--schatten);border:5px solid var(--karte);flex:none}
+.held .bild.leer{display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:4rem;color:var(--akzent)}
+.held h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.1;margin:0 0 .35rem;letter-spacing:-.01em}
+.held .spanne{font-size:1.35rem;color:var(--text2);margin:0 0 .9rem}
+.held .satz{font-size:1.08rem;max-width:38rem;margin:0 0 1rem}
+.marken{display:flex;gap:.5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.marken li{background:var(--akzent-hell);color:#174F56;border-radius:999px;padding:.2rem .85rem;font-size:.95rem;font-weight:500}
+
+.spalten{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.75rem;align-items:start}
+@media (max-width:860px){.spalten{grid-template-columns:1fr}}
+
+.karte{background:var(--karte);border-radius:14px;box-shadow:var(--schatten);padding:1.4rem 1.5rem;margin-bottom:1.75rem}
+.karte h2{font-family:var(--serif);font-weight:600;font-size:1.45rem;margin:0 0 1.1rem}
+.karte h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:1.3rem 0 .6rem;font-weight:600}
+.karte h3:first-of-type{margin-top:0}
+
+body.stil-b{--akzent:#A4452C;--akzent-hell:#F4E6DF;--grund:#FFFFFF;--linie:#E4E1DC;--schatten:none;--tinte:#1B2630}
+body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1E8;--serif:var(--sans)}
+main{max-width:none;padding:0 0 3rem}
+.auftakt{background:var(--tinte,var(--karte));padding:2.8rem max(1.25rem,calc(50vw - 590px)) 2.4rem;border-bottom:1px solid var(--linie)}
+.stil-b .auftakt{color:#fff;border:0}
+.auftakt .ober{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 .5rem}
+.stil-b .auftakt .ober{color:#E3A08C}
+.auftakt h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.1;margin:0 0 .6rem}
+.auftakt .satz{margin:0 0 1.3rem;color:var(--text2);font-size:1.1rem}
+.stil-b .auftakt .satz{color:#D5DCE1}
+.auftakt input{width:100%;max-width:32rem;font:inherit;font-size:1.1rem;padding:.75rem 1.2rem;border-radius:999px;border:1px solid var(--linie);background:#fff;color:#22262A}
+.auftakt input:focus{outline:3px solid var(--akzent);outline-offset:1px}
+.fuss{max-width:1120px;margin:1.5rem auto 0;padding:0 1.25rem 2.5rem;color:var(--text2);font-size:.9rem}
+.melde{padding:3rem 0;text-align:center;color:var(--text2)}
+.stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
+/* Archivliste */
+.inhalt{padding:2.2rem max(1.25rem,calc(50vw - 590px)) 0}
+.aliste{list-style:none;margin:0;padding:0}
+.aliste li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,18rem) 7.5rem;gap:1.5rem;padding:.75rem 0;border-bottom:1px solid var(--linie);align-items:baseline}
+.aliste li[hidden]{display:none}
+.aliste .name{font-family:var(--serif);font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
+.aliste .ort{color:var(--text2);font-size:.92rem;overflow-wrap:anywhere;white-space:pre-line}
+.aliste .zahl{text-align:right;color:var(--text2);font-size:.92rem;white-space:nowrap}
+@media (max-width:760px){.aliste li{grid-template-columns:1fr}.aliste .zahl{text-align:left}}
+/* Einsender */
+.steck{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.4rem 1.4rem;margin:0 0 2rem}
+.steck dt{color:var(--text2);font-size:.92rem}
+.steck dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.abschn{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;color:var(--akzent);font-weight:600;margin:0 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--linie)}
+.block{margin:0 0 2.4rem}
+.reihe{list-style:none;margin:0;padding:0;columns:18rem;column-gap:2rem}
+.reihe li{padding:.25rem 0;break-inside:avoid;overflow-wrap:anywhere}
+.reihe small{color:var(--text2);margin-left:.3rem}
+.hinweis{color:var(--text2);margin:0 0 2rem}
+.treffer{color:var(--text2);margin:0 0 1rem}
+.auftakt .weiter{margin:1.1rem 0 0;font-size:.95rem}
+/* Häufige Fragen */
+.faq{max-width:none}
+.faq .block{max-width:46rem;border-bottom:1px solid var(--linie);padding-bottom:1.4rem;margin-bottom:1.6rem}
+.faq .block:last-child{border-bottom:none}
+.faq h2{font-family:var(--serif);font-size:1.45rem;font-weight:600;margin:0 0 .6rem;overflow-wrap:anywhere}
+.faq p{margin:0 0 .8rem;overflow-wrap:anywhere}
+.stil-b .auftakt .weiter a{color:#E3A08C}
+.pruef .p-was{margin:.1rem 0 .6rem;color:var(--text2);font-size:.95rem;overflow-wrap:anywhere}
+.pruef .p-knoepfe{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:0}
+.pruef .p-knoepfe.alle{margin:1.6rem 0 0}
+.pruef button{font:inherit;border:1px solid var(--akzent);border-radius:999px;padding:.35rem 1.1rem;background:var(--akzent);color:#fff;cursor:pointer}
+.pruef button.nein{background:none;border-color:var(--linie);color:#A32020}
+.pruef button:disabled{opacity:.5;cursor:default}
+.pruef .p-fehler{color:#A32020}
+.pruef .p-meldung{margin:0 0 1.2rem;padding:.5rem .8rem;border-radius:8px;background:#E8F3EA;color:#1E5631}
+.pruef .p-hinweis{margin:1.6rem 0 0;color:var(--text2)}
+/* Meine Seite */
+.mein{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 3rem;align-items:start}
+@media (max-width:900px){.mein{grid-template-columns:1fr}}
+.mein .block{max-width:none}
+.m-liste{list-style:none;margin:0 0 1rem;padding:0}
+.m-liste>li{padding:.6rem 0;border-bottom:1px solid var(--linie);overflow-wrap:anywhere}
+.m-liste .m-zeile{display:flex;flex-wrap:wrap;gap:.2rem 1rem;justify-content:space-between;align-items:baseline}
+.m-liste small,.m-leise{color:var(--text2);font-size:.9rem}
+.m-liste .m-text{margin:.4rem 0 0;white-space:pre-wrap}
+.m-knopf{font:inherit;font-size:.9rem;background:none;border:none;color:var(--akzent);cursor:pointer;padding:0;text-decoration:underline}
+.m-knopf.weg{color:#A32020}
+.m-knopf:disabled{opacity:.5;cursor:default}
+.m-neu{font:inherit;font-size:.9rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.2rem .9rem;color:var(--text2);cursor:pointer}
+.m-neu:hover{border-color:var(--akzent);color:var(--akzent)}
+.m-form{margin:.6rem 0 1.4rem;padding:1rem 1.1rem;border:1px solid var(--linie);border-radius:12px}
+.m-form label{display:block;margin:0 0 .8rem;font-size:.9rem;color:var(--text2)}
+.m-form input,.m-form select,.m-form textarea{display:block;width:100%;margin-top:.2rem;font:inherit;font-size:1rem;color:var(--text);background:#fff;border:1px solid var(--linie);border-radius:8px;padding:.45rem .6rem}
+.m-form textarea{min-height:7rem;resize:vertical}
+.m-form .m-knoepfe{display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap}
+.m-form .m-knoepfe button{font:inherit;border:1px solid var(--linie);border-radius:999px;padding:.35rem 1.1rem;background:none;color:var(--text);cursor:pointer}
+.m-form .m-knoepfe button[type=submit]{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.m-fehler{color:#A32020;margin:0 0 .6rem}
+.m-fehler:empty{display:none}
+.m-meldung{margin:0 0 1.2rem;padding:.5rem .8rem;border-radius:8px;background:#E8F3EA;color:#1E5631}
+.m-stern{color:#B8860B;margin-right:.3rem}
+/* Zusammenführen */
+.z-wahl{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:0 0 1.2rem}
+@media (max-width:760px){.z-wahl{grid-template-columns:1fr}}
+.z-wahl select{min-height:8rem}
+.z-wahl .m-leise{margin:.3rem 0 0}
+.z-fakten{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media (max-width:760px){.z-fakten{grid-template-columns:1fr}}
+.z-fakten h3{font-family:var(--serif);font-size:1.2rem;margin:0 0 .5rem;overflow-wrap:anywhere}
+.m-form label.z-fakt{display:flex;gap:.6rem;align-items:baseline;margin:0;padding:.35rem 0;border-bottom:1px solid var(--linie);font-size:1rem;color:var(--text)}
+.m-form .z-fakt input{display:inline-block;width:auto;flex:none;margin:0;padding:0;transform:translateY(.1rem)}
+.z-fakt span{overflow-wrap:anywhere}
+.z-fakt.gleich span{color:var(--text2)}
+.z-fakt small{color:var(--text2);margin-left:.3rem;white-space:nowrap}
+.z-weg{text-decoration:line-through;color:var(--text2)}
+</style>
+</head>
+<body>
+<header class="kopfleiste"><div class="innen">
+  <a class="marke" id="marke" href="start.html">Familie</a>
+  <nav aria-label="Hauptmenü">
+    <a href="start.html">Start</a><a href="register.html">Personen</a><a href="tafel.html">Tafeln</a><a href="orte.html">Orte</a><a href="bilder.html">Bilder</a>
+  </nav>
+</div></header>
+
+<main id="inhalt"><p class="melde">Lädt …</p></main>
+<p class="fuss">Probe für family4webtrees. Daten: erfundener Demo-Stammbaum „Familie Falkenrath“ (CC0), geholt als Besucher ohne Anmeldung.</p>
+
+<script src="texte.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search);
+const F4W = window.F4W || null;
+const BAUM = (F4W && F4W.baum) || q.get('tree') || 'falkenrath';
+const SPRACHE = ((F4W && F4W.sprache) || q.get('lang') || 'de').slice(0, 2) === 'en' ? 'en' : 'de';
+const LOKAL = (F4W && F4W.lokal) || (SPRACHE === 'de' ? 'de-DE' : 'en-GB');   // Zahlen, Datumsangaben, Sortierung
+const t = f4wT(SPRACHE);
+f4wT.seite(t, SPRACHE);
+const STIL = (q.get('stil') || 'b').toLowerCase();
+const zu = (seite, p = {}) => F4W ? F4W.zu(seite, p) : seite + '.html?' + new URLSearchParams({tree: BAUM, stil: STIL, ...(SPRACHE !== 'de' ? {lang: SPRACHE} : {}), ...p});
+document.body.classList.add('stil-' + STIL);
+const API = '../index.php?lang=' + (SPRACHE === 'de' ? 'de' : 'en-GB') + '&route=' + encodeURIComponent('/module/_api4webtrees_/');
+// webtrees beantwortet den ersten Abruf eines Browsers ohne Cookie mit einer „Cookie check“-Seite; darum ein Versuch mehr.
+const api = async (aktion, p = {}) => {
+  const adresse = F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p);
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(adresse, {headers: {Accept: 'application/json'}});
+    if ((r.headers.get('Content-Type') || '').includes('application/json')) return f4wJson(r);
+    if (versuch >= 1) throw new Error(t('Server antwortet nicht mit Daten (HTTP {0})', r.status));
+  }
+};
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kuerzel = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const schlicht = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+document.querySelectorAll('.kopfleiste a[href$=".html"]').forEach(a => { const s = a.getAttribute('href').replace('.html', ''); a.href = zu(s, s === 'tafel' && typeof XREF === 'string' && XREF ? {xref: XREF} : {}); });
+if (!F4W) document.querySelector('.fuss').insertAdjacentHTML('beforeend', ' Entwurf: ' + [['a', 'Album'], ['b', 'Magazin'], ['c', 'Steckbrief']].map(([k, n]) => {
+  const p = new URLSearchParams(location.search); p.set('stil', k);
+  return k === STIL ? `<b>${n}</b>` : `<a href="?${p}">${n}</a>`;
+}).join(' · '));
+
+// Personen zusammenführen (nur Verwalter des Stammbaums, wie in webtrees): zwei Personen wählen, Vorschau mit den Fakten
+// beider (api4webtrees Merge mit preview), auswählen, was bleibt, dann zusammenführen. Darunter die bisherigen
+// Zusammenführungen (Merges) mit „Rückgängig“ (MergeUndo, vorher geprüft).
+let CSRF = '';
+const sende = async (aktion, p, rumpf) => {
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(F4W ? F4W.api(aktion, p) : API + aktion + '&' + new URLSearchParams(p), {method: 'POST', headers: {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify(rumpf)});
+    const a = (r.headers.get('Content-Type') || '').includes('application/json') ? await f4wJson(r) : null;
+    if (a && !(a.ok === false && a.error === 'not-found') || versuch >= 1) return a || {ok: false, error: 'HTTP ' + r.status};
+    CSRF = (await api('Info')).csrf;
+  }
+};
+const FEHLER = {'same-record': 'Das ist zweimal dieselbe Person.', 'not-found': 'Diese Person gibt es nicht.', 'pending-deletion': 'Eine der beiden Personen ist zum Löschen vorgemerkt.', 'private': 'Eine der beiden Personen ist nicht öffentlich.', 'not-editable': 'Eine der beiden Personen kann nicht bearbeitet werden.', 'not-manager': 'das dürfen nur Verwalter dieses Stammbaums', 'already-undone': 'Das wurde schon rückgängig gemacht.', 'history-missing': 'Die Änderungsgeschichte dazu fehlt, rückgängig machen geht nicht mehr.', 'changed-since': 'Seitdem wurde etwas daran geändert, rückgängig machen geht nicht mehr.', 'xref-missing': 'Bitte zwei Personen wählen.'};
+const fehlerText = a => FEHLER[a && a.error] ? t(FEHLER[a.error]) : t('Das hat nicht geklappt ({0}).', a && a.error || '?');
+const fertig = text => { try { sessionStorage.setItem('f4w-meldung', text); } catch (e) { /* dann ohne Meldung */ } location.reload(); };
+const wann = s => { const d = new Date(s || ''); return isNaN(d) ? h(s || '') : d.toLocaleString(LOKAL, {dateStyle: 'medium', timeStyle: 'short'}); };
+const SEITE = {INDI: 'person', FAM: 'familie', SOUR: 'quelle', NOTE: 'notiz', OBJE: 'bild', REPO: 'archiv'};
+const ROLLE = {father: 'Väter', mother: 'Mütter', spouse: 'Ehepartner', child: 'Kinder'};
+const personZeile = p => `<a href="${zu('person', {xref: p.xref})}">${h(p.name || p.xref)}</a> <small class="m-leise">${h(p.xref)}${p.lifespan ? ' · ' + h(p.lifespan) : ''}</small>`;
+
+function zeige(baum, merges) {
+  let meldung = ''; try { meldung = sessionStorage.getItem('f4w-meldung') || ''; sessionStorage.removeItem('f4w-meldung'); } catch (e) { /* ohne Speicher keine Meldung */ }
+  document.title = `${t('Zusammenführen')} – ${baum.title}`;
+  document.getElementById('inhalt').innerHTML = `
+    <section class="auftakt"><p class="ober">${h(baum.title)}</p><h1>${t('Personen zusammenführen')}</h1>
+      <p class="satz">${t('Zwei Einträge derselben Person werden zu einem. Was auf die zweite zeigt, zeigt danach auf die erste.')}</p></section>
+    <div class="inhalt">${meldung ? `<p class="m-meldung">${h(meldung)}</p>` : ''}
+      <section class="block"><form class="m-form" id="z-form"><div class="z-wahl">
+        ${[1, 2].map(n => `<div><label>${t(n === 1 ? 'Diese Person bleibt' : 'Diese Person geht darin auf')}<input id="z-such${n}" autocomplete="off" placeholder="${t('Name oder Kennung')}"></label>
+          <label>${t('Treffer')}<select id="z-treffer${n}" size="5"></select></label></div>`).join('')}</div>
+        <p class="m-fehler" id="z-fehler" role="alert"></p><p class="m-knoepfe"><button type="submit" id="z-vor">${t('Vorschau')}</button></p></form>
+        <div id="z-vorschau"></div></section>
+      <section class="block"><h2 class="abschn">${t('Bisher zusammengeführt')}</h2>
+        ${merges.length ? `<ul class="m-liste">${merges.map(m => `<li><div class="m-zeile"><span><a href="${zu('person', {xref: m.xref})}">${h(m.name || m.xref)}</a> ← <span class="${m.undone ? '' : 'z-weg'}">${h(m.removedName || m.removed)}</span> <small>${h(m.removed)}</small></span>
+          ${m.undone ? `<small>${t('rückgängig gemacht am {0}', wann(m.undone))}</small>` : `<button type="button" class="m-knopf" data-zurueck="${h(m.id)}">${t('Rückgängig')}</button>`}</div>
+          <div class="m-leise">${wann(m.time)} · ${h(m.user || '')} · ${m.records === 1 ? t('ein Datensatz geändert') : t('{0} Datensätze geändert', m.records)}</div><p class="m-fehler" role="alert"></p></li>`).join('')}</ul>` : `<p class="m-leise">${t('Noch nichts zusammengeführt.')}</p>`}</section></div>`;
+
+  // Personensuche, je Seite
+  for (const n of [1, 2]) {
+    let warte = 0, nr = 0; const such = document.getElementById('z-such' + n), tr = document.getElementById('z-treffer' + n);
+    such.addEventListener('input', () => {
+      clearTimeout(warte); const q = such.value.trim(), meine = ++nr; if (q.length < 2) { tr.innerHTML = ''; return; }
+      // Eine Kennung (I123) holt die Person direkt; die Namenssuche der Schnittstelle kennt keine Kennungen.
+      if (/^[A-Za-z]{0,3}\d+$/.test(q)) { warte = setTimeout(() => api('Individual/' + encodeURIComponent(BAUM), {xref: q.toUpperCase()}).then(a => { if (meine !== nr) return;
+        const x = a && a.ok !== false && a.person && !a.person.private ? a.person : null;
+        tr.innerHTML = x ? `<option value="${h(x.xref)}" selected>${h(x.name)}${x.lifespan ? ' (' + h(x.lifespan) + ')' : ''} · ${h(x.xref)}</option>` : ''; }, () => { if (meine === nr) tr.innerHTML = ''; }), 250); return; }
+      warte = setTimeout(() => api('Individuals/' + encodeURIComponent(BAUM), {q}).then(a => { if (meine !== nr) return;
+        tr.innerHTML = (a.data || []).filter(x => !x.private).slice(0, 30).map(x => `<option value="${h(x.xref)}">${h(x.name)}${x.lifespan ? ' (' + h(x.lifespan) + ')' : ''} · ${h(x.xref)}</option>`).join('');
+        if (tr.options.length === 1) tr.selectedIndex = 0; }, () => {}), 250);
+    });
+  }
+  const zf = document.getElementById('z-fehler'), vorschau = document.getElementById('z-vorschau');
+  const waehle = (x1, x2) => {
+    for (const [n, x] of [[1, x1], [2, x2]]) { const tr = document.getElementById('z-treffer' + n); tr.innerHTML = `<option value="${h(x)}" selected>${h(x)}</option>`; document.getElementById('z-such' + n).value = x; }
+    document.getElementById('z-form').requestSubmit();
+  };
+  document.getElementById('z-form').addEventListener('submit', async e => {
+    e.preventDefault(); zf.textContent = ''; vorschau.innerHTML = '';
+    const x1 = document.getElementById('z-treffer1').value, x2 = document.getElementById('z-treffer2').value;
+    if (!x1 || !x2) { zf.textContent = t('Bitte auf beiden Seiten eine Person wählen.'); return; }
+    if (x1 === x2) { zf.textContent = t(FEHLER['same-record']); return; }
+    const vor = document.getElementById('z-vor'); vor.disabled = true;
+    let a; try { a = await sende('Merge/' + encodeURIComponent(BAUM), {}, {xref1: x1, xref2: x2, preview: true}); } catch (err) { a = {ok: false, error: err.message}; }
+    vor.disabled = false;
+    if (!a || a.ok === false) { zf.textContent = fehlerText(a); return; }
+    const fakt = (f, n) => `<label class="z-fakt${f.same && n === 2 ? ' gleich' : ''}"><input type="checkbox" data-seite="${n}" value="${h(f.id)}"${f.keep || f.link ? ' checked' : ''}${f.link ? ' disabled' : ''}><span><b>${h(f.label || f.tag)}</b> ${h(f.text || '')}${f.link ? ` <small>${t('bleibt immer')}</small>` : f.same && n === 2 ? ` <small>${t('gleich wie links')}</small>` : ''}</span></label>`;
+    const links = a.links || [], vorschl = a.suggestions || [];
+    vorschau.innerHTML = `<div class="m-form"><div class="z-fakten">
+        <div><h3>${personZeile(a.person1)}</h3>${(a.facts1 || []).map(f => fakt(f, 1)).join('')}</div>
+        <div><h3>${personZeile(a.person2)}</h3>${(a.facts2 || []).map(f => fakt(f, 2)).join('')}</div></div>
+      <p class="m-leise">${t('Angehakt bleibt; Familien und Bilder beider Personen bleiben immer.')}</p>
+      ${links.length ? `<p class="m-leise">${t('Danach zeigen auf {0}:', h(a.person1.name || a.person1.xref))} ${links.map(l => SEITE[l.type] ? `<a href="${zu(SEITE[l.type], {xref: l.xref})}">${h(l.name || l.xref)}</a>` : h(l.name || l.xref)).join(', ')}</p>` : ''}
+      ${vorschl.length ? `<p class="m-leise">${t('Wahrscheinlich ebenfalls doppelt:')} ${vorschl.map(v => `<button type="button" class="m-knopf" data-paar="${h(v.xref1)} ${h(v.xref2)}">${t(ROLLE[v.role] || v.role)}: ${h(v.name1)} / ${h(v.name2)}</button>`).join(', ')}</p>` : ''}
+      <p class="m-fehler" id="z-fehler2" role="alert"></p>
+      <p class="m-knoepfe"><button type="button" id="z-ab">${t('Abbrechen')}</button><button type="submit" id="z-los">${t('Zusammenführen')}</button></p></div>`;
+    vorschau.querySelectorAll('[data-paar]').forEach(k => k.addEventListener('click', () => { const [p1, p2] = k.dataset.paar.split(' '); waehle(p1, p2); }));
+    document.getElementById('z-ab').addEventListener('click', () => { vorschau.innerHTML = ''; });
+    const los = document.getElementById('z-los');
+    los.addEventListener('click', async () => {
+      if (!los.dataset.sicher) { los.dataset.sicher = '1'; los.textContent = t('Wirklich zusammenführen?'); return; }
+      const keep = n => [...vorschau.querySelectorAll(`input[data-seite="${n}"]:checked:not(:disabled)`)].map(i => i.value);
+      los.disabled = true;
+      let b; try { b = await sende('Merge/' + encodeURIComponent(BAUM), {}, {xref1: a.person1.xref, xref2: a.person2.xref, keep1: keep(1), keep2: keep(2)}); } catch (err) { b = {ok: false, error: err.message}; }
+      if (!b || b.ok === false) { document.getElementById('z-fehler2').textContent = fehlerText(b); los.disabled = false; return; }
+      fertig(t('{0} ist jetzt Teil von {1}.', a.person2.name || a.person2.xref, a.person1.name || a.person1.xref) + (b.pending ? ' ' + t('Die Änderung wartet auf Prüfung durch einen Moderator.') : ''));
+    });
+  });
+  // Rückgängig: erster Klick prüft (preview), zweiter macht es.
+  document.querySelectorAll('[data-zurueck]').forEach(k => k.addEventListener('click', async () => {
+    const f = k.closest('li').querySelector('.m-fehler'); f.textContent = ''; k.disabled = true;
+    let a; try { a = await sende('MergeUndo/' + encodeURIComponent(BAUM), {}, {id: k.dataset.zurueck, preview: !k.dataset.sicher}); } catch (err) { a = {ok: false, error: err.message}; }
+    k.disabled = false;
+    if (!a || a.ok === false) { f.textContent = fehlerText(a) + (a && a.changed ? ' (' + [].concat(a.changed).map(c => h(c.xref || c)).join(', ') + ')' : ''); return; }
+    if (!k.dataset.sicher) { k.dataset.sicher = '1'; k.textContent = t('Wirklich rückgängig machen?'); return; }
+    fertig(t('Rückgängig gemacht.') + (a.pending ? ' ' + t('Die Änderung wartet auf Prüfung durch einen Moderator.') : ''));
+  }));
+}
+
+(async () => {
+  try {
+    const [info, m] = await Promise.all([api('Info'), api('Merges/' + encodeURIComponent(BAUM)).catch(() => ({}))]);
+    const baum = (info.trees || []).find(x => x.name === BAUM);
+    if (!baum) throw new Error(t('Stammbaum nicht gefunden'));
+    if ((info.api || 0) < 29) throw new Error(t('api4webtrees ab Stufe {0} nötig', 29));
+    if (!m || m.ok === false) throw new Error(fehlerText(m));
+    document.getElementById('marke').textContent = baum.title; CSRF = info.csrf || '';
+    zeige(baum, m.merges || []);
+  } catch (e) {
+    document.getElementById('inhalt').innerHTML = `<p class="melde">${t('Zusammenführen ist hier nicht möglich ({0}).', h(e.message))}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

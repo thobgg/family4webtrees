@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.0 – 2026-12-15
+Tools and a page of one's own.
+- “My page” for signed-in members, reached through the name in the header: the inbox of webtrees (read, write to
+  another member, reply, delete), the open research tasks of the tree, the own favourites and those of the tree, and the
+  display name of the account. Password, e-mail and language stay with “My account” in webtrees; the page links there.
+- Favourites: a star on the page of an individual adds it to “My page” or removes it. They are webtrees' own
+  favourites, the same as in the block “My favourites”.
+- Research tasks: on the page of an individual, editors add a task, change it, or tick it off as done. As in webtrees,
+  a task that is done is deleted.
+- Merge individuals, for managers of the tree as in webtrees: choose two individuals by name or identifier, a preview
+  shows the facts of both and which ones are kept, what will point to the remaining individual, and relatives that are
+  probably duplicates as well. A list shows the merges so far; a merge can be undone as long as none of its records
+  was changed since.
+- Known limits: a message goes out the way its recipient chose in webtrees (internally, by e-mail or both), so members
+  who switched contact off cannot be written to; research tasks can be added at individuals here, at families in
+  webtrees.
+- Edit forms in English: “Spouse” and “Title” were shown in German.
+
 ## 0.8.0 – 2026-12-14
 Editing, third part: working on the record.
 - Godparents, witnesses and others at an event: the form of an event lists them; link an existing individual (as

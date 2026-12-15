@@ -223,6 +223,9 @@ body.stil-c{--akzent:#3451B2;--akzent-hell:#E6EBFA;--grund:#F3F5F8;--linie:#DCE1
 /* Gleiche Breite auf allen Seiten (wie die Personenseite): Inhalt 1180px */
 .stil-b .kopfleiste .innen,.stil-b .fuss{max-width:1222px}
 .gnotiz{font-family:var(--sans);font-size:.92rem;white-space:nowrap}
+.favstern{font:inherit;font-size:.85rem;vertical-align:middle;margin-left:.6rem;background:none;border:1px solid var(--linie);border-radius:999px;padding:.1rem .75rem;color:var(--text2);cursor:pointer}
+.favstern:hover,.favstern:focus-visible{border-color:#B8860B;color:#8A6408}
+.favstern[aria-pressed=true]{color:#8A6408;border-color:#B8860B}
 </style>
 </head>
 <body>
@@ -349,7 +352,7 @@ function glaetten(x) {
 }
 
 let CSRF = '';           // Sicherheits-Token von webtrees für das Schreiben (aus Info)
-let HOCHLADEN = false, MAXUP = 0, STUFE = 0;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
+let HOCHLADEN = false, MAXUP = 0, STUFE = 0, ANGEMELDET = false;   // darf dieser Benutzer Dateien hochladen, wie groß höchstens; Stufe der Schnittstelle (Info)
 let BERICHTE = false;     // Berichte von webtrees: ab api4webtrees Stufe 61 und nur, wenn dem Benutzer welche freigegeben sind
 let NOTIZSEITE = false;   // gemeinsame Notizen haben ab api4webtrees Stufe 57 eine eigene Seite
 // Text einer Geschichte: Der Verwalter schreibt sie in webtrees als HTML. Hier kommt nur der Text auf die Seite, in Absätzen;
@@ -496,16 +499,18 @@ function zeige(d, baumTitel) {
   // Wo diese Person Pate, Zeuge … ist, und Forschungsaufgaben - nur was die Schnittstelle diesem Besucher liefert.
   const verbunden = (d.associatedIn || []).slice().sort((a, b) => ((a.date && a.date.jd) || 9e9) - ((b.date && b.date.jd) || 9e9)).map(a =>
     `<li><b>${h(a.label2 || a.role || '')}</b> – ${h(a.label || '')}: <a href="${a.recordType === 'FAM' ? zu('familie', {xref: a.record}) : seite(a.record)}">${h(a.recordType === 'FAM' ? String(a.name || '').replace(' + ', ' ∞ ') : a.name)}</a><span class="wo">${[a.date && h(a.date.text), ortLink(a.place)].filter(Boolean).join(' · ')}</span></li>`).join('');
-  const aufgaben = (d.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
+  const aufgabeKnopf = a => d.canEdit && STUFE >= 30 && a.factId && !a.pending ? ` <button type="button" class="stift" data-aufgabe="1" data-xref="${h(p.xref)}" data-fact="${h(a.factId)}" data-text="${h(a.text || '')}" data-datum="${h(a.date && a.date.gedcom || '')}" data-notiz="${h(a.note || '')}" title="${t('Forschungsaufgabe bearbeiten')}" aria-label="${t('Forschungsaufgabe bearbeiten')}">✎</button>` : '';
+  const aufgaben = (d.tasks || []).map(a => `<li><b>${h(a.text || '')}</b>${aufgabeKnopf(a)}${a.pending ? ` <span class="wo">${t('wartet auf Prüfung')}</span>` : ''}${a.status === 'completed' ? ` <span class="wo">${t('erledigt')}${a.completed && a.completed.text ? ' ' + h(a.completed.text) : ''}</span>` : a.date && a.date.text ? ` <span class="wo">${h(a.date.text)}</span>` : ''}
     ${[a.description, a.note, a.solution ? t('Ergebnis: {0}', a.solution) : '', a.repository && a.repository.name ? t('Archiv: {0}', a.repository.name) : ''].filter(Boolean).map(x => `<p>${h(x)}</p>`).join('')}</li>`).join('');
 
+  const AUFGABE_NEU = d.canEdit && STUFE >= 30;
   // Bearbeiter: Reihenfolge ändern, wo es mehr als einen Eintrag gibt (Ehen, Namen, Bilder).
   const ordnen = (art, liste, titel) => d.canEdit && liste.length > 1 ? `<button type="button" class="neuknopf" data-ordnen="${art}" data-xref="${h(XREF)}" data-titel="${h(titel)}" data-liste="${h(JSON.stringify(liste))}">${h(titel)}</button>` : '';
   const namenOrdnen = d.canEdit && namen.length > 1 ? `<button type="button" class="stift" data-ordnen="names" data-xref="${h(XREF)}" data-titel="${t('Reihenfolge der Namen')}" data-liste="${h(JSON.stringify(namen.map(f => ({id: f.id, label: (f.value || '').replace(/\//g, '').replace(/\s+/g, ' ').trim() + (f.typeLabel ? ' (' + f.typeLabel + ')' : '')}))))}" title="${t('Reihenfolge der Namen')}" aria-label="${t('Reihenfolge der Namen')}">⇅</button>` : '';
   document.getElementById('inhalt').innerHTML = `
     <section class="held">${kopfOrt ? '<div id="kopfkarte" aria-hidden="true"></div>' : ''}${bild}<div>
       <h1>${h(p.name)}${d.canEdit ? ` <button type="button" class="stift" id="namestift" title="${t('Name und Geschlecht bearbeiten')}" aria-label="${t('Name und Geschlecht bearbeiten')}">✎</button>` : ''}</h1>
-      <p class="spanne">${h(p.lifespan || '')}</p>
+      <p class="spanne">${h(p.lifespan || '')}${ANGEMELDET ? ` <button type="button" class="favstern" id="favstern" aria-pressed="false" hidden>☆ ${t('Favorit')}</button>` : ''}</p>
       ${nameZeilen.length ? `<p class="namen">${nameZeilen.join(' · ')}${namenOrdnen}</p>` : ''}
       ${teile.length ? `<p class="satz">${teile.join(', ')}.</p>` : ''}
       ${marken ? `<ul class="marken">${marken}</ul>` : ''}
@@ -519,7 +524,7 @@ function zeige(d, baumTitel) {
         ${laufHtml || d.canEdit ? `<section class="karte s-lauf"><h2>${t('Lebenslauf')}</h2><p class="b-meldung" id="b-meldung" hidden></p>${(d.historicEvents || []).length ? `<button type="button" class="zeitknopf" id="zeitknopf" aria-pressed="true">${t('Zeitgeschehen ausblenden')}</button>` : ''}<ol class="lauf" id="lauf">${laufHtml}</ol>${d.canEdit ? `<button type="button" class="zeitknopf neuknopf" id="neuknopf">${t('+ Ereignis hinzufügen')}</button>` : ''}</section>` : ''}
         ${(d.stories || []).length ? `<section class="karte s-gesch" id="geschichten"><h2>${t('Geschichten')}</h2>${d.stories.map(g => `<h3>${h(g.title)}</h3>${absaetze(g.body).map(a => `<p>${h(a).replace(/\n/g, '<br>')}</p>`).join('')}`).join('')}</section>` : ''}
         ${andereBilder.length || dokumente.length || d.canEdit ? `<section class="karte s-bilder"><h2>${t('Bilder')}</h2><div class="bilder">${andereBilder.map(m => `<figure><a href="${zu('bild', {xref: m.xref})}"><img src="${h(m.thumb)}" alt="${h(m.title)}" loading="lazy"></a><figcaption>${h(m.title)}${(m.notes || []).map(n => `<span class="bildnotiz">${h(n).replace(/\n/g, '<br>')}</span>`).join('')}</figcaption></figure>`).join('')}</div>${dokumente.length ? `<p class="fund">${t('Weitere Dateien:')} ${dokumente.map(m => `<a href="${zu('bild', {xref: m.xref})}">${h(m.title)}</a>`).join(', ')}</p>` : ''}${d.canEdit ? `<ul class="loesen bildverw">${(d.media || []).map(m => `<li><span><a href="${zu('bild', {xref: m.xref})}">${h(m.title || m.xref)}</a>${m.primary && true ? `<small>${t('Hauptbild')}</small>` : ''}</span><span class="bk">${true && m.isImage && !m.primary ? `<button type="button" class="ruhig" data-bildhaupt="${h(m.xref)}">${t('als Hauptbild')}</button>` : ''}${m.isImage && m.file ? `<button type="button" class="ruhig" data-bildcrop="${h(m.xref)}" data-datei="${h(m.file)}" data-titel="${h(m.title || '')}" data-crop="${m.crop ? h(JSON.stringify(m.crop)) : ''}">${t('Ausschnitt')}</button>` : ''}<button type="button" data-bildlos="${h(m.xref)}">${t('lösen')}</button></span></li>`).join('')}</ul>${HOCHLADEN || (d.media || []).length > 1 ? `<p class="angzeile">${HOCHLADEN ? `<button type="button" class="neuknopf" data-bildneu="1">${t('+ Bild hinzufügen')}</button>` : ''}${ordnen('media', (d.media || []).map(m => ({id: m.xref, label: m.title || m.xref})), t('Reihenfolge der Bilder'))}</p>` : ''}` : ''}</section>` : ''}
-        ${verbunden || aufgaben ? `<section class="karte s-mehr">${verbunden ? `<h2>${t('Bei anderen Ereignissen genannt')}</h2><ul class="mehr">${verbunden}</ul>` : ''}${aufgaben ? `<h2>${t('Forschungsaufgaben')}</h2><ul class="mehr">${aufgaben}</ul>` : ''}</section>` : ''}
+        ${verbunden || aufgaben || AUFGABE_NEU ? `<section class="karte s-mehr">${verbunden ? `<h2>${t('Bei anderen Ereignissen genannt')}</h2><ul class="mehr">${verbunden}</ul>` : ''}${aufgaben || AUFGABE_NEU ? `<h2>${t('Forschungsaufgaben')}</h2>${aufgaben ? `<ul class="mehr">${aufgaben}</ul>` : ''}${AUFGABE_NEU ? `<p class="angzeile"><button type="button" class="neuknopf" data-aufgabe="1" data-xref="${h(p.xref)}">${t('+ Forschungsaufgabe')}</button></p>` : ''}` : ''}</section>` : ''}
       </div>
       <div>
         ${ortListe.length ? `<section class="karte s-orte"><h2>${t('Orte des Lebens')}</h2><div id="karte" role="img" aria-label="${t('Karte der Lebensorte')}"></div>
@@ -553,6 +558,20 @@ function zeige(d, baumTitel) {
     setze(aus);
     zk.addEventListener('click', () => { aus = !aus; setze(aus); try { localStorage.setItem('f4w-zeit', aus ? 'aus' : 'an'); } catch (e) { /* dann eben nur für diese Seite */ } });
   }
+  // Favorit (api4webtrees Bookmarks): der Stern erscheint, sobald bekannt ist, ob die Person schon dabei ist.
+  const stern = document.getElementById('favstern');
+  if (stern) {
+    const setze = an => { stern.setAttribute('aria-pressed', an ? 'true' : 'false'); stern.textContent = (an ? '★ ' : '☆ ') + t(an ? 'Favorit' : 'Als Favorit merken'); stern.title = t(an ? 'Aus den Favoriten entfernen' : 'Zu „Meine Seite“ hinzufügen'); stern.hidden = false; };
+    api('Bookmarks/' + encodeURIComponent(BAUM)).then(a => { if (a && a.ok !== false) setze((a.data || []).some(x => x.xref === XREF)); }, () => {});
+    stern.addEventListener('click', async () => {
+      const an = stern.getAttribute('aria-pressed') !== 'true'; stern.disabled = true;
+      try {
+        const r = await fetch(F4W ? F4W.api('Bookmarks/' + encodeURIComponent(BAUM), {}) : API + 'Bookmarks/' + encodeURIComponent(BAUM), {method: 'POST', headers: {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF}, body: JSON.stringify({xref: XREF, add: an})});
+        const a = await f4wJson(r); if (a && a.ok !== false) setze((a.data || []).some(x => x.xref === XREF));
+      } catch (e) { /* bleibt wie es war */ }
+      stern.disabled = false;
+    });
+  }
   if (d.canEdit) f4wBearbeiten({api, h, t, baum: BAUM, xref: XREF, typ: 'INDI', fakten: d.facts, csrf: CSRF, apiOhne: API, maxUpload: MAXUP, stufe: STUFE, weitere: d.spouseFamilies.map(f => ({xref: f.xref, typ: 'FAM', fakten: f.facts || []})),
     nachname: ((d.facts.find(f => f.tag === 'NAME') || {}).nameParts || {}).surname || '', sexSelbst: p.sex || ''});
   if (ortListe.length && window.L) {
@@ -574,7 +593,7 @@ Promise.all([api('Info'), api('Individual/' + encodeURIComponent(BAUM), {xref: X
   .then(([info, d]) => {
     if (!d || d.ok === false || !d.person) throw new Error(d && d.error || t('keine Daten'));
     const baum = (info.trees || []).find(t => t.name === BAUM);
-    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!(baum && baum.canUpload); MAXUP = info.maxUpload || 0; STUFE = info.api || 0;
+    NOTIZSEITE = info.api >= 57; CSRF = info.csrf || ''; HOCHLADEN = !!(baum && baum.canUpload); MAXUP = info.maxUpload || 0; STUFE = info.api || 0; ANGEMELDET = !!(info.user && info.user.loggedIn);
     zeige(d, baum ? baum.title : BAUM);
   })
   .catch(e => { document.getElementById('inhalt').innerHTML = `<p class="melde">${e.message === 'private' ? t('Diese Person ist nicht öffentlich.') : t('Diese Person kann nicht angezeigt werden ({0}).', h(e.message))}</p>`; });
