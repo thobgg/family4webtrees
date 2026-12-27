@@ -373,7 +373,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.12.0';
+        return '0.12.1';
     }
 
     public function boot(): void
@@ -392,6 +392,23 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         $api = Registry::container()->get(ModuleService::class)->findByName(self::API_MODULE);
 
         return $api !== null && defined($api::class . '::API_VERSION') && $api::API_VERSION >= self::API_LEVEL;
+    }
+
+    /**
+     * Ob api4webtrees diesen Baum freigibt (dessen Einstellung "app_trees": "*" oder eine Liste von Baumnamen).
+     * Ein nicht freigegebener Baum liefert in dieser Ansicht keine Daten und wird darum nirgends angeboten.
+     */
+    private function apiTree(Tree $tree): bool
+    {
+        $api = Registry::container()->get(ModuleService::class)->findByName(self::API_MODULE);
+
+        if ($api === null) {
+            return false;
+        }
+
+        $setting = $api->getPreference('app_trees', '*');
+
+        return $setting === '*' || in_array($tree->name(), explode(',', $setting), true);
     }
 
     private function pageUrl(string $action, Tree $tree, array $parameters = []): string
@@ -1056,7 +1073,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     /** Eintrag im Menue von webtrees zu dieser Ansicht (Reihenfolge und Freigabe wie bei jedem Menue in der Verwaltung). */
     public function getMenu(Tree $tree): Menu|null
     {
-        if (!$this->apiReady()) {
+        if (!$this->apiReady() || !$this->apiTree($tree)) {
             return null;
         }
 
@@ -1071,7 +1088,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     /** Die Baeume, die webtrees diesem Benutzer zeigt, nach Titel wie im Menue von webtrees. */
     private function visibleTrees(): array
     {
-        $trees = Registry::container()->get(TreeService::class)->all()->values()->all();
+        $trees = Registry::container()->get(TreeService::class)->all()->filter(fn (Tree $tree): bool => $this->apiTree($tree))->values()->all();
         usort($trees, static fn (Tree $a, Tree $b): int => I18N::comparator()($a->title(), $b->title()));
 
         return $trees;
@@ -1080,7 +1097,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     /** Der Baum, mit dem die Ansicht ohne Angabe beginnt: der Standardbaum der Website, sonst der erste sichtbare. */
     private function defaultTree(): Tree|null
     {
-        $trees = Registry::container()->get(TreeService::class)->all();
+        $trees = Registry::container()->get(TreeService::class)->all()->filter(fn (Tree $tree): bool => $this->apiTree($tree));
 
         return $trees->get(Site::getPreference('DEFAULT_GEDCOM')) ?? $trees->first();
     }
@@ -1090,7 +1107,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     {
         $tree = Validator::attributes($request)->treeOptional();
 
-        if ($tree === null || !$this->apiReady()) {
+        if ($tree === null || !$this->apiReady() || !$this->apiTree($tree)) {
             return '';
         }
 
@@ -1131,11 +1148,11 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
                 $tree = $this->defaultTree();
             }
 
-            if ($tree instanceof Tree) {
+            if ($tree instanceof Tree && $this->apiTree($tree)) {
                 return redirect($this->pageUrl('Start', $tree), 302);
             }
 
-            if (!Auth::check() && $name === HomePage::class) {
+            if (!$tree instanceof Tree && !Auth::check() && $name === HomePage::class && Registry::container()->get(TreeService::class)->all()->isEmpty()) {
                 return redirect(route('module', ['module' => $this->name(), 'action' => 'Anmelden']), 302);
             }
         }
@@ -1153,7 +1170,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
             'api_ready'  => $this->apiReady(),
             'api_level'  => self::API_LEVEL,
             't'          => fn (string $text, string ...$values): string => $this->text($text, ...$values),
-            'trees'      => Registry::container()->get(TreeService::class)->all()->map(fn (Tree $tree): array => ['title' => $tree->title(), 'url' => $this->pageUrl('Start', $tree)])->values()->all(),
+            'trees'      => Registry::container()->get(TreeService::class)->all()->filter(fn (Tree $tree): bool => $this->apiTree($tree))->map(fn (Tree $tree): array => ['title' => $tree->title(), 'url' => $this->pageUrl('Start', $tree)])->values()->all(),
         ]);
     }
 

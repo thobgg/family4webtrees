@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 – 2026-12-27
+- Fix: family trees that are not enabled in api4webtrees no longer appear in “Change family tree”, in the menu and
+  footer of webtrees, or as a target of the start page.
+
 ## 0.12.0 – 2026-12-27
 Living in the modern view.
 - Change family tree: next to the title, as soon as webtrees shows the user more than one tree.
