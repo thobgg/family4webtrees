@@ -24,7 +24,7 @@ Rechten des jeweiligen Benutzers.
 
 ## Voraussetzungen
 
-- webtrees 2.2 (geprüft mit 2.2.6)
+- webtrees 2.2 (geprüft mit 2.2.6, 2.2.7 und 2.2.8)
 - das Modul [api4webtrees](https://github.com/thobgg/api4webtrees) ab Version 1.43.0, freigegeben für die
   Stammbäume, die gezeigt werden sollen (mindestens 1.34.0; die unten bezeichneten Bereiche bleiben dann verborgen)
 
@@ -33,7 +33,7 @@ Rechten des jeweiligen Benutzers.
 1. Den Ordner `family4webtrees` nach `modules_v4` der webtrees-Installation kopieren (und `api4webtrees`, falls noch
    nicht vorhanden).
 2. In webtrees: Verwaltung → Module → Alle Module – beide einschalten.
-3. In der Fußzeile von webtrees steht jetzt der Link „Moderne Ansicht“. Die Adresse hat die Form
+3. Im Menü und in der Fußzeile von webtrees steht jetzt „Moderne Ansicht“. Die Adresse hat die Form
    `…/module/_family4webtrees_/Start/<Stammbaum>`.
 
 Es gibt nichts zu bauen und keinen eigenen Server, keine Datenbank, keine Konfigurationsdatei.
@@ -42,9 +42,14 @@ Es gibt nichts zu bauen und keinen eigenen Server, keine Datenbank, keine Konfig
 
 Verwaltung → Module → family4webtrees:
 
-- **Startseite für Besucher** (ab Werk aus): Wer nicht angemeldet ist und die Startseite von webtrees aufruft, kommt
-  auf diese Ansicht. Angemeldete und alle anderen Adressen von webtrees sind nicht betroffen; wer „Klassische
-  Ansicht“ wählt, bleibt für die Sitzung in webtrees. Ist api4webtrees abgeschaltet, wird nichts umgeleitet.
+- **Startseite** (ab Werk aus), in drei Stufen. *Nur Besucher:* Wer nicht angemeldet ist und die Startseite von
+  webtrees aufruft, kommt auf diese Ansicht. *Alle:* Auch Angemeldete kommen von der Startseite, der Seite eines
+  Stammbaums und „Meine Seite“ von webtrees auf diese Ansicht, also auch nach dem Anmelden. Die Verwaltung und alle
+  anderen Adressen von webtrees sind nicht betroffen; wer „Klassische Ansicht“ wählt, bleibt für die Sitzung in
+  webtrees. Ist api4webtrees abgeschaltet, wird nichts umgeleitet.
+
+Zeigt webtrees dem Benutzer mehr als einen Stammbaum, steht neben dem Titel „Stammbaum wechseln“. Verlangen alle
+Stammbäume eine Anmeldung, führt die Startseite (ab Stufe „Nur Besucher“) auf die Anmeldeseite dieser Ansicht.
 
 ## Was es zeigt
 

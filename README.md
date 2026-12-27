@@ -24,7 +24,7 @@ user.
 
 ## Requirements
 
-- webtrees 2.2 (tested with 2.2.6)
+- webtrees 2.2 (tested with 2.2.6, 2.2.7 and 2.2.8)
 - the module [api4webtrees](https://github.com/thobgg/api4webtrees), version 1.43.0 or later, enabled for the trees
   you want to show (1.34.0 is the minimum; the areas marked below then stay hidden)
 
@@ -33,7 +33,7 @@ user.
 1. Copy the folder `family4webtrees` into `modules_v4` of your webtrees installation (and `api4webtrees`, if it is
    not there yet).
 2. In webtrees: Control panel → Modules → All modules – enable both.
-3. The footer of webtrees now has a link “Modern view”. The address has the form
+3. The menu and the footer of webtrees now have “Modern view”. The address has the form
    `…/module/_family4webtrees_/Start/<tree>`.
 
 There is nothing to build and no separate server, database or configuration file.
@@ -42,10 +42,14 @@ There is nothing to build and no separate server, database or configuration file
 
 Control panel → Modules → family4webtrees:
 
-- **Start page for visitors** (off by default): visitors who are not signed in and open the start page of
-  webtrees are taken to this view. Signed-in users and all other addresses of webtrees are not affected; a
-  visitor who chooses “Classic view” stays in webtrees for that session. If api4webtrees is switched off, nothing is
-  redirected.
+- **Start page** (off by default), in three levels. *Visitors only:* visitors who are not signed in and open the
+  start page of webtrees are taken to this view. *Everyone:* signed-in users, too, are taken to this view from the
+  start page, the page of a family tree and “My page” of webtrees, so also after signing in. The control panel and
+  all other addresses of webtrees are not affected; who chooses “Classic view” stays in webtrees for that session.
+  If api4webtrees is switched off, nothing is redirected.
+
+If webtrees shows the user more than one family tree, “Change family tree” appears next to the title. If all family
+trees require signing in, the start page (from level “Visitors only”) leads to the sign-in page of this view.
 
 ## What it shows
 

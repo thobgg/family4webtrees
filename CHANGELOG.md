@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0 – 2026-12-27
+Living in the modern view.
+- Change family tree: next to the title, as soon as webtrees shows the user more than one tree.
+- Setting “Start page” in three levels: off, visitors only, everyone. With “everyone”, signed-in users are taken to
+  the modern view from the start page, the page of a tree and “My page” of webtrees, so also after signing in.
+  “Classic view” still keeps the session in webtrees; the control panel is never redirected.
+- Sites where every tree requires signing in: the start page leads to a sign-in page of this view instead of the one
+  of webtrees.
+- “Control panel” in the header for administrators and managers; “Modern view” in the menu of webtrees.
+- Tested with webtrees 2.2.7 and 2.2.8.
+- Known limit: an address of the modern view for a tree that webtrees does not show the visitor is turned away by
+  webtrees itself and leads to the start page, as with its own pages.
+
 ## 0.11.0 – 2026-12-15
 What api4webtrees 1.47.0 added. With an older api4webtrees these parts stay hidden.
 - Notes of a source and of a repository: add, change and remove each note on its page.

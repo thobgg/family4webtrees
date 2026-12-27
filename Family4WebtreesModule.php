@@ -7,7 +7,9 @@ namespace Thobgg\Family4Webtrees;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\FlashMessages;
+use Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel;
 use Fisharebest\Webtrees\Http\RequestHandlers\HomePage;
+use Fisharebest\Webtrees\Http\RequestHandlers\ManageTrees;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginAction;
 use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\PendingChanges;
@@ -38,7 +40,9 @@ use Fisharebest\Webtrees\Module\TimelineChartModule;
 use Fisharebest\Webtrees\Module\MediaListModule;
 use Fisharebest\Webtrees\Module\ModuleChartInterface;
 use Fisharebest\Webtrees\Module\ModuleListInterface;
+use Fisharebest\Webtrees\Menu;
 use Fisharebest\Webtrees\Module\ModuleMenuInterface;
+use Fisharebest\Webtrees\Module\ModuleMenuTrait;
 use Fisharebest\Webtrees\Module\RepositoryListModule;
 use Fisharebest\Webtrees\Module\CalendarMenuModule;
 use Fisharebest\Webtrees\Module\SearchMenuModule;
@@ -84,9 +88,10 @@ use function route;
  * Vorschaubild vom Server); die Daten holt der Browser ueber das Modul api4webtrees, mit den Rechten des Besuchers oder des angemeldeten Mitglieds.
  * webtrees selbst bleibt unveraendert und von jeder Seite aus erreichbar.
  */
-class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterface, ModuleConfigInterface, ModuleFooterInterface, MiddlewareInterface
+class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterface, ModuleConfigInterface, ModuleFooterInterface, ModuleMenuInterface, MiddlewareInterface
 {
     use ModuleCustomTrait;
+    use ModuleMenuTrait;
     use ModuleConfigTrait;
     use ModuleFooterTrait;
 
@@ -135,10 +140,15 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         'Diese Ansicht braucht das Modul api4webtrees ab Stufe %s.' => 'This view needs the api4webtrees module, level %s or higher.',
         'Bitte installieren und einschalten.' => 'Please install and enable it.',
         'Moderne Ansicht'        => 'Modern view',
+        'Stammbaum wechseln'     => 'Change family tree',
+        'Verwaltung'             => 'Control panel',
         'Diese Ansicht steht neben webtrees. webtrees selbst bleibt unverändert und von jeder Seite aus erreichbar.'
             => 'This view sits alongside webtrees. webtrees itself remains unchanged and can be reached from every page.',
-        'Startseite für Besucher: Wer nicht angemeldet ist und die Startseite von webtrees aufruft, kommt auf diese Ansicht. Angemeldete und alle anderen Adressen von webtrees sind nicht betroffen.'
-            => 'Home page for visitors: anyone who is not signed in and opens the webtrees home page is taken to this view. Signed-in users and all other webtrees addresses are not affected.',
+        'Startseite' => 'Start page',
+        'Aus: Die Startseite von webtrees bleibt, wie sie ist.' => 'Off: the start page of webtrees stays as it is.',
+        'Nur Besucher: Wer nicht angemeldet ist und die Startseite von webtrees aufruft, kommt auf diese Ansicht.' => 'Visitors only: who is not signed in and opens the start page of webtrees gets this view.',
+        'Alle: Auch Angemeldete kommen von der Startseite, der Seite eines Stammbaums und „Meine Seite“ von webtrees auf diese Ansicht – also auch nach dem Anmelden.' => 'Everyone: signed-in users, too, get this view from the start page, the page of a family tree and “My page” of webtrees – so also after signing in.',
+        'Wer „Klassische Ansicht“ wählt, bleibt für die Sitzung in webtrees. Die Verwaltung und alle anderen Adressen von webtrees sind nicht betroffen.' => 'Who chooses “Classic view” stays in webtrees for the session. The control panel and all other addresses of webtrees are not affected.',
         'Speichern'              => 'Save',
         'Die Einstellungen wurden gespeichert.' => 'The settings have been saved.',
     ]];
@@ -363,7 +373,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function customModuleVersion(): string
     {
-        return '0.11.0';
+        return '0.12.0';
     }
 
     public function boot(): void
@@ -572,6 +582,10 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     /** Anmeldeseite. Wer schon angemeldet ist, kommt gleich dorthin, wo er hinwollte. */
     public function getAnmeldenAction(ServerRequestInterface $request): ResponseInterface
     {
+        if (!$request->getAttribute('tree') instanceof Tree) {
+            return $this->loginWithoutTree($request);
+        }
+
         if (Auth::check()) {
             return redirect($this->returnUrl($request, Validator::queryParams($request)));
         }
@@ -586,17 +600,104 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
      */
     public function postAnmeldenAction(ServerRequestInterface $request): ResponseInterface
     {
-        $tree     = Validator::attributes($request)->tree();
+        $tree     = Validator::attributes($request)->treeOptional();
         $response = Registry::container()->get(LoginAction::class)->handle($request);
 
         if (Auth::check()) {
             return $response;
         }
 
+        if (!$tree instanceof Tree) {
+            return redirect(route('module', ['module' => $this->name(), 'action' => 'Anmelden',
+                'username' => Validator::parsedBody($request)->string('username', ''),
+                'url'      => Validator::parsedBody($request)->isLocalUrl()->string('url', route(HomePage::class)),
+            ]), 302);
+        }
+
         return redirect($this->pageUrl('Anmelden', $tree, [
             'username' => Validator::parsedBody($request)->string('username', ''),
             'url'      => $this->returnUrl($request, Validator::parsedBody($request)),
         ]), 302);
+    }
+
+    /**
+     * Anmeldeseite ohne Baum: fuer Websites, deren Baeume alle eine Anmeldung verlangen - webtrees zeigt dem Besucher
+     * dann keinen Baum, zu dem die Seite gehoeren koennte. Kein Menue, kein Baumtitel; danach geht es zur Startseite
+     * von webtrees, die je nach Einstellung in diese Ansicht fuehrt.
+     */
+    private function loginWithoutTree(ServerRequestInterface $request): ResponseInterface
+    {
+        $query = Validator::queryParams($request);
+        // Eigene Pruefung fuer die Adresse: isLocalUrl() gilt sonst auch fuer alles, was danach gelesen wird.
+        $url   = Validator::queryParams($request)->isLocalUrl()->string('url', route(HomePage::class));
+        $self  = fn (array $parameters = []): string => route('module', ['module' => $this->name(), 'action' => 'Anmelden'] + $parameters);
+
+        if (Auth::check()) {
+            return redirect($url);
+        }
+
+        $wanted = $query->string('sprache', '');
+
+        if ($wanted === 'de' || $wanted === 'en') {
+            Session::put('f4w_sprache', $wanted);
+
+            return redirect($self(['url' => $url]), 302);
+        }
+
+        $pages = [];
+
+        foreach (self::PAGES as $file) {
+            $pages[$file] = null;
+        }
+
+        $classic = route(LoginPage::class, ['url' => $url]);
+        $title   = $this->text('Anmelden');
+        $config  = [
+            'baum'    => '',
+            'sprache' => $this->language(),
+            'karte'   => null,
+            'kontakt' => null,
+            'lokal'   => $this->language() === 'de' ? 'de-DE' : $this->apiLanguage(),
+            'seiten'  => $pages,
+            'klassisch' => $classic,
+            'meinKonto' => null,
+            'apiBaum' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'tree' => 'BAUMX', 'lang' => $this->apiLanguage()]),
+            'apiOhne' => route('module', ['module' => self::API_MODULE, 'action' => 'AKTIONX', 'lang' => $this->apiLanguage()]),
+            'anmelden' => [
+                'aktion'       => $self(),
+                'csrf'         => csrf_token(),
+                'url'          => $url,
+                'name'         => $query->string('username', ''),
+                'meldungen'    => array_map(fn (object $message): string => $this->plain($message->text), FlashMessages::getMessages()),
+                'passwort'     => route(PasswordRequestPage::class),
+                'registrieren' => Site::getPreference('USE_REGISTRATION_MODULE') === '1' ? route(RegisterPage::class) : null,
+            ],
+        ];
+
+        $head = '<title>' . e($title) . '</title>' . "\n"
+            . '<meta name="robots" content="noindex">' . "\n"
+            . '<script>window.F4W = ' . json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';' . "\n"
+            . file_get_contents($this->resourcesFolder() . 'bruecke.js') . '</script>';
+
+        $switch = '';
+
+        foreach (['de' => 'DE', 'en' => 'EN'] as $code => $label) {
+            $switch .= $code === $this->language()
+                ? '<b class="sprache" aria-current="true">' . $label . '</b>'
+                : '<a class="sprache" href="' . e($self(['sprache' => $code, 'url' => $url])) . '" lang="' . $code . '" hreflang="' . $code . '">' . $label . '</a>';
+        }
+
+        $html = (string) file_get_contents($this->resourcesFolder() . 'seiten/' . self::PAGES['Anmelden'] . '.html');
+        $html = preg_replace('/<title>.*?<\/title>/s', $head, $html, 1);
+        $html = preg_replace('/<p class="fuss">.*?<\/p>/s', '<p class="fuss">' . e($this->text('Daten und Verwaltung:')) . ' <a href="https://webtrees.net/">webtrees</a> · '
+            . '<a href="' . e($classic . (str_contains($classic, '?') ? '&' : '?') . 'ansicht=kern') . '">' . e($this->text('Klassische Ansicht')) . '</a></p>', $html, 1);
+        $html = preg_replace('/(<a class="marke"[^>]*>).*?<\/a>/s', '$1webtrees</a>', $html, 1);
+        $html = preg_replace('/<nav([^>]*)>.*?<\/nav>/s', '<nav$1><span class="sprachwahl" style="display:inline-flex;gap:.5rem;font-size:.85rem;opacity:.8">' . $switch . '</span></nav>', $html, 1);
+        $html = str_replace('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', e($this->assetUrl('leaflet.css')), $html);
+        $html = str_replace('<script src="texte.js">', '<script src="' . e($this->assetUrl('texte.js')) . '">', $html);
+        $html = str_replace('<html lang="de">', '<html lang="' . $this->language() . '">', $html);
+
+        return response($html, 200, ['content-type' => 'text/html; charset=UTF-8']);
     }
 
     /** Abmelden wie in webtrees, danach aber auf die Startseite dieser Ansicht. */
@@ -865,8 +966,39 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         }
 
         // Anmelden bzw. Name und Abmelden, ebenfalls in der Kopfleiste. Nach dem Anmelden geht es zurueck auf diese Seite.
+        // Baumwahl am Titel, sobald webtrees diesem Benutzer mehr als einen Baum zeigt.
+        $others = $this->visibleTrees();
+
+        if (count($others) > 1) {
+            $list = '';
+
+            foreach ($others as $other) {
+                $list .= $other->name() === $tree->name()
+                    ? '<li><b aria-current="true">' . e($other->title()) . '</b></li>'
+                    : '<li><a href="' . e($this->pageUrl('Start', $other)) . '">' . e($other->title()) . '</a></li>';
+            }
+
+            $css = '.baumwahl{position:relative;margin-left:-1rem;font-size:.95rem}'
+                . '.baumwahl summary{list-style:none;cursor:pointer;padding:.15rem .55rem;border:1px solid var(--linie);border-radius:999px;color:var(--text2);white-space:nowrap}'
+                . '.baumwahl summary::-webkit-details-marker{display:none}'
+                . '.baumwahl summary:hover,.baumwahl[open] summary{border-color:var(--akzent);color:var(--akzent)}'
+                . '.baumwahl ul{position:absolute;z-index:1200;left:0;top:calc(100% + .4rem);margin:0;padding:.4rem 0;list-style:none;min-width:14rem;max-width:min(24rem,90vw);max-height:70vh;overflow:auto;background:var(--karte);border:1px solid var(--linie);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18)}'
+                . '.baumwahl li>*{display:block;padding:.4rem 1rem;color:var(--text);overflow-wrap:anywhere}'
+                . '.baumwahl li a:hover{background:var(--akzent-hell);text-decoration:none}';
+            $html = preg_replace('/(<a class="marke"[^>]*>.*?<\/a>)/s', '$1<details class="baumwahl"><summary>' . e($this->text('Stammbaum wechseln')) . ' ▾</summary><ul>' . $list . '</ul></details>', $html, 1);
+            $html = preg_replace('/<\/head>/', '<style>' . $css . '</style></head>', $html, 1);
+            // Die Liste schliesst beim Klick daneben und mit Escape.
+            $html = preg_replace('/<\/body>/', '<script>(() => { const d = document.querySelector(".baumwahl"); if (!d) return;'
+                . ' document.addEventListener("click", e => { if (d.open && !d.contains(e.target)) d.open = false; });'
+                . ' document.addEventListener("keydown", e => { if (e.key === "Escape" && d.open) { d.open = false; d.querySelector("summary").focus(); } }); })();</script></body>', $html, 1);
+        }
+
+        // Verwaltung von webtrees: fuer Verwalter der Website das Kontrollzentrum, fuer Verwalter des Baums dessen Verwaltung.
+        $admin = Auth::isAdmin() ? route(ControlPanel::class) : (Auth::isManager($tree) ? route(ManageTrees::class, ['tree' => $tree->name()]) : '');
+
         if (Auth::check()) {
-            $account = '<a href="' . e($this->pageUrl('Meine', $tree)) . '" title="' . e($this->text('Meine Seite')) . '">' . e(Auth::user()->realName()) . '</a>'
+            $account = ($admin === '' ? '' : '<a href="' . e($admin) . '">' . e($this->text('Verwaltung')) . '</a>')
+                . '<a href="' . e($this->pageUrl('Meine', $tree)) . '" title="' . e($this->text('Meine Seite')) . '">' . e(Auth::user()->realName()) . '</a>'
                 . '<form method="post" action="' . e($this->pageUrl('Abmelden', $tree)) . '" style="display:inline;margin:0">' . csrf_field()
                 . '<button type="submit" style="font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline">' . e($this->text('Abmelden')) . '</button></form>';
         } elseif ($action === 'Anmelden') {
@@ -921,6 +1053,38 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
         return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
+    /** Eintrag im Menue von webtrees zu dieser Ansicht (Reihenfolge und Freigabe wie bei jedem Menue in der Verwaltung). */
+    public function getMenu(Tree $tree): Menu|null
+    {
+        if (!$this->apiReady()) {
+            return null;
+        }
+
+        return new Menu($this->text('Moderne Ansicht'), $this->pageUrl('Start', $tree), 'menu-family4webtrees', ['rel' => 'nofollow']);
+    }
+
+    public function defaultMenuOrder(): int
+    {
+        return 99;
+    }
+
+    /** Die Baeume, die webtrees diesem Benutzer zeigt, nach Titel wie im Menue von webtrees. */
+    private function visibleTrees(): array
+    {
+        $trees = Registry::container()->get(TreeService::class)->all()->values()->all();
+        usort($trees, static fn (Tree $a, Tree $b): int => I18N::comparator()($a->title(), $b->title()));
+
+        return $trees;
+    }
+
+    /** Der Baum, mit dem die Ansicht ohne Angabe beginnt: der Standardbaum der Website, sonst der erste sichtbare. */
+    private function defaultTree(): Tree|null
+    {
+        $trees = Registry::container()->get(TreeService::class)->all();
+
+        return $trees->get(Site::getPreference('DEFAULT_GEDCOM')) ?? $trees->first();
+    }
+
     /** Link in der Fusszeile von webtrees zu dieser Ansicht. */
     public function getFooter(ServerRequestInterface $request): string
     {
@@ -934,9 +1098,15 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
     }
 
     /**
-     * Einstellung "Startseite fuer Besucher" (ab Werk aus): nicht angemeldete Besucher kommen von der Startseite
-     * von webtrees auf die Startseite dieses Moduls - vorlaeufig (302), nur wenn api4webtrees bereit ist, und nicht
-     * mehr, sobald der Besucher in dieser Sitzung die klassische Ansicht gewaehlt hat.
+     * Einstellung "Startseite" (ab Werk aus): "1" bringt nicht angemeldete Besucher von der Startseite von webtrees
+     * auf die Startseite dieses Moduls, "2" auch Angemeldete (dann auch von "Meine Seite" von webtrees, wohin webtrees
+     * nach dem Anmelden fuehrt) - vorlaeufig (302), nur wenn api4webtrees bereit ist, und nicht mehr, sobald jemand in
+     * dieser Sitzung die klassische Ansicht gewaehlt hat. Die Verwaltung und alle anderen Adressen bleiben, wie sie sind.
+     *
+     * Zeigt webtrees einem Besucher gar keinen Baum (alle verlangen eine Anmeldung), fuehrt die Startseite bei "1" und
+     * "2" auf die Anmeldeseite dieser Ansicht statt auf die von webtrees. Eine Adresse dieser Ansicht fuer einen Baum,
+     * den webtrees dem Besucher nicht zeigt, weist webtrees selbst ab und leitet zur Startseite - wie bei seinen
+     * eigenen Seiten; das Ziel geht dabei verloren.
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
@@ -946,24 +1116,27 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
         $route = $request->getAttribute('route');
         $name  = is_object($route) ? ($route->name ?? '') : '';
+        $start = $this->getPreference('startseite', '0');
 
         if (
-            ($name === HomePage::class || $name === TreePage::class)
+            ($name === HomePage::class || $name === TreePage::class || ($name === UserPage::class && $start === '2'))
             && $request->getMethod() === 'GET'
-            && $this->getPreference('startseite', '0') === '1'
-            && !Auth::check()
+            && ($start === '2' || ($start === '1' && !Auth::check()))
             && Session::get('f4w_kern') !== true
             && $this->apiReady()
         ) {
             $tree = $request->getAttribute('tree');
 
             if (!$tree instanceof Tree && $name === HomePage::class) {
-                $trees = Registry::container()->get(TreeService::class)->all();
-                $tree  = $trees->get(Site::getPreference('DEFAULT_GEDCOM')) ?? $trees->first();
+                $tree = $this->defaultTree();
             }
 
             if ($tree instanceof Tree) {
                 return redirect($this->pageUrl('Start', $tree), 302);
+            }
+
+            if (!Auth::check() && $name === HomePage::class) {
+                return redirect(route('module', ['module' => $this->name(), 'action' => 'Anmelden']), 302);
             }
         }
 
@@ -976,7 +1149,7 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
         return $this->viewResponse($this->name() . '::einstellungen', [
             'title'      => $this->title(),
-            'startseite' => $this->getPreference('startseite', '0') === '1',
+            'startseite' => $this->getPreference('startseite', '0'),
             'api_ready'  => $this->apiReady(),
             'api_level'  => self::API_LEVEL,
             't'          => fn (string $text, string ...$values): string => $this->text($text, ...$values),
@@ -986,7 +1159,8 @@ class Family4WebtreesModule extends AbstractModule implements ModuleCustomInterf
 
     public function postAdminAction(ServerRequestInterface $request): ResponseInterface
     {
-        $this->setPreference('startseite', Validator::parsedBody($request)->string('startseite', '0') === '1' ? '1' : '0');
+        $wahl = Validator::parsedBody($request)->string('startseite', '0');
+        $this->setPreference('startseite', in_array($wahl, ['1', '2'], true) ? $wahl : '0');
         FlashMessages::addMessage($this->text('Die Einstellungen wurden gespeichert.'), 'success');
 
         return redirect($this->getConfigLink());
